@@ -248,6 +248,7 @@ body.drawerOpen{padding-bottom:58vh}
       <span class="small muted">Zoom</span>
       <div class="seg"><button class="btn" data-zoom="1" aria-pressed="true">1×</button><button class="btn" data-zoom="2" aria-pressed="false">2×</button><button class="btn" data-zoom="3" aria-pressed="false">3×</button><button class="btn" data-zoom="5" aria-pressed="false">5×</button></div>
       <button class="btn" id="diagBtn" aria-pressed="false">╳ Lävistäjät</button>
+      <button class="btn" id="arImgBtn" aria-pressed="false">◐ Alueet kuvan päällä</button>
     </div>
     <div id="stage"><canvas id="ed"></canvas></div>
     <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
@@ -562,6 +563,7 @@ function buildWork(){
  const a=src.width/src.height,c=S.cw/S.ch;let sx=0,sy=0,sw=src.width,sh=src.height;
  if(a>c){sw=sh*c;sx=(src.width-sw)*S.crop}else if(a<c){sh=sw/c;sy=(src.height-sh)*S.crop}
  const m=2200,k=Math.min(1,m/Math.max(sw,sh));
+ try{AR.dirty=true;if(AR.src!==src){AR.src=src;AR.seeds=[];AR.onImg=false;AR.G=null;const b=document.getElementById('arImgBtn');if(b)b.setAttribute('aria-pressed','false')}}catch(e){}
  work=document.createElement('canvas');work.width=Math.round(sw*k);work.height=Math.round(sh*k);
  work.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,work.width,work.height);
  const diff=Math.abs(a-c)/Math.max(a,c);
@@ -703,6 +705,7 @@ function sizeEditor(){
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function draw(){
  if(!work||!cssW)return;ctx.clearRect(0,0,cssW,cssH);ctx.drawImage(work,0,0,cssW,cssH);
+ try{if(AR.onImg){if(AR.dirty||!AR.G){AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false}if(AR.G)arPaint(ctx,cssW,cssH,1.6)}}catch(e){}
  const cG=css('--ov-guide'),cC=css('--ov-center'),cP=css('--ov-point'),cS=css('--ov-sel'),cB=css('--ov-box');
  ctx.lineWidth=1.5;
  allGuides().forEach(g=>{ctx.strokeStyle=g.c?cC:cG;ctx.setLineDash(g.c?[8,6]:[]);ctx.beginPath();
@@ -1274,7 +1277,7 @@ const AI_TOOLS=[
    $$('[data-ar]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.ar==='oma')));AR.dirty=true;AR.G=arOma();AR.dirty=false;AR.sel=-1;
    const G=AR.G,cnt=new Array(G.info.length).fill(0);G.lab.forEach(l=>cnt[l]++);let msg=`${AR.omaName}: ${fmt(G.area*100,0)} % kuvasta, sävyt `+G.info.filter(t=>!t.out).map((t,k)=>`${t.name.split(': ')[1]} ${fmt(cnt[k]/G.lab.length*100,0)} %`).join(', ');
    if(a.lisaa_pisteet){snap();let tot=0;G.comps.filter(cp=>cp.poly.length&&cp.n>G.W*G.H*.002).sort((x,y)=>y.n-x.n).slice(0,8).forEach(cp=>{tot+=arAddPts(cp,'karkea').n});msg+=`. Lisätty ${tot} rajapistettä.`;afterEdit()}
-   if(tab!=='varit')show('varit');AR.force=true;arRender();AR.force=false;setTimeout(()=>{const el=$('#arPanel');if(el)el.scrollIntoView({block:'start'})},50);return msg}},
+   AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false;if(tab!=='merkitse'&&tab!=='varit')show('merkitse');arImg(true);return msg+'. Näkyy kuvan päällä Merkitse-välilehdellä (nappi ◐ Alueet kuvan päällä).'}},
  {name:'lisaa_viiva',description:'Lisää oman viivan tai alueen rajan mittapisteinä: pisteet on lista {x_cm, y_cm} järjestyksessä pitkin viivaa. Käytä tätä, kun piirrät itse alueen (esim. heijastus, vesialue, vuoren varjo) kuvan perusteella. Palauttaa lisättyjen pisteiden numerot.',
   inputSchema:{type:'object',properties:{pisteet:{type:'array',items:{type:'object',properties:{x_cm:{type:'number'},y_cm:{type:'number'}}}},naru:{type:'boolean'}},required:['pisteet']},
   execute(a){const L=(a.pisteet||[]).slice(0,200);if(!L.length)throw new Error('ei pisteitä');snap();const st=S.pts.length;L.forEach(q=>S.pts.push({u:cmNum(q.x_cm,S.cw)/S.cw,v:cmNum(q.y_cm,S.ch)/S.ch,t:!!a.naru,done:false}));afterEdit();return`Lisätty ${L.length} pistettä, numerot ${st+1}–${S.pts.length}`}},
@@ -1470,16 +1473,20 @@ function arRender(){const panel=$('#arPanel');if(!panel||!work)return;if(tab!=='
  else if(AR.dirty||!AR.G||AR.G.oma){AR.G=arCompute();AR.dirty=false;AR.sel=-1}const G=AR.G;if(!G)return;
  $('#arLvW').hidden=AR.mode!=='valo';$('#arSm').closest('label').hidden=AR.mode==='oma';
  const cv=$('#arCv'),SC=Math.max(1,Math.round(900/G.W));cv.width=G.W*SC;cv.height=G.H*SC;const g=cv.getContext('2d');g.drawImage(work,0,0,cv.width,cv.height);
- if(AR.fill||G.oma){const id=g.createImageData(G.W,G.H);for(let i=0;i<G.W*G.H;i++){const t=G.info[G.lab[i]],h=t.col;id.data.set(t.out?[0,0,0,G.seeds&&G.seeds.length?120:0]:[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16),G.oma?95:70],i*4)}
-  const t=document.createElement('canvas');t.width=G.W;t.height=G.H;t.getContext('2d').putImageData(id,0,0);g.imageSmoothingEnabled=true;g.drawImage(t,0,0,cv.width,cv.height)}
- g.lineJoin='round';
- G.comps.forEach(cp=>{const P=arSmooth(arSimplify(cp.poly,.8));if(P.length<3)return;g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x*SC,y*SC):g.moveTo(x*SC,y*SC));g.closePath();
-  const sel=cp.id===AR.sel;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=sel?SC*2.6:SC*1.4;g.stroke();g.strokeStyle=G.info[cp.L].col;g.lineWidth=sel?SC*1.6:SC*.7;g.stroke()});
- if(AR.sel>=0){const cp=G.comps[AR.sel];if(cp){const P=arPts(cp,AR.tol||'normaali');g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;P.forEach(([x,y])=>{g.beginPath();g.arc(x*SC,y*SC,SC*1.3+2,0,7);g.fill();g.stroke()})}}
- if(G.seeds)G.seeds.forEach(([x,y])=>{g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(x*SC,y*SC,SC*2+3,0,7);g.fill();g.stroke()});
+ arPaint(g,cv.width,cv.height,SC);
  const cnt=new Array(G.info.length).fill(0);G.lab.forEach(l=>cnt[l]++);
  $('#arLg').innerHTML=G.info.map((t,k)=>cnt[k]&&!t.out?`<div class="lg"><span class="sw" style="background:transparent;border:3px solid ${t.col}"></span><span><b>${t.name}</b> <span class="muted num small">${fmt(cnt[k]/G.lab.length*100,0)} %</span></span></div>`:'').join('');
- arSelUI()}
+ arSelUI();if(AR.onImg&&!AR.noDraw)draw()}
+// Piirtää alueet (täyttö, rajat, valinta, siemenet) mihin tahansa kankaaseen: w×h, lw = viivan perusleveys
+function arPaint(g,w,h,lw){const G=AR.G;if(!G)return;const sx=w/G.W,sy=h/G.H,SC=lw;g.save();
+ if(AR.fill||G.oma){const id=g.createImageData(G.W,G.H);for(let i=0;i<G.W*G.H;i++){const t=G.info[G.lab[i]],h=t.col;id.data.set(t.out?[0,0,0,G.seeds&&G.seeds.length?120:0]:[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16),G.oma?95:70],i*4)}
+  const t=document.createElement('canvas');t.width=G.W;t.height=G.H;t.getContext('2d').putImageData(id,0,0);g.imageSmoothingEnabled=true;g.drawImage(t,0,0,w,h)}
+ g.lineJoin='round';
+ G.comps.forEach(cp=>{const P=arSmooth(arSimplify(cp.poly,.8));if(P.length<3)return;g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x*sx,y*sy):g.moveTo(x*sx,y*sy));g.closePath();
+  const sel=cp.id===AR.sel;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=sel?SC*2.6:SC*1.4;g.stroke();g.strokeStyle=G.info[cp.L].col;g.lineWidth=sel?SC*1.6:SC*.7;g.stroke()});
+ if(AR.sel>=0){const cp=G.comps[AR.sel];if(cp){const P=arPts(cp,AR.tol||'normaali');g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;P.forEach(([x,y])=>{g.beginPath();g.arc(x*sx,y*sy,SC*1.3+2,0,7);g.fill();g.stroke()})}}
+ if(G.seeds)G.seeds.forEach(([x,y])=>{g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(x*sx,y*sy,SC*2+3,0,7);g.fill();g.stroke()});
+ g.restore()}
 function arPts(cp,tol){const G=AR.G,t={karkea:2.2,normaali:1.2,tarkka:.6}[tol]||1.2;let P=arSimplify(cp.poly,t*G.W/400*2);
  // cap & ensure spacing not too dense
  return P}
@@ -1505,6 +1512,8 @@ $('#arCv').onclick=e=>{const G=AR.G;if(!G)return;const r=e.target.getBoundingCli
  AR.sel=G.comp[y*G.W+x];arRender()};
 $('#arOK').onchange=()=>{AR.dirty=true;arRender()};$('#arOT').onchange=()=>{AR.dirty=true;arRender()};
 $('#arOClr').onclick=()=>{AR.seeds=[];AR.dirty=true;arRender()};
+function arImg(on){AR.onImg=on;$('#arImgBtn').setAttribute('aria-pressed',String(on));if(on&&(AR.dirty||!AR.G)){AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false}draw()}
+$('#arImgBtn').onclick=()=>arImg(!AR.onImg);
 // Valittu alue: kasvatus napautetuista kohdista samankaltaisiin väreihin + sävyjako alueen sisällä
 function arOma(){if(!work)return null;const W=Math.min(400,work.width),H=Math.max(2,Math.round(W*work.height/work.width)),n=W*H;
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.filter='blur(1.5px)';g.drawImage(work,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
