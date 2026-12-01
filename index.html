@@ -1146,13 +1146,37 @@ function cRegion(){if(cN!=='free'||!tapesOk())return baseRect();const xs=S.tapes
 function inQuad(xc,yc){if(cN!=='free')return true;const q=tapesCm();let ins=false;for(let i=0,j=3;i<4;j=i++){const [xi,yi]=q[i],[xj,yj]=q[j];if((yi>yc)!==(yj>yc)&&xc<(xj-xi)*(yc-yi)/(yj-yi)+xi)ins=!ins}return ins}
 const cDims=()=>{const b=cRegion();return{w:(b.u1-b.u0)*S.cw,h:(b.v1-b.v0)*S.ch}};
 function cIntro(){const {w,h}=cDims();
- $('#chkIntro').innerHTML=cN==='free'?`<b>Teipit mihin tahansa:</b> laita neljä teippiä sen kohdan ympärille, jota haluat tarkentaa, ja piirrä jokaisen teipin päälle terävällä kynällä pieni risti. <b>Kaikki mitat ovat ristin keskipisteestä</b>: siihen painetaan nuppineula, jonka ympäri naru tai harpin kärki asetetaan. Mittaa ristien keskipisteet viivaimella kankaan vasemmasta yläkulmasta ja kirjoita ne alle. Ota kuva ja napauta ristit kuvassa. Ohjelma suoristaa kuvan, korjaa perspektiivin ja antaa teippien sisältä uudet tarkat pisteet milleinä teipeistä.`:
+ $('#chkIntro').innerHTML=cN==='free'?`<b>Teipit mihin tahansa:</b> laita neljä teippiä sen kohdan ympärille, jota haluat tarkentaa, ja piirrä jokaisen teipin päälle terävällä kynällä pieni risti. <b>Kaikki mitat ovat ristin keskipisteestä</b>: siihen painetaan nuppineula, jonka ympäri naru tai harpin kärki asetetaan. Mittaa ristien keskipisteet alla: helpoimmin mittanauhalla kahdesta kankaan kulmasta (suoraa kulmaa ei tarvita) tai viivaimella x ja y. Ota kuva ja napauta ristit kuvassa. Ohjelma suoristaa kuvan, korjaa perspektiivin ja antaa teippien sisältä uudet tarkat pisteet milleinä teipeistä.`:
  (S.box?`Koskee tarkennusaluetta (${fmt(w)} × ${fmt(h)} cm). `:`Tarkennusaluetta ei ole, joten tarkistus koskee koko kangasta (${fmt(w)} × ${fmt(h)} cm). `)+
  `Tee kankaalle pienet ristit alueen kulmiin, ota kuva ja napauta ristit kuvassa. Ohjelma oikaisee kuvan alueen muotoon, ja voit verrata piirrostasi referenssiin milleinä. 4 merkkiä korjaa myös kameran kallistuksen. 2 merkkiä riittää, kun kuvaat aivan suoraan edestä.`}
+// Ristin paikka joko suoraan x,y tai mittanauhalla kahdesta kulmasta (ei tarvita suoraa kulmaa)
+function tapeTri(a,b,W,H,ala){if(!(a>0&&b>0&&W>0))return{err:'anna molemmat pituudet'};if(a+b<W-.05||Math.abs(a-b)>W+.05)return{err:'pituudet eivät voi kohdata: tarkista mittaus'};
+ const x=(a*a-b*b+W*W)/(2*W),h=Math.sqrt(Math.max(0,a*a-x*x)),y=ala?H-h:h;const y0=ala?H:0;
+ const u1=[x/a,(y-y0)/a],u2=[(x-W)/b,(y-y0)/b];// virhearvio: (JᵀJ)⁻¹, kun pituusvirhe 1 mm
+ const A=u1[0]*u1[0]+u2[0]*u2[0],B=u1[0]*u1[1]+u2[0]*u2[1],C=u1[1]*u1[1]+u2[1]*u2[1],det=A*C-B*B;
+ const tr=(A+C)/det,dt=1/det,ev=tr/2+Math.sqrt(Math.max(0,tr*tr/4-dt));return{x,y,acc:Math.sqrt(ev)}}
 function cTapesUI(){const T=$('#chkTapes');T.hidden=cN!=='free';if(cN!=='free')return;if(!tapesOk())S.tapes=defTapes();
- T.innerHTML=`<h3>Ristien paikat kankaalla</h3><p class="small muted">Ristin keskipiste senttimetreinä kankaan vasemmasta yläkulmasta: x oikealle, y alas. Mittaa millin tarkkuudella. Kuvassa napautetaan samat ristin keskipisteet.</p>`+
- S.tapes.map((t,i)=>`<div class="row"><b class="num" style="min-width:3ch">T${i+1}</b><label class="field">x cm<input type="number" step="0.1" id="tx${i}" value="${t[0]}"></label><label class="field">y cm<input type="number" step="0.1" id="ty${i}" value="${t[1]}"></label></div>`).join('');
- S.tapes.forEach((t,i)=>{const up=()=>{S.tapes[i]=[+$('#tx'+i).value,+$('#ty'+i).value];save();cIntro();if(cImg&&cPts.length===4)cCompute()};$('#tx'+i).onchange=up;$('#ty'+i).onchange=up})}
+ const md=S.tapeMode==='nauha'?'nauha':'xy';S.tapeD=S.tapeD||S.tapes.map(()=>({a:'',b:'',ala:false}));if(S.tapeW==null)S.tapeW=S.cw;
+ let h=`<h3>Ristien paikat kankaalla</h3><div class="seg" role="group" aria-label="Mittaustapa"><button class="btn" data-tm="nauha" aria-pressed="${md==='nauha'}">Mittanauhalla kahdesta kulmasta</button><button class="btn" data-tm="xy" aria-pressed="${md==='xy'}">x ja y viivaimella</button></div>`;
+ if(md==='xy'){h+=`<p class="small muted">Ristin keskipiste senttimetreinä kankaan vasemmasta yläkulmasta: x oikealle, y alas. Mittaa millin tarkkuudella. Kuvassa napautetaan samat ristin keskipisteet.</p>`+
+  S.tapes.map((t,i)=>`<div class="row"><b class="num" style="min-width:3ch">T${i+1}</b><label class="field">x cm<input type="number" step="0.1" id="tx${i}" value="${t[0]}"></label><label class="field">y cm<input type="number" step="0.1" id="ty${i}" value="${t[1]}"></label></div>`).join('')}
+ else{h+=`<p class="small muted">Ei tarvita suoraa kulmaa: koukkaa mittanauhan pää kankaan kulmaan ja mittaa suora matka ristin keskipisteeseen. Mittaa jokainen risti kahdesta kulmasta, joko molemmista yläkulmista tai molemmista alakulmista. Ylärististä kannattaa mitata alakulmista ja alarististä yläkulmista, koska narut kohtaavat silloin jyrkemmässä kulmassa ja tulos on tarkempi. Ohjelma laskee x:n ja y:n itse.</p>
+  <label class="field">Kankaan leveys kulmasta kulmaan, cm (mittaa samalta reunalta, jonka kulmia käytät)<input type="number" step="0.1" id="tW" value="${S.tapeW}"></label>`+
+  S.tapes.map((t,i)=>{const d=S.tapeD[i]||{a:'',b:'',ala:false};return`<div class="panel" style="padding:8px;gap:6px"><div class="row" style="align-items:center"><b class="num" style="min-width:3ch">T${i+1}</b>
+   <div class="seg" role="group"><button class="btn" data-tk="${i}" data-ala="0" aria-pressed="${!d.ala}">yläkulmista</button><button class="btn" data-tk="${i}" data-ala="1" aria-pressed="${!!d.ala}">alakulmista</button></div></div>
+   <div class="row"><label class="field">vasemmasta ${d.ala?'ala':'ylä'}kulmasta cm<input type="number" step="0.1" id="ta${i}" value="${d.a}"></label><label class="field">oikeasta ${d.ala?'ala':'ylä'}kulmasta cm<input type="number" step="0.1" id="tb${i}" value="${d.b}"></label></div>
+   <span class="small" id="tr${i}"></span></div>`}).join('')}
+ T.innerHTML=h;
+ $$('[data-tm]').forEach(b=>b.onclick=()=>{S.tapeMode=b.dataset.tm;save();cTapesUI()});
+ const done=()=>{save();cIntro();if(cImg&&cPts.length===4)cCompute()};
+ if(md==='xy'){S.tapes.forEach((t,i)=>{const up=()=>{S.tapes[i]=[+$('#tx'+i).value,+$('#ty'+i).value];done()};$('#tx'+i).onchange=up;$('#ty'+i).onchange=up});return}
+ const calc=i=>{const d=S.tapeD[i],o=$('#tr'+i);if(d.a===''||d.b===''){o.textContent='Kirjoita molemmat pituudet.';o.className='small muted';return false}
+  const r=tapeTri(+d.a,+d.b,+S.tapeW,S.ch,d.ala);if(r.err){o.textContent='⚠ '+r.err;o.className='small';return false}
+  S.tapes[i]=[Math.round(r.x*100)/100,Math.round(r.y*100)/100];const acc=r.acc;
+  o.innerHTML=`→ x <b>${fmt(r.x)}</b> cm, y <b>${fmt(r.y)}</b> cm. Arvioitu tarkkuus ±${fmt(acc,1)} mm, jos mittaat ±1 mm.${acc>2.5?` <b>Narut kohtaavat loivasti: mittaa tämä risti ${d.ala?'yläkulmista':'alakulmista'}, niin tulos tarkentuu.</b>`:''}`;o.className='small';return true};
+ S.tapes.forEach((t,i)=>{calc(i);const up=()=>{S.tapeD[i]={...S.tapeD[i],a:$('#ta'+i).value,b:$('#tb'+i).value};if(calc(i))done();else save()};$('#ta'+i).onchange=up;$('#tb'+i).onchange=up});
+ $$('[data-tk]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tk;S.tapeD[i]={...S.tapeD[i],ala:b.dataset.ala==='1'};save();cTapesUI();if(S.tapeD[i].a!==''&&S.tapeD[i].b!=='')done()});
+ $('#tW').onchange=()=>{S.tapeW=+$('#tW').value||S.cw;S.tapes.forEach((t,i)=>calc(i));done()}}
 const CN=['vasen yläkulma','oikea yläkulma','oikea alakulma','vasen alakulma'];
 const cOrder=()=>cN===2?[0,2]:[0,1,2,3];
 const cName=i=>cN==='free'?`teippi T${i+1} (${CN[i].replace('kulma','')})`:CN[i];
