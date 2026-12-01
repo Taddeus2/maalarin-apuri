@@ -146,9 +146,10 @@ body.drawerOpen{padding-bottom:58vh}
     </div>
     <p class="small muted" id="resetMsg">Kuvan voi ottaa kameralla tai valita galleriasta tai tiedostoista. Tietokoneella voit myös liittää kuvan (Ctrl+V) tai raahata sen tähän. Tallennetut työt näkyvät ylempänä.</p>
     <div class="row">
-      <label class="field">Kankaan leveys (cm)<input type="number" id="cw" min="5" max="400" step="0.1"></label>
-      <label class="field">Kankaan korkeus (cm)<input type="number" id="ch" min="5" max="400" step="0.1"></label>
+      <label class="field">Kankaan leveys (<span class="uL">cm</span>)<input type="number" id="cw" min="5" max="400" step="0.1" inputmode="decimal"></label>
+      <label class="field">Kankaan korkeus (<span class="uL">cm</span>)<input type="number" id="ch" min="5" max="400" step="0.1" inputmode="decimal"></label>
     </div>
+    <div class="row" role="group" aria-label="Mittayksikkö"><span class="small muted" style="align-self:center">Yksikkö:</span><button class="btn" data-unit="cm" aria-pressed="true">cm</button><button class="btn" data-unit="mm" aria-pressed="false">mm</button></div>
     <div class="row"><button class="btn" id="fitH">Laske korkeus kuvan mukaan</button><button class="btn" id="fitW">Laske leveys kuvan mukaan</button></div>
     <p class="small muted" id="fitMsg" hidden></p>
     <p class="note" id="midInfo"></p>
@@ -1525,12 +1526,18 @@ $('#eVigAuto').onclick=()=>{vigAuto();edSync();const e=S.ed;edApply(`Usva tunnis
 /* ---------- kuva tab ---------- */
 function midTxt(){const c=v=>String(Math.round(v*100)/100).replace('.',','),W=S.cw,H=S.ch,d=Math.hypot(W/2,H);
  return`<b>Keskikohta:</b> ${c(W/2)} cm vasemmasta reunasta (${c(W*5)} mm) ja ${c(H/2)} cm yläreunasta (${c(H*5)} mm). Pystykeskiviiva kulkee kohdassa x ${c(W/2)} cm ja vaakakeskiviiva kohdassa y ${c(H/2)} cm. Narulla: ${c(Math.hypot(W/2,H/2))} cm kummastakin yläkulmasta.`}
-function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=S.cw;$('#ch').value=S.ch;$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample}
-function fitSize(which){if(!src)return;const r=src.height/src.width,w=+$('#cw').value,h=+$('#ch').value,m=$('#fitMsg');
- if(which==='h'){if(!(w>=5))return;$('#ch').value=Math.round(w*r*10)/10}else{if(!(h>=5))return;$('#cw').value=Math.round(h/r*10)/10}
- onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;m.textContent=`Kangas ${String(S.cw).replace('.',',')} × ${String(S.ch).replace('.',',')} cm vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
+let SU='cm';try{SU=localStorage.getItem('pm_unit')==='mm'?'mm':'cm'}catch(e){}
+const toU=cm=>SU==='mm'?Math.round(cm*100)/10:cm,fromU=v=>SU==='mm'?v/10:v;
+function unitUI(){$$('.uL').forEach(e=>e.textContent=SU);$$('[data-unit]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.unit===SU));
+ ['#cw','#ch'].forEach(id=>{const i=$(id);i.min=SU==='mm'?50:5;i.max=SU==='mm'?4000:400;i.step=SU==='mm'?1:.1})}
+$$('[data-unit]').forEach(b=>b.onclick=()=>{SU=b.dataset.unit;try{localStorage.setItem('pm_unit',SU)}catch(e){}unitUI();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch)});
+unitUI();
+function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample}
+function fitSize(which){if(!src)return;const r=src.height/src.width,w=fromU(+$('#cw').value),h=fromU(+$('#ch').value),m=$('#fitMsg');
+ if(which==='h'){if(!(w>=5))return;$('#ch').value=toU(Math.round(w*r*100)/100)}else{if(!(h>=5))return;$('#cw').value=toU(Math.round(h/r*100)/100)}
+ onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;const f=v=>String(toU(v)).replace('.',',');m.textContent=`Kangas ${f(S.cw)} × ${f(S.ch)} ${SU} vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
 $('#fitH').onclick=()=>fitSize('h');$('#fitW').onclick=()=>fitSize('w');
-const onSize=()=>{const w=+$('#cw').value,h=+$('#ch').value;if(w>=5&&h>=5){S.cw=w;S.ch=h;buildWork();save();$('#midInfo').innerHTML=midTxt()}};
+const onSize=()=>{const w=fromU(+$('#cw').value),h=fromU(+$('#ch').value);if(w>=5&&h>=5){S.cw=w;S.ch=h;buildWork();save();$('#midInfo').innerHTML=midTxt()}};
 $('#cw').onchange=onSize;$('#wName').onchange=e=>{if(!S.sample){S.name=e.target.value.trim()||'Nimetön';save()}};$('#ch').onchange=onSize;
 $('#crop').oninput=e=>{S.crop=+e.target.value;buildWork();save()};
 function loadRef(f){if(!f||!/^image\//.test(f.type))return;const im=new Image();im.onload=()=>{
