@@ -247,6 +247,7 @@ body.drawerOpen{padding-bottom:58vh}
     <div class="row">
       <span class="small muted">Zoom</span>
       <div class="seg"><button class="btn" data-zoom="1" aria-pressed="true">1×</button><button class="btn" data-zoom="2" aria-pressed="false">2×</button><button class="btn" data-zoom="3" aria-pressed="false">3×</button><button class="btn" data-zoom="5" aria-pressed="false">5×</button></div>
+      <button class="btn" id="diagBtn" aria-pressed="false">╳ Lävistäjät</button>
     </div>
     <div id="stage"><canvas id="ed"></canvas></div>
     <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
@@ -676,6 +677,19 @@ function crossings(g){ // returns positions (0..1) along line where edges cross 
  pk.sort((a,b)=>b[0]-a[0]);const sel=[];for(const [,k] of pk){if(sel.length>=8)break;if(sel.every(q=>Math.abs(q-k)>sep))sel.push(k)}
  return sel.sort((a,b)=>a-b).map(k=>k/n);
 }
+// Lävistäjä d=0: vasen ylä → oikea ala, d=1: oikea ylä → vasen ala. Palauttaa reunojen ylityskohdat q (0..1) viivaa pitkin.
+const diagUV=(d,q)=>d?[1-q,q]:[q,q];
+function diagCross(d){if(!analysisCache)analysisCache=grayOf(null,400);const {G,W,H}=analysisCache;
+ const n=Math.round(Math.hypot(W,H)),s=new Float32Array(n),nx=-H/Math.hypot(W,H)*(d?-1:1),ny=W/Math.hypot(W,H);
+ for(let k=0;k<n;k++){const [u,v]=diagUV(d,k/(n-1));let acc=0;
+  for(let o=-1;o<=1;o++){const x=Math.max(0,Math.min(W-1,Math.round(u*(W-1)+o*nx))),y=Math.max(0,Math.min(H-1,Math.round(v*(H-1)+o*ny)));acc+=G[y*W+x]}s[k]=acc/3}
+ const dd=new Float32Array(n);let mx=0;for(let k=3;k<n-3;k++){dd[k]=Math.abs(s[k+3]-s[k-3]);mx=Math.max(mx,dd[k])}
+ const thr=Math.max(22,mx*.3),sep=n*.035,pk=[];
+ for(let k=3;k<n-3;k++)if(dd[k]>=thr&&dd[k]>=dd[k-1]&&dd[k]>=dd[k+1])pk.push([dd[k],k]);
+ pk.sort((a,b)=>b[0]-a[0]);const sel=[];for(const [,k] of pk){if(sel.length>=10)break;if(sel.every(q=>Math.abs(q-k)>sep))sel.push(k)}
+ return sel.sort((a,b)=>a-b).map(k=>k/(n-1))}
+// Lävistäjien ja omien apuviivojen leikkauskohdat (u,v)
+function diagGuideX(){const o=[];S.guides.forEach(g=>[0,1].forEach(d=>{const p=g.p;o.push(g.t==='v'?[p,d?1-p:p]:[d?1-p:p,p])}));return o}
 const allGuides=()=>[{t:'v',p:.5,c:1},{t:'h',p:.5,c:1},...S.guides];
 
 /* ---------- editor ---------- */
@@ -695,6 +709,9 @@ function draw(){
   if(g.t==='v'){ctx.moveTo(g.p*cssW,0);ctx.lineTo(g.p*cssW,cssH)}else{ctx.moveTo(0,g.p*cssH);ctx.lineTo(cssW,g.p*cssH)}ctx.stroke();
   ctx.setLineDash([]);ctx.fillStyle=g.c?cC:cG;
   crossings(g).forEach(q=>{const x=g.t==='v'?g.p*cssW:q*cssW,y=g.t==='v'?q*cssH:g.p*cssH;ctx.fillRect(x-4,y-4,8,8)});});
+ if(S.diag){ctx.strokeStyle=cC;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(cssW,cssH);ctx.moveTo(cssW,0);ctx.lineTo(0,cssH);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=cC;[0,1].forEach(d=>diagCross(d).forEach(q=>{const [u,v]=diagUV(d,q);ctx.beginPath();ctx.arc(u*cssW,v*cssH,4,0,7);ctx.fill()}));
+  ctx.strokeStyle=cG;ctx.lineWidth=2;diagGuideX().forEach(([u,v])=>{ctx.beginPath();ctx.arc(u*cssW,v*cssH,7,0,7);ctx.stroke()});ctx.lineWidth=1.5}
  if(S.box){const b=S.box,x=b.u0*cssW,y=b.v0*cssH,w=(b.u1-b.u0)*cssW,h=(b.v1-b.v0)*cssH;
   ctx.strokeStyle=cB;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=.8;ctx.beginPath();
   for(let i=1;i<4;i++){ctx.moveTo(x+w*i/4,y);ctx.lineTo(x+w*i/4,y+h);ctx.moveTo(x,y+h*i/4);ctx.lineTo(x+w,y+h*i/4)}ctx.stroke();}
@@ -748,6 +765,7 @@ function selbar(){
  $('#selT').onchange=e=>{p.t=e.target.checked;draw();save()};
  $('#selDel').onclick=()=>{S.pts.splice(sel,1);sel=-1;draw();save();selbar()};
 }
+$('#diagBtn').onclick=()=>{S.diag=!S.diag;$('#diagBtn').setAttribute('aria-pressed',!!S.diag);save();draw();if(typeof renderOhje==='function')renderOhje()};
 $$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));stage.classList.toggle('pan',mode==='katso')});
 $$('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.zoom;$$('[data-zoom]').forEach(x=>x.setAttribute('aria-pressed',x===b));sizeEditor()});
 $('#nSug').oninput=e=>$('#nSugV').textContent=e.target.value;
@@ -790,12 +808,18 @@ function segHtml(i){const g=segInfo(i);if(!g)return'';
 const tri=p=>{const x=p.u*S.cw,y=p.v*S.ch;return[Math.hypot(x,y),Math.hypot(S.cw-x,y)]};
 function renderOhje(){
  const W=S.cw,H=S.ch;
- const gl=allGuides().map(g=>{const xs=crossings(g);
+ let gl=allGuides().map(g=>{const xs=crossings(g);
   const name=g.c?(g.t==='v'?'Pystykeskiviiva':'Vaakakeskiviiva'):(g.t==='v'?'Pysty-apuviiva':'Vaaka-apuviiva');
   const at=g.t==='v'?`x = ${fmt(g.p*W)} cm`:`y = ${fmt(g.p*H)} cm`;
   const cr=xs.length?xs.map(q=>fmt(q*(g.t==='v'?H:W))).join(' · ')+` cm ${g.t==='v'?'yläreunasta alas':'vasemmasta reunasta'}`:'ei selviä reunoja';
   return`<tr><td><b>${name}</b><br><span class="num">${at}</span></td><td class="num small">${cr}</td></tr>`}).join('');
+ if(S.diag){const D=fmt(Math.hypot(W,H));
+  const dr=[0,1].map(d=>{const xs=diagCross(d).map(q=>{const [u,v]=diagUV(d,q);return`<b>${fmt(q*Math.hypot(W,H))}</b> (${fmt(u*W)}; ${fmt(v*H)})`});
+   return`<tr><td><b>Lävistäjä ${d?'oikeasta yläkulmasta vasempaan alakulmaan':'vasemmasta yläkulmasta oikeaan alakulmaan'}</b><br><span class="num">pituus ${D} cm</span></td><td class="num small">${xs.length?'<b>Matka kulmasta viivaa pitkin</b>, suluissa x; y:<br>'+xs.join(' · ')+' cm':'ei selviä reunoja'}</td></tr>`}).join('');
+  const gx=diagGuideX().map(([u,v])=>`(${fmt(u*W)}; ${fmt(v*H)})`);
+  gl+=dr+(gx.length?`<tr><td><b>Lävistäjät × omat apuviivat</b></td><td class="num small">${gx.join(' · ')} cm (x; y)</td></tr>`:'')}
  $('#ohjeTop').innerHTML=`<h2>Kangas ${fmt(W)} × ${fmt(H)} cm</h2>
+ ${S.diag?'<p class="note"><b>Lävistäjät:</b> vedä viivaimella tai kireällä narulla kulmasta vastakkaiseen kulmaan. Ne leikkaavat tarkalleen keskikohdassa, joten keskikohdan saa ilman mittaamista. Kuvan reunat ylittävät lävistäjän taulukon kohdissa. Helpoin tapa: pidä mittanauhan alkupää kulmassa ja merkitse lihavoidut matkat suoraan lävistäjälle; suluissa samat kohdat x- ja y-mittoina tarkistukseen.</p>':''}
  <p class="note">${midTxt()}</p>
  <p class="small muted">Kaikki mitat kankaan vasemmasta yläkulmasta. Piirrä ensin apuviivat kevyesti 2H-kynällä ja merkitse niille leikkauskohdat, joissa kuvan muodot ylittävät viivan.</p>
  <p class="note">Tarkkuus: yksi kuvapiste on kankaalla ${fmt(mmPx(),2)} mm. Mitat on annettu millin tarkkuudella (cm yhdellä desimaalilla). Mittaa pitkät matkat aina kulmasta, ei edellisestä pisteestä, jotta virheet eivät kasaannu. Lähimmän pisteen millimitta (↳) on tarkistusta varten.</p>
@@ -1532,7 +1556,7 @@ function unitUI(){$$('.uL').forEach(e=>e.textContent=SU);$$('[data-unit]').forEa
  ['#cw','#ch'].forEach(id=>{const i=$(id);i.min=SU==='mm'?50:5;i.max=SU==='mm'?4000:400;i.step=SU==='mm'?1:.1})}
 $$('[data-unit]').forEach(b=>b.onclick=()=>{SU=b.dataset.unit;try{localStorage.setItem('pm_unit',SU)}catch(e){}unitUI();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch)});
 unitUI();
-function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample}
+function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag)}
 function fitSize(which){if(!src)return;const r=src.height/src.width,w=fromU(+$('#cw').value),h=fromU(+$('#ch').value),m=$('#fitMsg');
  if(which==='h'){if(!(w>=5))return;$('#ch').value=toU(Math.round(w*r*100)/100)}else{if(!(h>=5))return;$('#cw').value=toU(Math.round(h/r*100)/100)}
  onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;const f=v=>String(toU(v)).replace('.',',');m.textContent=`Kangas ${f(S.cw)} × ${f(S.ch)} ${SU} vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
