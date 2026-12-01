@@ -970,7 +970,7 @@ $('#orderBtn').onclick=()=>{S.pts=tour(S.pts);sel=-1;draw();save();selbar()};
 /* ---------- mittaustavat, yleiskuva ja suurennos ---------- */
 const METH=[['kulma','Kulmasta x, y','senttiä vasemmasta yläkulmasta oikealle ja alas'],['naru','Naru yläkulmista','narun pituus kummastakin yläkulmasta, kaarten leikkaus'],
  ['narua','Naru alakulmista','sama alakulmista; tarkempi kankaan alaosassa'],['keski','Keskikohdasta','sivulle ja ylös/alas keskiviivojen risteyksestä'],
- ['lav','Lävistäjältä','matka lähintä lävistäjää pitkin kulmasta ja sivuttain siitä'],['lavv','Lävistäjien välistä','kaksi merkkiä lävistäjille samalla matkalla kulmista, viivain merkistä toiseen: ei suoraa kulmaa'],['apuv','Lähimmältä apuviivalta','etäisyys lähimmästä apu- tai keskiviivasta'],
+ ['lav','Lävistäjältä','matka lähintä lävistäjää pitkin kulmasta ja sivuttain siitä'],['reuna','Lähimmästä reunasta','reunaa pitkin lähimmästä kulmasta, sitten suoraan sisään reunasta: paras lähellä reunaa'],['lavv','Lävistäjien välistä','kaksi merkkiä lävistäjille samalla matkalla kulmista, viivain merkistä toiseen: ei suoraa kulmaa'],['apuv','Lähimmältä apuviivalta','etäisyys lähimmästä apu- tai keskiviivasta'],
  ['ruutu','Ruudukosta (5 cm)','ruudun tunnus ja millit ruudun vasemmasta yläkulmasta'],['vali','Väli seuraavaan pisteeseen','matka, suunta ja kaaren pullistuma']];
 let MS;try{MS=JSON.parse(localStorage.getItem('pm_meth')||'null')}catch(e){}if(!Array.isArray(MS))MS=['kulma','naru','vali'];
 const mOn=k=>MS.includes(k);
@@ -988,6 +988,12 @@ function lavvOf(x,y){const W=S.cw,H=S.ch,D=Math.hypot(W,H);
   return{hz:true,a:top?1:3,b:top?2:4,t,A:[xl,y],B:[xr,y],seg:xr-xl,c:x-xl}}
  const left=x<W/2,yt=left?H*x/W:H*(1-x/W),yb=H-yt,t=(left?x/W:1-x/W)*D;
  return{hz:false,a:left?1:2,b:left?3:4,t,A:[left?x:x,yt],B:[x,yb],seg:yb-yt,c:y-yt}}
+// Lähimmästä reunasta: reunaa pitkin lähimmästä kulmasta (kulmat 1 vasen ylä, 2 oikea ylä, 3 vasen ala, 4 oikea ala) ja kohtisuoraan sisään
+function reunaOf(x,y){const W=S.cw,H=S.ch,c=[['yläreunasta',y,'v'],['alareunasta',H-y,'v'],['vasemmasta reunasta',x,'h'],['oikeasta reunasta',W-x,'h']];let k=0;for(let i=1;i<4;i++)if(c[i][1]<c[k][1])k=i;
+ const [nm,d]=c[k];let cn,along,dir;
+ if(k<2){const top=k===0;if(x<=W/2){cn=top?1:3;along=x;dir='oikealle'}else{cn=top?2:4;along=W-x;dir='vasemmalle'}}
+ else{const left=k===2;if(y<=H/2){cn=left?1:2;along=y;dir='alas'}else{cn=left?3:4;along=H-y;dir='ylös'}}
+ return{k,nm,d,cn,along,dir}}
 function apuvOf(x,y){let b=null;allGuides().forEach(g=>{const v=g.t==='v',at=v?g.p*S.cw:g.p*S.ch,d=v?x-at:y-at;if(!b||Math.abs(d)<Math.abs(b.d))b={g,v,at,d}});return b}
 function methData(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
  if(mOn('kulma'))o.push(['Kulmasta',`<b>x ${fmt(x)}</b> cm oikealle, <b>y ${fmt(y)}</b> cm alas ${S.phys?'maalausalueen':''} vasemmasta yläkulmasta`+(S.phys?` (kankaan reunasta x ${fmt(x+S.phys.ox)}, y ${fmt(y+S.phys.oy)} cm)`:'')]);
@@ -995,6 +1001,7 @@ function methData(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
  if(mOn('narua'))o.push(['Naru alakulmista',`vasemmasta <b>${fmt(Math.hypot(x,H-y))}</b> cm, oikeasta <b>${fmt(Math.hypot(W-x,H-y))}</b> cm`]);
  if(mOn('keski')){const dx=x-W/2,dy=y-H/2;o.push(['Keskikohdasta',`<b>${fmt(Math.abs(dx))}</b> cm ${dx<0?'vasemmalle':'oikealle'} ja <b>${fmt(Math.abs(dy))}</b> cm ${dy<0?'ylös':'alas'}`])}
  if(mOn('lav')){const L=lavOf(x,y);o.push(['Lävistäjältä',`lävistäjää ${L.name} <b>${fmt(L.t)}</b> cm, siitä kohtisuoraan <b>${mmT(L.d)}</b> ${L.d>=0?'yläpuolelle':'alapuolelle'}`])}
+ if(mOn('reuna')){const E=reunaOf(x,y);o.push(['Lähimmästä reunasta',`kulmasta ${E.cn} reunaa pitkin <b>${fmt(E.along)}</b> cm ${E.dir}, siitä suoraan sisään ${E.nm} <b>${fmt(E.d)}</b> cm`+(E.d>12?' <span class="muted">(kaukana reunasta: lävistäjät tai naru on tarkempi)</span>':'')])}
  if(mOn('lavv')){const L=lavvOf(x,y);o.push(['Lävistäjien välistä',`merkitse lävistäjille ${L.a} ja ${L.b} kohta <b>${fmt(L.t)}</b> cm kulmista (kulmat ${L.a} ja ${L.b}). Viivain ${L.hz?'vasemmasta merkistä oikeaan':'ylemmästä merkistä alempaan'} (${fmt(L.seg)} cm, ${L.hz?'vaakasuora':'pystysuora'}): piste on <b>${fmt(L.c)}</b> cm ${L.hz?'vasemmasta':'ylemmästä'} merkistä`])}
  if(mOn('apuv')){const a=apuvOf(x,y);if(a){const nm=a.g.c?(a.v?'pystykeskiviivasta':'vaakakeskiviivasta'):(a.v?'pysty-apuviivasta':'vaaka-apuviivasta');
   o.push(['Apuviivalta',a.v?`${nm} (x ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'vasemmalle':'oikealle'}, kohdassa y ${fmt(y)} cm`:`${nm} (y ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'ylös':'alas'}, kohdassa x ${fmt(x)} cm`])}}
@@ -1009,6 +1016,8 @@ function ovDraw(cv,i,big,k){k=k||1;const p=S.pts[i],W=S.cw,H=S.ch,w=cv.width,h=M
   const c=Math.floor(p.u*W/5),rr=Math.floor(p.v*H/5);g.strokeStyle='#ffe28a';g.lineWidth=2;g.strokeRect(c*5*s,rr*5*s,5*s,5*s);lab(colName(c)+(rr+1),c*5*s+3,rr*5*s-5,'#ffe28a')}
  if(mOn('keski')){line(w/2,0,w/2,h,'rgba(255,255,255,.45)',[3,4]);line(0,h/2,w,h/2,'rgba(255,255,255,.45)',[3,4]);line(w/2,h/2,X,h/2,'#ff9d5c');line(X,h/2,X,Y,'#ff9d5c')}
  if(mOn('lav')){const L=lavOf(p.u*W,p.v*H);line(L.x0*s,L.y0*s,(L.x0+L.ux*L.D)*s,(L.y0+L.uy*L.D)*s,'rgba(255,255,255,.55)',[6,4]);line(L.x0*s,L.y0*s,L.px*s,L.py*s,'#e39bff');line(L.px*s,L.py*s,X,Y,'#e39bff');lab(fmt(L.t)+' cm',(L.x0*s+L.px*s)/2+6,(L.y0*s+L.py*s)/2,'#e39bff')}
+ if(mOn('reuna')){const E=reunaOf(p.u*W,p.v*H),cx=[0,w,0,w][E.cn-1],cy=[0,0,h,h][E.cn-1];let ex,ey;if(E.k<2){ex=X;ey=E.k===0?0:h}else{ex=E.k===2?0:w;ey=Y}
+  line(cx,cy,ex,ey,'#ffa94d');line(ex,ey,X,Y,'#ffa94d',[5,4]);lab(fmt(E.along),(cx+ex)/2-10*k,(cy+ey)/2+(E.k===0?18:E.k===1?-8:0)*k,'#ffa94d');lab(fmt(E.d),(ex+X)/2+6*k,(ey+Y)/2,'#ffa94d');lab(String(E.cn),cx+(cx?-16:6)*k,cy+(cy?-8:18)*k,'#ffb3e6')}
  if(mOn('lavv')){const L=lavvOf(p.u*W,p.v*H);line(0,0,w,h,'rgba(255,255,255,.5)',[6,4]);line(w,0,0,h,'rgba(255,255,255,.5)',[6,4]);
   [[0,0,'1',6,18],[w,0,'2',-18,18],[0,h,'3',6,-8],[w,h,'4',-18,-8]].forEach(([cx,cy,t,ox,oy])=>lab(t,cx+ox*k,cy+oy*k,'#ffb3e6'));
   const [ax,ay]=L.A,[bx,by]=L.B;line(ax*s,ay*s,bx*s,by*s,'#ff7ad9');g.fillStyle='#ff7ad9';[[ax,ay],[bx,by]].forEach(([qx,qy])=>{g.beginPath();g.arc(qx*s,qy*s,(big?5:3)*k,0,7);g.fill()});
