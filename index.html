@@ -107,6 +107,10 @@ th{color:var(--muted);font-weight:500;font-size:.8rem}
 details summary{cursor:pointer;font-weight:600}
 @media (max-width:440px){.focuscard{grid-template-columns:90px 1fr}.focuscard canvas{width:90px;height:90px}.big{font-size:1.45rem}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+#aiFab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;border:0;border-radius:999px;padding:12px 16px;font:600 .95rem var(--f-body,inherit);background:#8a4b25;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+#v-kysy.drawer{position:fixed;left:0;right:0;bottom:0;z-index:55;max-height:58vh;overflow:auto;background:var(--bg);border-top:2px solid #8a4b25;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35);padding:8px 12px calc(70px + env(safe-area-inset-bottom));max-width:none;margin:0}
+body.drawerOpen{padding-bottom:58vh}
+#drClose{display:none}#v-kysy.drawer #drClose{display:inline-flex}
 </style>
 
 <header class="top">
@@ -182,7 +186,7 @@ details summary{cursor:pointer;font-weight:600}
       <li><b>Merkitse:</b> ohjelma ehdottaa mittapisteet. Lisää, siirrä ja poista niitä sormella. Lisää apuviivat (esim. horisontti) ja tarkennusalue kasvoille.</li>
       <li><b>Mittaa:</b> ohjelma laskee jokaiselle pisteelle senttimetrit kankaan vasemmasta yläkulmasta ja narun pituudet molemmista yläkulmista. Ruksi pisteet sitä mukaa kun merkitset.</li>
       <li><b>Värit:</b> aluerajat (valo ja varjo tai värialueet eri väreillä kuvan päällä, napauta aluetta niin sen raja tulee mittapisteiksi), tummuuskartta burnt umber -pohjamaalaukseen, numeroidut värialueet ja sekoitusohjeet omista öljyväreistäsi. Väritäplän voi tarkistaa kuvaamalla sen valkoista teippiä vasten.</li>
-      <li><b>Kysy:</b> tekoälyapu. Tekoäly näkee ohjelman tilan ja voi muokata kuvaa, pisteitä, apuviivoja, kangasta ja värejä. Muutokset voi kumota.</li>
+      <li><b>Kysy:</b> tekoälyapu. Oikean alakulman <b>💬 Tekoäly</b> -napilla keskustelu aukeaa minkä tahansa välilehden päälle. Tekoäly näkee ohjelman tilan ja voi muokata kuvaa, pisteitä, apuviivoja, kangasta ja värejä. Merkitse-välilehden <b>Tekoäly merkitsee pisteet</b> antaa tekoälylle rajaamasi alueen senttiruudukolla, ja se merkitsee pisteet ääriviivoja pitkin. Muutokset voi kumota.</li>
     </ol>
     <details class="small">
       <summary>Työskentely kankaalla vaihe vaiheelta</summary>
@@ -256,6 +260,24 @@ details summary{cursor:pointer;font-weight:600}
     </div>
     <div class="row"><button class="btn" id="clrBtn">Tyhjennä kaikki pisteet ja apuviivat</button><button class="btn" id="clrUndo" hidden>Palauta tyhjennetyt</button></div>
     <p class="small muted">Ohjelma etsii kulmat ja selvät reunat. Tarkista ehdotukset ja siirrä pisteet ääriviivoille, joita haluat piirtää. Merkitse kasvojen, käsien ja jalkojen pisteet <b>naru</b>-merkillä, niin ne saavat kolmiomittauksen.</p>
+  </div>
+  <div class="panel" id="aiwPanel">
+    <h2>Tekoäly merkitsee pisteet</h2>
+    <p class="small muted">Rajaa ensin alue <b>▭ Tarkennusalue</b> -työkalulla (tai jätä rajaamatta, niin käytetään koko kuvaa). Kerro, mitä merkitään. Tekoäly saa alueesta kuvan, jossa on senttiruudukko, ja merkitsee pisteet ääriviivoja pitkin kankaan senttimetreinä.</p>
+    <label class="field" style="flex:none">Mitä merkitään<textarea id="aiwWhat" rows="2" style="font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)" placeholder="esim. kalastajan ääriviivat, kasvot ja kädet tarkasti"></textarea></label>
+    <div class="row"><label class="field">Pisteitä noin<select id="aiwN"><option>15</option><option selected>30</option><option>50</option><option>80</option></select></label></div>
+    <canvas id="aiwCv" class="mapimg"></canvas>
+    <div class="row">
+      <button class="btn primary" id="aiwGo">Merkitse tekoälyllä</button>
+      <button class="btn" id="aiwShare">Jaa tekoälylle</button>
+      <button class="btn" id="aiwCopy">Kopioi ohje</button>
+      <button class="btn" id="aiwImg">Tallenna ruudukkokuva</button>
+    </div>
+    <p class="small muted" id="aiwMsg">Merkitse tekoälyllä toimii, kun tekoäly on valittu Kysy-välilehden asetuksissa. Muuten jaa tai kopioi ohje ja ruudukkokuva mihin tahansa tekoälyyn (Claude, ChatGPT, Gemini) ja liitä vastaus alle. Selaimen tekoäly näkee ruudukon suoraan tästä kuvasta.</p>
+    <textarea id="aiwTxt" rows="4" readonly hidden style="font:inherit;font-size:.8rem;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea>
+    <textarea id="aiwAns" rows="3" placeholder="Liitä tekoälyn vastaus tähän" style="font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea>
+    <div class="row"><button class="btn" id="aiwApply">Lisää pisteet vastauksesta</button><button class="btn" id="aiwUndo" hidden>Kumoa</button></div>
+    <p class="small" id="aiwRes" style="white-space:pre-wrap"></p>
   </div>
 </section>
 
@@ -359,7 +381,7 @@ details summary{cursor:pointer;font-weight:600}
 <!-- 5 KYSY -->
 <section class="view" id="v-kysy" hidden>
   <div class="panel">
-    <h2>Kysy tekoälyltä</h2>
+    <div class="row" style="justify-content:space-between;align-items:center"><h2>Kysy tekoälyltä</h2><button class="btn" id="drClose">Sulje ✕</button></div>
     <p class="small muted">Kysy maalaamisesta, pisteistä, väreistä tai tarkistuskuvasta. Tekoäly näkee kankaan koon, pisteet, apuviivat ja omat värisi sekä halutessasi kuvat, ja se voi pyynnöstäsi tehdä ohjelmassa samat asiat kuin sinäkin: siirtää, lisätä ja poistaa pisteitä, muuttaa apuviivoja, tarkennusaluetta, kankaan kokoa, värejä ja teippiristejä. Kuvan valitseminen ja töiden poistaminen jäävät sinulle. Muutokset voi kumota. Toimii nettiyhteydellä. Tekoälyn voi valita asetuksista: oma Claude-tili tai Claude, ChatGPT tai Gemini omalla API-avaimella. Muutokset itse ohjelmaan pyydetään Clauden projektikeskustelussa.</p>
     <details id="aiSet" class="panel" style="background:var(--bg)">
       <summary>Tekoälyasetukset: <span id="aiNow"></span></summary>
@@ -642,7 +664,7 @@ ed.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);
  else if(drag.k==='g'){const g=S.guides[drag.i];g.p=clamp(g.t==='v'?p.x/cssW:p.y/cssH)}
  else if(drag.k==='box'){const x=clamp(p.x/cssW),y=clamp(p.y/cssH);S.box={u0:Math.min(x,drag.x0),u1:Math.max(x,drag.x0),v0:Math.min(y,drag.y0),v1:Math.max(y,drag.y0)}}
  draw();});
-const endDrag=()=>{if(!drag)return;if(drag.k==='box'&&S.box&&(S.box.u1-S.box.u0<.02||S.box.v1-S.box.v0<.02))S.box=null;drag=null;loupe=null;draw();save();selbar()};
+const endDrag=()=>{if(!drag)return;if(drag.k==='box'&&S.box&&(S.box.u1-S.box.u0<.02||S.box.v1-S.box.v0<.02))S.box=null;const wasBox=drag.k==='box';drag=null;loupe=null;draw();save();selbar();if(wasBox&&typeof aiwPreview==='function')aiwPreview()};
 ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
 function analysisDirtyUI(){draw();save();selbar()}
 function selbar(){
@@ -1199,10 +1221,58 @@ window.Pistemittari={
  tyokalut:()=>AI_TOOLS.map(t=>({nimi:t.name,kuvaus:t.description,syote:(t.inputSchema&&t.inputSchema.properties)||{}})),
  async tee(nimi,syote){if(!aCtl||aCtl.signal.aborted)aCtl=new AbortController();if(!Pistemittari._sarja){undoSnap=null;Pistemittari._sarja=true;setTimeout(()=>Pistemittari._sarja=false,4000)}const r=await runTool(String(nimi),syote||{});$('#extUndo').hidden=!undoSnap;return r},
  kumoa(){if(!undoSnap)return'Ei kumottavaa';$('#askUndo').onclick();return'Kumottu'},_sarja:false};
+/* ---------- tekoäly merkitsee ---------- */
+function aiwRegion(){const b=S.box&&S.box.u1-S.box.u0>.01&&S.box.v1-S.box.v0>.01?S.box:{u0:0,v0:0,u1:1,v1:1};return{x0:b.u0*S.cw,x1:b.u1*S.cw,y0:b.v0*S.ch,y1:b.v1*S.ch}}
+function aiwStep(R){const span=Math.max(R.x1-R.x0,R.y1-R.y0);for(const s of [.5,1,2,5,10,20])if(span/s<=16)return s;return 50}
+function aiwCanvas(){if(!work)return null;const R=aiwRegion(),st=aiwStep(R),sx=work.width/S.cw,sy=work.height/S.ch;
+ const sw=(R.x1-R.x0)*sx,sh=(R.y1-R.y0)*sy,k=Math.min(1600/Math.max(sw,sh),4),W=Math.round(sw*k),H=Math.round(sh*k),M=Math.round(Math.max(40,W/15));
+ const c=document.createElement('canvas');c.width=W+M;c.height=H+M;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+ g.drawImage(work,R.x0*sx,R.y0*sy,sw,sh,M,M,W,H);const fs=Math.round(M*.5),pr=Math.max(4,W/220);g.font=`700 ${fs}px monospace`;g.textAlign='center';g.textBaseline='middle';
+ const px=x=>M+(x-R.x0)/(R.x1-R.x0)*W,py=y=>M+(y-R.y0)/(R.y1-R.y0)*H,lab=v=>String(Math.round(v*10)/10).replace('.',',');
+ const ln=(x1,y1,x2,y2,major)=>{g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=major?2.2:1.2;g.stroke();g.strokeStyle=major?'rgba(255,40,140,.95)':'rgba(255,255,255,.75)';g.lineWidth=major?1.1:.6;g.stroke()};
+ for(let x=Math.ceil(R.x0/st)*st;x<=R.x1+1e-9;x+=st){const X=px(x),mj=Math.abs(x/(st*2)-Math.round(x/(st*2)))<1e-6;ln(X,M,X,M+H,mj);g.fillStyle='#000';g.fillText(lab(x),X,M/2)}
+ g.textAlign='right';for(let y=Math.ceil(R.y0/st)*st;y<=R.y1+1e-9;y+=st){const Y=py(y),mj=Math.abs(y/(st*2)-Math.round(y/(st*2)))<1e-6;ln(M,Y,M+W,Y,mj);g.fillStyle='#000';g.fillText(lab(y),M-4,Y)}
+ S.pts.forEach((p,i)=>{const x=p.u*S.cw,y=p.v*S.ch;if(x<R.x0||x>R.x1||y<R.y0||y>R.y1)return;const X=px(x),Y=py(y);g.fillStyle='#ff3d6e';g.beginPath();g.arc(X,Y,pr,0,7);g.fill();g.textAlign='left';g.lineWidth=pr*.9;g.strokeStyle='#000';g.strokeText(i+1,X+pr*1.5,Y-pr*2);g.fillStyle='#fff';g.fillText(i+1,X+pr*1.5,Y-pr*2)});
+ g.textAlign='left';g.fillStyle='#000';g.font=`600 ${Math.round(fs*.8)}px sans-serif`;g.fillText('cm',4,M/2);return{c,R,st}}
+function aiwPreview(){const o=aiwCanvas(),cv=$('#aiwCv');if(!o||!cv)return;cv.width=o.c.width;cv.height=o.c.height;cv.getContext('2d').drawImage(o.c,0,0)}
+function aiwPrompt(withTools){const R=aiwRegion(),st=aiwStep(R),f=v=>String(Math.round(v*10)/10).replace('.',','),what=$('#aiwWhat').value.trim()||'alueen tärkeimmät ääriviivat ja muodot',N=$('#aiwN').value;
+ const ex=S.pts.map((p,i)=>({i:i+1,x:p.u*S.cw,y:p.v*S.ch})).filter(p=>p.x>=R.x0&&p.x<=R.x1&&p.y>=R.y0&&p.y<=R.y1);
+ return`Olet maalausavustaja. Käyttäjä siirtää kuvan käsin ${f(S.cw)} × ${f(S.ch)} cm kankaalle mittaamalla pisteitä senttimetreinä kankaan vasemmasta yläkulmasta (x oikealle, y alas).
+Liitteenä on kuva kankaan alueesta x ${f(R.x0)}–${f(R.x1)} cm, y ${f(R.y0)}–${f(R.y1)} cm. Kuvan päällä on ruudukko ${f(st)} cm välein, ja viivojen arvot (kankaan cm) on kirjoitettu ylä- ja vasempaan reunaan. Joka toinen viiva on vahvempi.
+Tehtävä: merkitse ${what}. Käytä noin ${N} pistettä.
+Ohjeet:
+- Lue jokaisen pisteen paikka ruudukosta 0,1 cm tarkkuudella. Pisteiden pitää olla alueen sisällä.
+- Seuraa ääriviivoja järjestyksessä niin, että peräkkäiset pisteet voi yhdistää viivalla. Jokainen erillinen viiva tai muoto omana lisaa_viiva-kutsunaan.
+- Laita pisteet kulmiin, kärkiin ja kaarteiden käännekohtiin; suorilla osuuksilla riittää harvemmin.
+- Tärkeille tarkoille kohdille (silmät, nenänpää, suu, sormet) naru: true.${ex.length?`
+- Alueella on jo pisteet ${ex.map(p=>p.i).join(', ')} (punaiset numerot kuvassa); älä lisää niiden päälle.`:''}
+${withTools?'Lisää pisteet lisaa_viiva-työkalulla ja kerro lopuksi lyhyesti, mitä merkitsit.':`Vastaa lyhyellä kuvauksella ja kirjoita loppuun rivi PISTEMITTARI-MUUTOKSET ja heti sen perään JSON-taulukko, esimerkiksi:
+PISTEMITTARI-MUUTOKSET
+[{"tyokalu":"lisaa_viiva","syote":{"pisteet":[{"x_cm":12.3,"y_cm":20.1},{"x_cm":12.9,"y_cm":21.4}]}},{"tyokalu":"lisaa_viiva","syote":{"naru":true,"pisteet":[{"x_cm":14.2,"y_cm":18.0}]}}]`}`}
+function aiwBlob(){const o=aiwCanvas();return o?new Promise(r=>o.c.toBlob(r,'image/jpeg',.9)):Promise.resolve(null)}
+let aiwShow=null;const aiwM=t=>$('#aiwMsg').textContent=t;
+$('#aiwGo').onclick=async()=>{if(!work)return;aiwPreview();if(!aiReady()){aiwM('Tekoälyä ei ole valittu tässä ohjelmassa. Käytä Jaa tekoälylle- tai Kopioi ohje -nappia, tai valitse tekoäly Kysy-välilehden asetuksista.');return}
+ const bl=await aiwBlob();aFile=new File([bl],'alue_ruudukko.jpg',{type:'image/jpeg'});$('#aFileName').textContent='alueen ruudukkokuva';const ref=$('#aRef').checked;$('#aRef').checked=false;
+ $('#askBox').value=aiwPrompt(true);aiwShow='Merkitse pisteet: '+($('#aiwWhat').value.trim()||'alueen ääriviivat')+' (noin '+$('#aiwN').value+' pistettä, ruudukkokuva liitteenä)';drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500);};
+$('#aiwShare').onclick=async()=>{if(!work)return;aiwPreview();const t=aiwPrompt(false),bl=await aiwBlob(),file=new File([bl],'alue_ruudukko.jpg',{type:'image/jpeg'});
+ if(!navigator.share){aiwM('Tämä selain ei tue jakamista. Käytä Kopioi ohje ja Tallenna ruudukkokuva -nappeja.');return}
+ const d={title:'Pistemittari',text:t};if(navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];
+ try{await navigator.share(d);aiwM(d.files?'Jaettu kuvan kanssa. Kopioi tekoälyn vastaus ja liitä se alle.':'Jaettu ilman kuvaa: tallenna ruudukkokuva ja liitä se tekoälylle erikseen.')}catch(e){if(e&&e.name!=='AbortError')aiwM('Jakaminen ei onnistunut. Käytä Kopioi ohje ja Tallenna ruudukkokuva -nappeja.')}};
+$('#aiwCopy').onclick=()=>{const t=aiwPrompt(false);try{navigator.clipboard.writeText(t).then(()=>aiwM('Ohje kopioitu. Liitä se tekoälylle yhdessä ruudukkokuvan kanssa.'),()=>{const x=$('#aiwTxt');x.hidden=false;x.value=t;x.select();aiwM('Kopioi alla oleva ohje käsin.')})}catch(e){const x=$('#aiwTxt');x.hidden=false;x.value=t;x.select();aiwM('Kopioi alla oleva ohje käsin.')}};
+$('#aiwImg').onclick=async()=>{const bl=await aiwBlob();if(!bl)return;const file=new File([bl],'alue_ruudukko.jpg',{type:'image/jpeg'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone/i.test(navigator.userAgent)){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='alue_ruudukko.jpg';document.body.appendChild(a);a.click();a.remove();aiwM('Ruudukkokuva tallennettu (alue_ruudukko.jpg).')};
+$('#aiwApply').onclick=async()=>{const t=$('#aiwAns').value,R=$('#aiwRes');const k=t.indexOf('PISTEMITTARI-MUUTOKSET'),from=t.indexOf('[',k<0?0:k),to=t.lastIndexOf(']');
+ if(from<0||to<from){R.textContent='Vastauksesta ei löytynyt pisteitä. Varmista, että kopioit koko vastauksen.';return}
+ let list;try{list=JSON.parse(t.slice(from,to+1))}catch(e){R.textContent='Muutoskoodi oli virheellinen. Pyydä tekoälyä kirjoittamaan PISTEMITTARI-MUUTOKSET-lohko uudelleen.';return}
+ if(!Array.isArray(list)){R.textContent='Muutoskoodi oli virheellinen.';return}
+ aCtl=new AbortController();undoSnap=null;const out=[];for(const c of list.slice(0,60)){const name=c&&(c.tyokalu||c.tool||c.name),inp=c&&(c.syote||c.input||c.args)||{};out.push(await runTool(String(name),inp))}
+ R.textContent=out.join('\n');$('#aiwUndo').hidden=!undoSnap;$('#aiwAns').value='';aiwPreview()};
+$('#aiwUndo').onclick=()=>{$('#askUndo').onclick();$('#aiwUndo').hidden=true;$('#aiwRes').textContent='Kumottu.';aiwPreview()};
 $('#askStop').onclick=()=>aCtl&&aCtl.abort();
 $('#askUndo').onclick=()=>{if(!undoSnap)return;const o=JSON.parse(undoSnap);needWork=o.cw!==S.cw||o.ch!==S.ch||o.crop!==S.crop;needColors=true;const edCh=JSON.stringify(o.ed)!==JSON.stringify(S.ed||null);Object.assign(S,o);if(edCh&&!S.sample)edRebuild();undoSnap=null;sel=-1;afterEdit();addMsg('ai','Tekoälyn muutokset kumottu.')};
 $('#askSend').onclick=async()=>{const q=$('#askBox').value.trim();if(!q||!aiReady())return;
- $('#askBox').value='';addMsg('me',q);const out=addMsg('ai','Mietitään…');
+ $('#askBox').value='';addMsg('me',aiwShow||q);aiwShow=null;const out=addMsg('ai','Mietitään…');
  const imgs=[],desc=[];
  try{if(!$('#askImgs').hidden){
   if($('#aRef').checked&&work){imgs.push(await refImage());desc.push('referenssikuva rajattuna kankaan muotoon, numeroidut mittapisteet piirrettynä')}
@@ -1225,10 +1295,13 @@ $('#askSend').onclick=async()=>{const q=$('#askBox').value.trim();if(!q||!aiRead
 
 /* ---------- tabs ---------- */
 let tab='kuva';
-function show(t){tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
- ['kuva','merkitse','ohje','varit','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);
- if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar()}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit')setTimeout(renderColors,30);}
+let drawerOn=false;
+function drawer(on){drawerOn=on;const v=$('#v-kysy');v.classList.toggle('drawer',on);document.body.classList.toggle('drawerOpen',on);if(on){v.hidden=false;$('#aiFab').textContent='✕ Sulje tekoäly'}else{v.hidden=tab!=='kysy';$('#aiFab').textContent='💬 Tekoäly'}$('#aiFab').hidden=tab==='kysy'&&!on}
+function show(t){if(t==='kysy'&&drawerOn)drawer(false);tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ ['kuva','merkitse','ohje','varit','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';
+ if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit')setTimeout(renderColors,30);}
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+{const fb=document.createElement('button');fb.id='aiFab';fb.textContent='💬 Tekoäly';fb.setAttribute('aria-label','Avaa tekoälykeskustelu');document.body.appendChild(fb);fb.onclick=()=>drawer(!drawerOn);$('#drClose').onclick=()=>drawer(false)}
 window.addEventListener('resize',()=>{if(tab==='merkitse')sizeEditor()});
 
 /* ---------- aluerajat ---------- */
