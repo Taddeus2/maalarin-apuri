@@ -181,11 +181,46 @@ details summary{cursor:pointer;font-weight:600}
       <li><b>Kuva:</b> valitse kuva ja anna kankaan koko. Ohjelma rajaa kuvan kankaan muotoon.</li>
       <li><b>Merkitse:</b> ohjelma ehdottaa mittapisteet. Lisää, siirrä ja poista niitä sormella. Lisää apuviivat (esim. horisontti) ja tarkennusalue kasvoille.</li>
       <li><b>Mittaa:</b> ohjelma laskee jokaiselle pisteelle senttimetrit kankaan vasemmasta yläkulmasta ja narun pituudet molemmista yläkulmista. Ruksi pisteet sitä mukaa kun merkitset.</li>
-      <li><b>Värit:</b> tummuuskartta burnt umber -pohjamaalaukseen, numeroidut värialueet ja sekoitusohjeet omista öljyväreistäsi.</li>
+      <li><b>Värit:</b> tummuuskartta burnt umber -pohjamaalaukseen, numeroidut värialueet ja sekoitusohjeet omista öljyväreistäsi. Väritäplän voi tarkistaa kuvaamalla sen valkoista teippiä vasten.</li>
+      <li><b>Kysy:</b> tekoälyapu. Tekoäly näkee ohjelman tilan ja voi muokata kuvaa, pisteitä, apuviivoja, kangasta ja värejä. Muutokset voi kumota.</li>
     </ol>
     <details class="small">
+      <summary>Työskentely kankaalla vaihe vaiheelta</summary>
+      <ol style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+        <li>Merkitse kankaalle apuviivat (keskiviivat, horisontti) mittanauhalla ja 2H-kynällä. Mittaa-välilehden taulukko kertoo, missä kohdin kuvan reunat ylittävät apuviivat.</li>
+        <li>Mittaa pisteet järjestyksessä: x cm vasemmasta reunasta, y cm yläreunasta. Kohdistusnäkymässä on edellinen, seuraava ja valmis -napit. Isolla kankaalla vaakamitta kannattaa ottaa yläreunasta suorakulmalla.</li>
+        <li>Tarkoissa kohdissa (kasvot, kädet) käytä narua: kiinnitä naru yläkulmaan, mittaa ohjelman antama pituus ja vedä kaari. Toinen kaari toisesta yläkulmasta, ja leikkauskohta on piste.</li>
+        <li>Jos piste on toisen lähellä, kortissa näkyy myös suhteellinen mitta, esim. "3 mm ylös pisteestä 12".</li>
+        <li>Välimatkat-osiossa saat kahden pisteen etäisyyden harpille. Pisteiden väliltä näkyy myös kaaren pullistuma ja kulma.</li>
+        <li>Yhdistä pisteet katsomalla kuvaa. Peilivertailu (kuva peilattuna) auttaa huomaamaan vinoudet.</li>
+      </ol>
+    </details>
+    <details class="small">
+      <summary>Tarkistus kameralla ja teippiristit</summary>
+      <p style="margin-top:6px"><b>Koko kangas:</b> valitse 4 kulmaa, ota kuva kankaasta ja napauta kulmat kuvassa. Ohjelma suoristaa perspektiivin ja näyttää jokaisen pisteen virheen milleinä. Automaattinen virhekartta etsii pisteet kuvasta itse.</p>
+      <p><b>Tarkka alue (esim. kasvot):</b> laita alueen ympärille 4 teippiä mihin tahansa ja piirrä jokaiseen teippiin risti. Mittaa ristin keskipiste (nuppineulan kohta) kankaan kulmasta ja syötä cm ohjelmaan. Ota kuva, napauta ristit, ja ohjelma suoristaa kuvan ja lisää alueelle tarkat pisteet. Niiden mitat lasketaan ristin keskipisteestä, ja narun voi kiinnittää ristin keskelle (T1, T2).</p>
+      <p><b>Sävyvertailu</b> näyttää, missä maalaus on liian tumma tai vaalea kuvaan verrattuna.</p>
+    </details>
+    <details class="small">
+      <summary>Ääniohje</summary>
+      <p style="margin-top:6px">Mittaa-välilehdellä 🔊 lukee pisteen mitat ääneen. 🎙 Ääniohjaus: sano "valmis", "seuraava", "edellinen", "toista", "piste 12" tai "lopeta", niin kädet pysyvät vapaina.</p>
+    </details>
+    <details class="small">
+      <summary>Tekoäly: mikä tahansa</summary>
+      <p style="margin-top:6px">Ohjelma toimii täysin ilman tekoälyä. Tekoälyn voi liittää kolmella tavalla:</p>
+      <ul style="margin:0;padding-left:20px">
+        <li><b>Selaimen tekoäly</b> (Claude Chromessa, ChatGPT:n selain, Gemini tms.) voi ohjata ohjelmaa suoraan. Sano sille: "Tällä sivulla on rajapinta window.Pistemittari. Lue Pistemittari.ohje ja …"</li>
+        <li><b>Mikä tahansa tekoälysovellus:</b> Kysy-välilehdellä "Jaa tekoälylle" tai "Kopioi". Liitä vastaus takaisin, niin ohjelma tekee muutokset. Ei maksua eikä avainta.</li>
+        <li><b>Oma API-avain</b> (Claude, ChatGPT tai Gemini) chattiin suoraan ohjelmassa. Maksullinen, avain jää vain tähän laitteeseen.</li>
+      </ul>
+    </details>
+    <details class="small">
+      <summary>Työt ja laitteet</summary>
+      <p style="margin-top:6px">Työt tallentuvat automaattisesti siihen laitteeseen, jolla teet ne. Siirrä työ toiselle laitteelle Omat työt -kohdan napeilla: <b>Vie työ tiedostoksi</b> (esim. Driveen tai sähköpostiin) ja toisella laitteella <b>Tuo työ tiedostosta</b>.</p>
+    </details>
+    <details class="small">
       <summary>Ohjelmaksi puhelimeen</summary>
-      <p style="margin-top:6px">Avaa tämä sivu puhelimen selaimessa. iPhonessa: Jaa → <b>Lisää Koti-valikkoon</b>. Androidissa: valikko ⋮ → <b>Lisää aloitusnäyttöön</b>. Sivu aukeaa sen jälkeen kuvakkeesta kuin sovellus. Kaikki laskenta tapahtuu puhelimessa, eikä kuvaa lähetetä mihinkään.</p>
+      <p style="margin-top:6px">Avaa osoite taddeus2.github.io/pistemittari puhelimen selaimessa. iPhonessa: Jaa → <b>Lisää Koti-valikkoon</b>. Androidissa: valikko ⋮ → <b>Lisää aloitusnäyttöön</b>. Tietokoneella osoiterivin <b>Asenna</b>-nappi. Ohjelma toimii myös ilman nettiä ja päivittyy itsestään, kun netti on päällä. Kaikki laskenta tapahtuu laitteessa, eikä kuvaa lähetetä mihinkään, ellet itse jaa sitä tekoälylle.</p>
     </details>
   </div>
 </section>
