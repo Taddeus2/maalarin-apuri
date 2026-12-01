@@ -323,6 +323,7 @@ body.drawerOpen{padding-bottom:58vh}
       <button class="btn" data-cn="free" aria-pressed="false">4 teippiä mihin tahansa</button>
       <button class="btn" data-cn="4" aria-pressed="true">4 merkkiä tarkennusalueen kulmiin</button>
       <button class="btn" data-cn="2" aria-pressed="false">2 merkkiä: vasen ylä + oikea ala</button>
+      <button class="btn" data-cn="kangas" aria-pressed="false">Koko kangas: 4 kulmaa</button>
     </div>
     <div id="chkTapes" class="panel" style="background:var(--bg)" hidden></div>
     <div id="chkStep1" hidden>
@@ -1140,15 +1141,16 @@ $('#kN').onchange=()=>{colorDirty=true;renderColors()};
 /* ---------- photo check ---------- */
 let cN=4,cImg=null,cPts=[],cH=null,cSel=-1,cDrag=-1;
 const baseRect=()=>S.box||{u0:0,v0:0,u1:1,v1:1};
+const chkRect=()=>cN==='kangas'?{u0:0,v0:0,u1:1,v1:1}:baseRect();
 const tapesOk=()=>Array.isArray(S.tapes)&&S.tapes.length===4&&S.tapes.every(t=>isFinite(t[0])&&isFinite(t[1]));
-function defTapes(){const b=baseRect();return[[b.u0,b.v0],[b.u1,b.v0],[b.u1,b.v1],[b.u0,b.v1]].map(([u,v])=>[Math.round(u*S.cw*10)/10,Math.round(v*S.ch*10)/10])}
+function defTapes(){const b=chkRect();return[[b.u0,b.v0],[b.u1,b.v0],[b.u1,b.v1],[b.u0,b.v1]].map(([u,v])=>[Math.round(u*S.cw*10)/10,Math.round(v*S.ch*10)/10])}
 const tapesCm=()=>cN==='free'&&tapesOk()?S.tapes:defTapes();
-function cRegion(){if(cN!=='free'||!tapesOk())return baseRect();const xs=S.tapes.map(t=>t[0]),ys=S.tapes.map(t=>t[1]);
+function cRegion(){if(cN!=='free'||!tapesOk())return chkRect();const xs=S.tapes.map(t=>t[0]),ys=S.tapes.map(t=>t[1]);
  return{u0:clamp(Math.min(...xs)/S.cw),u1:clamp(Math.max(...xs)/S.cw),v0:clamp(Math.min(...ys)/S.ch),v1:clamp(Math.max(...ys)/S.ch)}}
 function inQuad(xc,yc){if(cN!=='free')return true;const q=tapesCm();let ins=false;for(let i=0,j=3;i<4;j=i++){const [xi,yi]=q[i],[xj,yj]=q[j];if((yi>yc)!==(yj>yc)&&xc<(xj-xi)*(yc-yi)/(yj-yi)+xi)ins=!ins}return ins}
 const cDims=()=>{const b=cRegion();return{w:(b.u1-b.u0)*S.cw,h:(b.v1-b.v0)*S.ch}};
 function cIntro(){const {w,h}=cDims();
- $('#chkIntro').innerHTML=cN==='free'?`<b>Teipit mihin tahansa:</b> laita neljä teippiä sen kohdan ympärille, jota haluat tarkentaa, ja piirrä jokaisen teipin päälle terävällä kynällä pieni risti. <b>Kaikki mitat ovat ristin keskipisteestä</b>: siihen painetaan nuppineula, jonka ympäri naru tai harpin kärki asetetaan. Mittaa ristien keskipisteet alla: helpoimmin mittanauhalla kahdesta kankaan kulmasta (suoraa kulmaa ei tarvita) tai viivaimella x ja y. Ota kuva ja napauta ristit kuvassa. Ohjelma suoristaa kuvan, korjaa perspektiivin ja antaa teippien sisältä uudet tarkat pisteet milleinä teipeistä.`:
+ $('#chkIntro').innerHTML=cN==='kangas'?`<b>Koko kangas:</b> ota yksi kuva koko kankaasta niin, että kaikki neljä kulmaa näkyvät, ja napauta kankaan kulmat kuvassa (vasen ylä, oikea ylä, oikea ala, vasen ala). Teippejä tai omia mittoja ei tarvita, koska kankaan koko (${fmt(w)} × ${fmt(h)} cm) on jo asetettu. Ohjelma oikaisee kuvan ja laittaa referenssin luonnoksen päälle, ja näet joka pisteestä, montako milliä luonnos on pielessä. Tarkkuus on yleensä 1–3 mm: kuvaa suoraan edestä, kangas koko kuvan kokoisena, ja napauta kulma tarkasti suurennuksella. Millin tarkkuutta vaativiin kohtiin käytä teippejä.`:cN==='free'?`<b>Teipit mihin tahansa:</b> laita neljä teippiä sen kohdan ympärille, jota haluat tarkentaa, ja piirrä jokaisen teipin päälle terävällä kynällä pieni risti. <b>Kaikki mitat ovat ristin keskipisteestä</b>: siihen painetaan nuppineula, jonka ympäri naru tai harpin kärki asetetaan. Mittaa ristien keskipisteet alla: helpoimmin mittanauhalla kahdesta kankaan kulmasta (suoraa kulmaa ei tarvita) tai viivaimella x ja y. Ota kuva ja napauta ristit kuvassa. Ohjelma suoristaa kuvan, korjaa perspektiivin ja antaa teippien sisältä uudet tarkat pisteet milleinä teipeistä.`:
  (S.box?`Koskee tarkennusaluetta (${fmt(w)} × ${fmt(h)} cm). `:`Tarkennusaluetta ei ole, joten tarkistus koskee koko kangasta (${fmt(w)} × ${fmt(h)} cm). `)+
  `Tee kankaalle pienet ristit alueen kulmiin, ota kuva ja napauta ristit kuvassa. Ohjelma oikaisee kuvan alueen muotoon, ja voit verrata piirrostasi referenssiin milleinä. 4 merkkiä korjaa myös kameran kallistuksen. 2 merkkiä riittää, kun kuvaat aivan suoraan edestä.`}
 // Ristin paikka joko suoraan x,y tai mittanauhalla kahdesta kulmasta (ei tarvita suoraa kulmaa)
@@ -1181,7 +1183,7 @@ function cTapesUI(){const T=$('#chkTapes');T.hidden=cN!=='free';if(cN!=='free')r
  $('#tW').onchange=()=>{S.tapeW=+$('#tW').value||S.cw;S.tapes.forEach((t,i)=>calc(i));done()}}
 const CN=['vasen yläkulma','oikea yläkulma','oikea alakulma','vasen alakulma'];
 const cOrder=()=>cN===2?[0,2]:[0,1,2,3];
-const cName=i=>cN==='free'?`teippi T${i+1} (${CN[i].replace('kulma','')})`:CN[i];
+const cName=i=>cN==='kangas'?'kankaan '+CN[i]:cN==='free'?`teippi T${i+1} (${CN[i].replace('kulma','')})`:CN[i];
 function cMsg(){const o=cOrder();$('#chkMsg').textContent=cPts.length<o.length?`Napauta merkki ${cPts.length+1}/${o.length}: ${cName(o[cPts.length])}. Suurennuslasi auttaa osumaan ristin keskelle; voit raahata merkkiä vielä jälkikäteen.`:'Kaikki merkit asetettu. Raahaa merkkiä tarvittaessa tarkemmaksi.'}
 function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[m][i]))m=k;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
  for(let k=i+1;k<n;k++){const f=A[k][i]/A[i][i];for(let j=i;j<n;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i]}}
@@ -1195,7 +1197,7 @@ function cCompute(){ // H maps canvas cm (x,y) -> photo px
   cH=[[ar,-ai,p1[0]-ar*x0+ai*y0],[ai,ar,p1[1]-ai*x0-ar*y0],[0,0,1]]}
  cWarp()}
 let cOut=null,cScale=1;
-function cWarp(){const {w,h}=cDims(),b0=cRegion(),X0=b0.u0*S.cw,Y0=b0.v0*S.ch,OW=Math.min(900,Math.round(w*10*2.5)),OH=Math.round(OW*h/w);cScale=OW/w;
+function cWarp(){const {w,h}=cDims(),b0=cRegion(),X0=b0.u0*S.cw,Y0=b0.v0*S.ch,OW=Math.min(cN==='kangas'?1600:900,Math.round(w*10*2.5)),OH=Math.round(OW*h/w);cScale=OW/w;
  const pc=document.createElement('canvas');pc.width=cImg.width;pc.height=cImg.height;const pg=pc.getContext('2d');pg.drawImage(cImg,0,0);const pd=pg.getImageData(0,0,pc.width,pc.height).data;
  cOut=document.createElement('canvas');cOut.width=OW;cOut.height=OH;const og=cOut.getContext('2d'),od=og.createImageData(OW,OH);
  for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){const [X,Y]=hApply(cH,X0+(x+.5)/cScale,Y0+(y+.5)/cScale),xi=Math.round(X),yi=Math.round(Y),o=(y*OW+x)*4;
@@ -1296,11 +1298,11 @@ pc.addEventListener('pointerdown',e=>{if(!cImg)return;pc.setPointerCapture(e.poi
  if(cDrag<0&&cPts.length<cOrder().length){cPts.push(p);cDrag=cPts.length-1}
  if(cDrag>=0){cPts[cDrag]=p;cDrawPhoto.l=p}cDrawPhoto();cMsg()});
 pc.addEventListener('pointermove',e=>{if(cDrag<0)return;const p=pPos(e);cPts[cDrag]=p;cDrawPhoto.l=p;cDrawPhoto()});
-const pEnd=()=>{if(cDrag<0)return;const di=cDrag;cDrag=-1;if($('#chkSnapOn').checked){const q=crossSnap(cPts[di]);if(q)cPts[di]=q}S.chkPts=cPts.map(p=>p.slice());S.chkN=cN;save();cDrawPhoto.l=null;cDrawPhoto();if(cPts.length===cOrder().length)cCompute()};
+const pEnd=()=>{if(cDrag<0)return;const di=cDrag;cDrag=-1;if($('#chkSnapOn').checked&&cN!=='kangas'){const q=crossSnap(cPts[di]);if(q)cPts[di]=q}S.chkPts=cPts.map(p=>p.slice());S.chkN=cN;save();cDrawPhoto.l=null;cDrawPhoto();if(cPts.length===cOrder().length)cCompute()};
 pc.addEventListener('pointerup',pEnd);pc.addEventListener('pointercancel',pEnd);
-$('#chkSnapAll').onclick=()=>{if(cPts.length)snapMarks()};
+$('#chkSnapAll').onclick=()=>{if(cN==='kangas'){const m=$('#chkSnapMsg');m.hidden=false;m.textContent='Koko kangas -tavassa merkit ovat kankaan kulmissa, ei risteissä: napauta kulmat tarkasti suurennuksella.';return}if(cPts.length)snapMarks()};
 $('#chkUndo').onclick=()=>{cPts.pop();$('#chkStep2').hidden=true;cDrawPhoto();cMsg()};
-$$('[data-cn]').forEach(b=>b.onclick=()=>{cN=b.dataset.cn==='free'?'free':+b.dataset.cn;S.chkN=cN;S.chkPts=[];save();cIntro();cTapesUI();$$('[data-cn]').forEach(x=>x.setAttribute('aria-pressed',x===b));cPts=[];$('#chkStep2').hidden=true;if(cImg){cDrawPhoto();cMsg()}});
+$$('[data-cn]').forEach(b=>b.onclick=()=>{cN=b.dataset.cn==='free'||b.dataset.cn==='kangas'?b.dataset.cn:+b.dataset.cn;S.chkN=cN;S.chkPts=[];save();cIntro();cTapesUI();$$('[data-cn]').forEach(x=>x.setAttribute('aria-pressed',x===b));cPts=[];$('#chkStep2').hidden=true;if(cImg){cDrawPhoto();cMsg()}});
 $('#chkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(im.width,im.height));
  cImg=document.createElement('canvas');cImg.width=Math.round(im.width*k);cImg.height=Math.round(im.height*k);cImg.getContext('2d').drawImage(im,0,0,cImg.width,cImg.height);
  cPts=[];$('#chkStep1').hidden=false;$('#chkStep2').hidden=true;cDrawPhoto();cMsg();URL.revokeObjectURL(im.src);
@@ -1576,7 +1578,7 @@ const AI_TOOLS=[
   inputSchema:{type:'object',properties:{maara:{type:'integer'}},required:['maara']},
   execute(a){const n=Math.max(5,Math.min(18,Math.round(Number(a.maara)||10)));$('#kN').value=n;$('#kNV').textContent=n;needColors=true;afterEdit();return'Alueita '+n}},
  {name:'kohdista_merkit',description:'Tarkista kuvalla -toiminto: siirtää käyttäjän kankaasta ottamaan valokuvaan napauttamat merkit (vihreät numeroidut tähtäimet) tarkasti lähimpien mustien ristien keskelle teippien päällä ja laskee oikaisun uudelleen. Käytä, kun käyttäjä pyytää kohdistamaan tai tarkistamaan teippien/ristien merkit. Tämä EI koske referenssikuvan mittapisteitä.',inputSchema:{type:'object',properties:{},required:[]},
-  execute(){if(!cImg)throw new Error('Tarkista kuvalla -kohdassa ei ole valokuvaa kankaasta');if(!cPts.length)throw new Error('kuvaan ei ole vielä napautettu merkkejä');const r0=snapMarks();return $('#chkSnapMsg').textContent}},
+  execute(){if(!cImg)throw new Error('Tarkista kuvalla -kohdassa ei ole valokuvaa kankaasta');if(cN==='kangas')throw new Error('Koko kangas -tavassa merkit ovat kankaan kulmissa eivätkä risteissä, joten niitä ei kohdisteta');if(!cPts.length)throw new Error('kuvaan ei ole vielä napautettu merkkejä');const r0=snapMarks();return $('#chkSnapMsg').textContent}},
  {name:'aseta_teippiristit',description:'Asettaa Tarkista kuvalla -toiminnon neljän teippiristin paikat (cm kankaan vasemmasta yläkulmasta), järjestyksessä vasen ylä, oikea ylä, oikea ala, vasen ala, ja vaihtaa tilaan "4 teippiä mihin tahansa".',
   inputSchema:{type:'object',properties:{ristit:{type:'array',items:{type:'object',properties:{x_cm:{type:'number'},y_cm:{type:'number'}}}}},required:['ristit']},
   execute(a){const L=Array.isArray(a.ristit)?a.ristit:[];if(L.length!==4)throw new Error('Tarvitaan 4 ristiä');snap();S.tapes=L.map(t=>[cmNum(t.x_cm,S.cw),cmNum(t.y_cm,S.ch)]);cN='free';S.chkN='free';
