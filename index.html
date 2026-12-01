@@ -200,14 +200,14 @@ body.drawerOpen{padding-bottom:58vh}
     <p class="small muted" id="eMsg"></p>
   </div>
   <div class="panel">
-    <h3>Näin ohjelma toimii</h3>
-    <ol class="small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+    <details><summary><b>Näin ohjelma toimii</b> <span class="small muted">– välilehdet lyhyesti</span></summary>
+    <ol class="small" style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
       <li><b>Kuva:</b> valitse kuva ja anna kankaan koko. Ohjelma rajaa kuvan kankaan muotoon.</li>
       <li><b>Merkitse:</b> ohjelma ehdottaa mittapisteet. Lisää, siirrä ja poista niitä sormella. Lisää apuviivat (esim. horisontti) ja tarkennusalue kasvoille.</li>
       <li><b>Mittaa:</b> ohjelma laskee jokaiselle pisteelle senttimetrit kankaan vasemmasta yläkulmasta ja narun pituudet molemmista yläkulmista. Ruksi pisteet sitä mukaa kun merkitset.</li>
       <li><b>Värit:</b> aluerajat (valo ja varjo tai värialueet eri väreillä kuvan päällä, napauta aluetta niin sen raja tulee mittapisteiksi), tummuuskartta burnt umber -pohjamaalaukseen, numeroidut värialueet ja sekoitusohjeet omista öljyväreistäsi. Väritäplän voi tarkistaa kuvaamalla sen valkoista teippiä vasten.</li>
       <li><b>Kysy:</b> tekoälyapu. Oikean alakulman <b>💬 Tekoäly</b> -napilla keskustelu aukeaa minkä tahansa välilehden päälle. Tekoäly näkee ohjelman tilan ja voi muokata kuvaa, pisteitä, apuviivoja, kangasta ja värejä. Merkitse-välilehden <b>Tekoäly merkitsee pisteet</b> antaa tekoälylle rajaamasi alueen senttiruudukolla, ja se merkitsee pisteet ääriviivoja pitkin. Muutokset voi kumota.</li>
-    </ol>
+    </ol></details>
     <details class="small">
       <summary>Työskentely kankaalla vaihe vaiheelta</summary>
       <ol style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
@@ -325,7 +325,7 @@ body.drawerOpen{padding-bottom:58vh}
    <p class="note" id="lnRes">Esimerkiksi maston ala- ja yläpää. Ohjelma kertoo viivan kaltevuuden viivaimella mitattavana ja missä viivan jatke osuu kankaan reunoihin. <button class="btn anb" data-anim="line">▶ Näytä animaationa</button></p></details>
   <div class="plist" id="plist"></div></div>
   <div class="panel" id="distPanel">
-    <h2>Välimatkat harpille</h2>
+    <details id="distDet"><summary><b>Välimatkat harpille</b> <span class="small muted">– tarkista kahden pisteen väli harpilla</span></summary>
     <p class="small muted">Tarkista mittasuhteet: aseta harppi kahden pisteen väliseen matkaan ja vertaa kankaalle piirrettyyn. Kulma on vaakatasosta, tarkistettavissa kulmamitalla. <button class="btn anb" data-anim="dist">▶ Näytä animaationa</button></p>
     <details class="small"><summary><b>Lisää harpista ja sen käytöstä</b></summary>
      <p><b>Miten tarkistat:</b> avaa harppi viivaimella annettuun millimäärään. Pistä toinen kärki pisteeseen A. Jos toinen kärki osuu pisteeseen B, väli on oikein. Jos ei osu, katso myös kulma: väärä kulma kertoo, että piste on siirtynyt sivuttain, väärä pituus taas, että se on liian lähellä tai kaukana.</p>
@@ -342,7 +342,7 @@ body.drawerOpen{padding-bottom:58vh}
     <div class="row"><label class="field">Piste A<input type="number" id="dA" min="1" step="1" value="1"></label><label class="field">Piste B<input type="number" id="dB" min="1" step="1" value="2"></label></div>
     <p class="note" id="dRes"></p>
     <div id="dList"></div>
-  </div>
+  </details></div>
   <div class="panel" id="boxPanel"></div>
   <div class="panel" id="chkPanel">
     <h2>Tarkista kuvalla kankaasta</h2>
