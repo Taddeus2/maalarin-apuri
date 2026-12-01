@@ -328,7 +328,9 @@ body.drawerOpen{padding-bottom:58vh}
     <div id="chkStep1" hidden>
       <p class="note" id="chkMsg"></p>
       <div style="position:relative"><canvas id="chkPhoto" style="width:100%;display:block;border-radius:8px;touch-action:none;background:#111"></canvas></div>
-      <div class="row"><button class="btn" id="chkUndo">Kumoa viimeinen merkki</button></div>
+      <div class="row"><button class="btn" id="chkUndo">Kumoa viimeinen merkki</button><button class="btn" id="chkSnapAll">Kohdista merkit risteihin</button>
+       <label class="row small" style="gap:6px"><input type="checkbox" id="chkSnapOn" checked> kohdista ristiin automaattisesti</label></div>
+      <p class="small" id="chkSnapMsg" hidden></p>
     </div>
     <div id="chkStep2" hidden>
       <h3>Piirroksesi oikaistuna alueen muotoon</h3>
@@ -1264,6 +1266,29 @@ function cDrawPhoto(){const c=$('#chkPhoto'),g=c.getContext('2d');c.width=cImg.w
  if(cDrawPhoto.l){const [lx,ly]=cDrawPhoto.l,R=c.width/7,Z=4,cx=lx<c.width/2?c.width-R-10:R+10,cy=R+10;g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();
   g.drawImage(cImg,lx-R/Z,ly-R/Z,2*R/Z,2*R/Z,cx-R,cy-R,2*R,2*R);g.restore();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
   g.strokeStyle=css('--ov-sel');g.lineWidth=2;g.beginPath();g.moveTo(cx-R*.3,cy);g.lineTo(cx+R*.3,cy);g.moveTo(cx,cy-R*.3);g.lineTo(cx,cy+R*.3);g.stroke()}}
+// Ristin keskipisteen haku napautuksen läheltä: tummin muste (kaksi viivaa risteää = tihein kohta), sitten musteen painopiste lähellä sitä
+function crossSnap(p){if(!cImg)return null;const R=Math.round(Math.max(22,cImg.width*.028)),x0=Math.max(0,Math.round(p[0]-R)),y0=Math.max(0,Math.round(p[1]-R)),w=Math.min(cImg.width-x0,2*R+1),h=Math.min(cImg.height-y0,2*R+1);if(w<8||h<8)return null;
+ // kirkkaus = suurin värikanava: musta muste on tumma, mutta sininen tai keltainen teippi ei
+ const d=cImg.getContext('2d').getImageData(x0,y0,w,h).data,n=w*h,L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=Math.max(d[i*4],d[i*4+1],d[i*4+2]);
+ // ohuet tummat viivat: sulkeminen (max- ja min-suodin) miinus kuva
+ const rr=Math.max(3,Math.round(R/9)),filt=(A,mx)=>{const t=new Float32Array(n),o=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=A[y*w+x];for(let k=Math.max(0,x-rr);k<=Math.min(w-1,x+rr);k++){const q=A[y*w+k];if(mx?q>v:q<v)v=q}t[y*w+x]=v}
+  for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=t[y*w+x];for(let k=Math.max(0,y-rr);k<=Math.min(h-1,y+rr);k++){const q=t[k*w+x];if(mx?q>v:q<v)v=q}o[y*w+x]=v}return o};
+ const Cl=filt(filt(L,1),0);const M=new Uint8Array(n);let cnt=0;for(let i=0;i<n;i++)if(Cl[i]-L[i]>40){M[i]=1;cnt++}if(cnt<10)return null;
+ // ristin keskusta: kaksi eri suuntaista viivaa jatkuu pisteestä molempiin suuntiin (teipin reuna tai kulma ei kelpaa)
+ const OR=[];for(let k=0;k<8;k++){const a=k*Math.PI/8;OR.push([Math.cos(a),Math.sin(a)])}const ln=Math.max(6,rr);
+ const ink=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<w&&y<h?M[y*w+x]:0};
+ const px=p[0]-x0,py=p[1]-y0,SC=new Float32Array(n);let bi=-1,bv=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!M[i])continue;const dd=Math.hypot(x-px,y-py);if(dd>R)continue;
+  const fv=OR.map(([dx,dy])=>{let cp=0,cm=0;for(let t=1;t<=ln;t++){cp+=ink(x+dx*t,y+dy*t);cm+=ink(x-dx*t,y-dy*t)}return Math.min(cp,cm)/ln});
+  let k1=0;for(let k=1;k<8;k++)if(fv[k]>fv[k1])k1=k;let f2=0;for(let k=0;k<8;k++){const cd=Math.min(Math.abs(k-k1),8-Math.abs(k-k1));if(cd>=2&&fv[k]>f2)f2=fv[k]}
+  const sc=Math.min(fv[k1],f2)-.15*dd/R;SC[i]=sc;if(sc>bv){bv=sc;bi=i}}
+ if(bi<0||bv<.35)return null;const bx=bi%w,by=(bi/w)|0;let sx=0,sy=0,sw=0;
+ for(let y=Math.max(0,by-4);y<=Math.min(h-1,by+4);y++)for(let x=Math.max(0,bx-4);x<=Math.min(w-1,bx+4);x++){const v=SC[y*w+x];if(v>=bv*.85){sx+=x*v;sy+=y*v;sw+=v}}
+ return[x0+sx/sw+.5,y0+sy/sw+.5]}
+function snapMarks(idx){const m=$('#chkSnapMsg');let ok=0,bad=[],mv=[];(idx||cPts.map((_,i)=>i)).forEach(i=>{const q=crossSnap(cPts[i]);if(q){mv.push(Math.hypot(q[0]-cPts[i][0],q[1]-cPts[i][1]));cPts[i]=q;ok++}else bad.push(i+1)});
+ S.chkPts=cPts.map(p=>p.slice());save();cDrawPhoto();m.hidden=false;
+ m.textContent=(ok?`Kohdistettu ${ok} merkkiä lähimmän mustan ristin keskelle (siirto enintään ${Math.round(Math.max(0,...mv))} kuvapistettä).`:'')+(bad.length?` Merkissä ${bad.join(', ')} ei löytynyt selvää ristiä lähellä: siirrä se ristin päälle käsin ja zoomaa tarvittaessa.`:'');
+ if(cPts.length===cOrder().length)cCompute();return{ok,bad}}
 const pc=$('#chkPhoto');
 const pPos=e=>{const r=pc.getBoundingClientRect(),k=pc.width/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
 pc.addEventListener('pointerdown',e=>{if(!cImg)return;pc.setPointerCapture(e.pointerId);const p=pPos(e),k=pc.width/pc.getBoundingClientRect().width;
@@ -1271,8 +1296,9 @@ pc.addEventListener('pointerdown',e=>{if(!cImg)return;pc.setPointerCapture(e.poi
  if(cDrag<0&&cPts.length<cOrder().length){cPts.push(p);cDrag=cPts.length-1}
  if(cDrag>=0){cPts[cDrag]=p;cDrawPhoto.l=p}cDrawPhoto();cMsg()});
 pc.addEventListener('pointermove',e=>{if(cDrag<0)return;const p=pPos(e);cPts[cDrag]=p;cDrawPhoto.l=p;cDrawPhoto()});
-const pEnd=()=>{if(cDrag<0)return;cDrag=-1;S.chkPts=cPts.map(p=>p.slice());S.chkN=cN;save();cDrawPhoto.l=null;cDrawPhoto();if(cPts.length===cOrder().length)cCompute()};
+const pEnd=()=>{if(cDrag<0)return;const di=cDrag;cDrag=-1;if($('#chkSnapOn').checked){const q=crossSnap(cPts[di]);if(q)cPts[di]=q}S.chkPts=cPts.map(p=>p.slice());S.chkN=cN;save();cDrawPhoto.l=null;cDrawPhoto();if(cPts.length===cOrder().length)cCompute()};
 pc.addEventListener('pointerup',pEnd);pc.addEventListener('pointercancel',pEnd);
+$('#chkSnapAll').onclick=()=>{if(cPts.length)snapMarks()};
 $('#chkUndo').onclick=()=>{cPts.pop();$('#chkStep2').hidden=true;cDrawPhoto();cMsg()};
 $$('[data-cn]').forEach(b=>b.onclick=()=>{cN=b.dataset.cn==='free'?'free':+b.dataset.cn;S.chkN=cN;S.chkPts=[];save();cIntro();cTapesUI();$$('[data-cn]').forEach(x=>x.setAttribute('aria-pressed',x===b));cPts=[];$('#chkStep2').hidden=true;if(cImg){cDrawPhoto();cMsg()}});
 $('#chkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(im.width,im.height));
@@ -1355,7 +1381,7 @@ function wrapTool(t){return{...t,execute:async(a,ctx)=>{aiTool=TOOL_FI[t.name]||
 function pickTools(q){const t=String(q||'').toLowerCase();const out=['kohteen_pisteet','lisaa_viiva','tarkista_pisteet','siirra_piste','poista_piste','lisaa_piste','nayta_piste','lisaa_apuviiva'];
  const G=[[/alue|vesi|vede|sävy|savy|valo|varjo|väri|vari/,['nayta_alue','lisaa_aluerajan_pisteet','aseta_varialueiden_maara','aseta_omat_varit']],
   [/kangas|kankaan|koko|rajau|kirkka|kontrast|käännä|kaanna|suorist|peila/,['aseta_kankaan_koko','aseta_rajaus','muokkaa_kuvaa']],
-  [/teippi|risti/,['aseta_teippiristit']],[/tarkennus|kasvo/,['aseta_tarkennusalue','poista_tarkennusalue','lisaa_tarkat_pisteet_alueelle']],
+  [/teippi|risti|rasti|ruksi|merki|merkk|kohdista/,['kohdista_merkit','aseta_teippiristit']],[/tarkennus|kasvo/,['aseta_tarkennusalue','poista_tarkennusalue','lisaa_tarkat_pisteet_alueelle']],
   [/naru/,['aseta_naru']],[/järjest|jarjest/,['jarjesta_pisteet']],[/tehty|tehdyksi|merkitty/,['merkitse_tehdyksi']],[/ehdota|automaat/,['ehdota_pisteet']],
   [/apuviiv/,['poista_apuviiva']],[/poista/,['poista_kohde']],[/välilehti|valilehti|avaa/,['vaihda_valilehti']]];
  G.forEach(([re,L])=>{if(re.test(t))L.forEach(n=>{if(!out.includes(n))out.push(n)})});
@@ -1549,6 +1575,8 @@ const AI_TOOLS=[
  {name:'aseta_varialueiden_maara',description:'Asettaa värialueiden määrän (5–18) Värit-välilehdellä ja laskee alueet ja sekoitukset uudelleen.',
   inputSchema:{type:'object',properties:{maara:{type:'integer'}},required:['maara']},
   execute(a){const n=Math.max(5,Math.min(18,Math.round(Number(a.maara)||10)));$('#kN').value=n;$('#kNV').textContent=n;needColors=true;afterEdit();return'Alueita '+n}},
+ {name:'kohdista_merkit',description:'Tarkista kuvalla -toiminto: siirtää käyttäjän kankaasta ottamaan valokuvaan napauttamat merkit (vihreät numeroidut tähtäimet) tarkasti lähimpien mustien ristien keskelle teippien päällä ja laskee oikaisun uudelleen. Käytä, kun käyttäjä pyytää kohdistamaan tai tarkistamaan teippien/ristien merkit. Tämä EI koske referenssikuvan mittapisteitä.',inputSchema:{type:'object',properties:{},required:[]},
+  execute(){if(!cImg)throw new Error('Tarkista kuvalla -kohdassa ei ole valokuvaa kankaasta');if(!cPts.length)throw new Error('kuvaan ei ole vielä napautettu merkkejä');const r0=snapMarks();return $('#chkSnapMsg').textContent}},
  {name:'aseta_teippiristit',description:'Asettaa Tarkista kuvalla -toiminnon neljän teippiristin paikat (cm kankaan vasemmasta yläkulmasta), järjestyksessä vasen ylä, oikea ylä, oikea ala, vasen ala, ja vaihtaa tilaan "4 teippiä mihin tahansa".',
   inputSchema:{type:'object',properties:{ristit:{type:'array',items:{type:'object',properties:{x_cm:{type:'number'},y_cm:{type:'number'}}}}},required:['ristit']},
   execute(a){const L=Array.isArray(a.ristit)?a.ristit:[];if(L.length!==4)throw new Error('Tarvitaan 4 ristiä');snap();S.tapes=L.map(t=>[cmNum(t.x_cm,S.cw),cmNum(t.y_cm,S.ch)]);cN='free';S.chkN='free';
@@ -1562,7 +1590,7 @@ function askContext(){const W=S.cw,H=S.ch;
  const mid=`Kankaan keskikohta: x ${String(Math.round(W*50)/100).replace('.',',')} cm, y ${String(Math.round(H*50)/100).replace('.',',')} cm (keskiviivojen risteys).`;const bx=S.box?`Tarkennusalue: x ${fmt(S.box.u0*W)}–${fmt(S.box.u1*W)} cm, y ${fmt(S.box.v0*H)}–${fmt(S.box.v1*H)} cm.`:'Ei tarkennusaluetta.';
  const tp=cN==='free'&&tapesOk()?'Teippiristit: '+S.tapes.map((t,i)=>`T${i+1} (${fmt(t[0])}, ${fmt(t[1])}) cm`).join(', ')+'.':'';
  const paints=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>`${p.id} ${p.n}`).join(', ');
- return `Olet maalausavustaja Pistemittari-ohjelmassa. Käyttäjä maalaa öljyväreillä kankaalle ja siirtää referenssikuvan käsin ilman projektoria tai tulostusta: apuviivat, numeroidut mittapisteet cm kankaan vasemmasta yläkulmasta (x oikealle, y alas), kolmiomittaus narulla kahdesta yläkulmasta, tarkennusalue kasvoille sekä burnt umber -pohjamaalaus, värialueet ja sekoitukset osina omista väreistä. Vastaa suomeksi, selkeästi ja lyhyesti, ja anna mitat senttimetreinä tai milleinä. Voit käyttää ohjelmaa työkaluilla (pisteet, apuviivat, tarkennusalue, kankaan koko ja rajaus, omat värit, värialueet, teippiristit, välilehdet), kun käyttäjä pyytää tai kun se selvästi auttaa; kerro aina lopuksi lyhyesti, mitä muutit (käyttäjä voi kumota muutokset napista). Pisteiden numerot ovat 1-alkuisia. Kun käyttäjä pyytää pisteitä tietystä kohteesta (esim. "anna pisteet etualan kivestä" tai "palmusta"), katso liitekuvaa ja sen senttiruudukkoa ja kutsu kohteen_pisteet: väljä laatikko, sisäpisteet kohteen eri osista ja ulkopisteet aivan kohteen vierestä; lue palaute ja yritä uudelleen korvaa=true, jos rajaus vuoti tai jäi vajaaksi. Viivoille ja rajoille (rantaviiva, horisontti, harjanne) käytä lisaa_viiva: anna viiva kuvan mukaan tiheästi mutkissa, ohjelma kiinnittää sen reunaan. Liitekuvassa näkyvät aiemmin tehdyt viivat ja ääriviivat sinisinä: kun käyttäjä pyytää tarkistamaan viivan, vertaa sinistä viivaa kuvan reunaan ja tee viiva uudelleen (korvaa) tarkemmilla pisteillä kohdista, joissa se on väärin. Kun käyttäjä pyytää tarkistamaan pisteet, kutsu tarkista_pisteet ja vertaa liitekuvaan; siirrä tai poista pisteet, jotka eivät ole merkityksellisessä kohdassa (kahden alueen raja, kulma, kohteen ääriviiva). Älä keksi koordinaatteja arvaamalla ilman kuvaa. Jos käyttäjä pyytää muutosta itse ohjelman toimintaan, kerro että sen voi pyytää Clauden projektikeskustelussa.
+ return `Olet maalausavustaja Pistemittari-ohjelmassa. Käyttäjä maalaa öljyväreillä kankaalle ja siirtää referenssikuvan käsin ilman projektoria tai tulostusta: apuviivat, numeroidut mittapisteet cm kankaan vasemmasta yläkulmasta (x oikealle, y alas), kolmiomittaus narulla kahdesta yläkulmasta, tarkennusalue kasvoille sekä burnt umber -pohjamaalaus, värialueet ja sekoitukset osina omista väreistä. Vastaa suomeksi, selkeästi ja lyhyesti, ja anna mitat senttimetreinä tai milleinä. Voit käyttää ohjelmaa työkaluilla (pisteet, apuviivat, tarkennusalue, kankaan koko ja rajaus, omat värit, värialueet, teippiristit, välilehdet), kun käyttäjä pyytää tai kun se selvästi auttaa; kerro aina lopuksi lyhyesti, mitä muutit (käyttäjä voi kumota muutokset napista). Pisteiden numerot ovat 1-alkuisia. Kun käyttäjä pyytää pisteitä tietystä kohteesta (esim. "anna pisteet etualan kivestä" tai "palmusta"), katso liitekuvaa ja sen senttiruudukkoa ja kutsu kohteen_pisteet: väljä laatikko, sisäpisteet kohteen eri osista ja ulkopisteet aivan kohteen vierestä; lue palaute ja yritä uudelleen korvaa=true, jos rajaus vuoti tai jäi vajaaksi. Viivoille ja rajoille (rantaviiva, horisontti, harjanne) käytä lisaa_viiva: anna viiva kuvan mukaan tiheästi mutkissa, ohjelma kiinnittää sen reunaan. Liitekuvassa näkyvät aiemmin tehdyt viivat ja ääriviivat sinisinä: kun käyttäjä pyytää tarkistamaan viivan, vertaa sinistä viivaa kuvan reunaan ja tee viiva uudelleen (korvaa) tarkemmilla pisteillä kohdista, joissa se on väärin. Mittaa-välilehden Tarkista kuvalla -kohdan vihreät numeroidut tähtäimet ovat käyttäjän valokuvaan kankaasta napauttamia teippiristien merkkejä: niiden kohdistamiseen mustiin risteihin käytä kohdista_merkit, älä tarkista_pisteet. Kun käyttäjä pyytää tarkistamaan pisteet, kutsu tarkista_pisteet ja vertaa liitekuvaan; siirrä tai poista pisteet, jotka eivät ole merkityksellisessä kohdassa (kahden alueen raja, kulma, kohteen ääriviiva). Älä keksi koordinaatteja arvaamalla ilman kuvaa. Jos käyttäjä pyytää muutosta itse ohjelman toimintaan, kerro että sen voi pyytää Clauden projektikeskustelussa.
 
 Nykyinen työ: ${S.sample?'esimerkkikuva (purjevene)':(S.name||'nimetön')}. Kangas ${fmt(W)} × ${fmt(H)} cm. ${mid} ${bx} ${tp}
 Apuviivat: ${gl}.
