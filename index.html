@@ -129,6 +129,8 @@ details summary{cursor:pointer;font-weight:600}
     <div class="row" style="justify-content:space-between"><h2>Omat työt</h2><span class="small muted" id="worksInfo"></span></div>
     <p class="small muted">Jokainen valitsemasi kuva tallentuu omaksi työkseen pisteineen, apuviivoineen, ruksauksineen ja kankaasta otettuine tarkistuskuvineen. Tallennus tapahtuu automaattisesti tähän laitteeseen ja tähän selaimeen.</p>
     <label class="field" style="flex:none">Nykyisen työn nimi<input type="text" id="wName" maxlength="60" style="font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></label>
+    <div class="row"><button class="btn" id="wExport">Vie työ tiedostoksi</button><button class="btn" id="wImport">Tuo työ tiedostosta</button><input type="file" id="wFile" accept=".json,application/json" hidden></div>
+    <p class="small muted" id="wMsg">Siirrä työ puhelimen ja tietokoneen välillä: vie se tiedostoksi (esim. Google Driveen tai sähköpostiin) ja tuo toisella laitteella. Mukana kuva, pisteet, apuviivat, ruksit ja tarkistuskuva.</p>
     <div class="plist" id="works"></div>
   </div>
   <div class="panel">
@@ -399,6 +401,18 @@ async function renderWorks(){const L=$('#works');if(!L)return;const all=(await I
   d.querySelector('[data-del]').onclick=async()=>{if(delArmed!==w.id){delArmed=w.id;renderWorks();setTimeout(()=>{if(delArmed===w.id){delArmed=null;renderWorks()}},4000);return}
    delArmed=null;await IDB.del(w.id);if(w.id===S.id){S.id=null;S.sample=true;bootSample();syncInputs();try{localStorage.removeItem(KEY+'-last')}catch(e){}}renderWorks()};
   L.appendChild(d)})}
+$('#wExport').onclick=async()=>{if(S.sample||!S.id){$('#wMsg').textContent='Valitse ensin oma kuva, esimerkkikuvaa ei viedä.';return}
+ const data=JSON.stringify({pistemittari:1,tyo:JSON.parse(JSON.stringify(S))}),nm=(S.name||'tyo').replace(/[^\wåäöÅÄÖ -]/g,'').trim().replace(/ +/g,'_')||'tyo',fn=nm+'.pistemittari.json';
+ const file=new File([data],fn,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});$('#wMsg').textContent='Työ jaettu: '+fn;return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ $('#wMsg').textContent='Työ ladattu tiedostoksi: '+fn+'. Tuo se toisella laitteella napilla "Tuo työ tiedostosta".'};
+$('#wImport').onclick=()=>$('#wFile').click();
+$('#wFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text()),w=o&&o.tyo;if(!w||!w.img||!Array.isArray(w.pts))throw 0;
+  if(!w.id)w.id='w'+Date.now();const old=await IDB.get(w.id);if(old&&old!==true&&(old.updated||0)>(w.updated||0)){w.id='w'+Date.now();w.name=(w.name||'Työ')+' (tuotu)'}
+  w.sample=false;if(!(await IDB.put(w)))throw 1;await openWork(w.id);$('#wMsg').textContent='Työ "'+(w.name||'Nimetön')+'" tuotu ja avattu.'}
+ catch(er){$('#wMsg').textContent=er===1?'Tallennus ei onnistunut tässä selaimessa.':'Tiedosto ei ole Pistemittarin työ.'}};
 async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
  S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:false,img:null,...w};sel=-1;
  const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
