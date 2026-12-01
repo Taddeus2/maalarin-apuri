@@ -326,7 +326,19 @@ body.drawerOpen{padding-bottom:58vh}
   <div class="plist" id="plist"></div></div>
   <div class="panel" id="distPanel">
     <h2>Välimatkat harpille</h2>
-    <p class="small muted">Tarkista mittasuhteet: aseta harppi kahden pisteen väliseen matkaan ja vertaa kankaalle piirrettyyn. Kulma on vaakatasosta, tarkistettavissa kulmamitalla.</p>
+    <p class="small muted">Tarkista mittasuhteet: aseta harppi kahden pisteen väliseen matkaan ja vertaa kankaalle piirrettyyn. Kulma on vaakatasosta, tarkistettavissa kulmamitalla. <button class="btn anb" data-anim="dist">▶ Näytä animaationa</button></p>
+    <details class="small"><summary><b>Lisää harpista ja sen käytöstä</b></summary>
+     <p><b>Miten tarkistat:</b> avaa harppi viivaimella annettuun millimäärään. Pistä toinen kärki pisteeseen A. Jos toinen kärki osuu pisteeseen B, väli on oikein. Jos ei osu, katso myös kulma: väärä kulma kertoo, että piste on siirtynyt sivuttain, väärä pituus taas, että se on liian lähellä tai kaukana.</p>
+     <p><b>Uuden pisteen paikka harpilla:</b> kun kaksi pistettä on jo kankaalla, voit piirtää harpilla kaaret kummastakin uuteen pisteeseen. Kaarten leikkauskohta on uusi piste. Tämä on sama kolmiomittaus kuin narulla, mutta lyhyille matkoille ja tarkemmin.</p>
+     <p><b>Missä harppia on käytetty:</b></p>
+     <ul>
+      <li>Renessanssin maalarit ja kuvanveistäjät siirsivät harpilla mittoja luonnoksista ja malleista teokseen.</li>
+      <li>Suhdeharpilla, jossa kärkiparit ovat eri mittaiset, suurennetaan tai pienennetään mittoja suoraan esimerkiksi suhteessa 1:2. Se oli kaivertajien, kartanpiirtäjien ja kopioijien perustyökalu, ja Galilei kehitti sen pohjalta oman laskuharppinsa 1590-luvulla.</li>
+      <li>Kuvanveistäjät kopioivat kipsimalleja marmoriin pistemittauksella: jokainen piste mitattiin harpilla tai pistemittauskoneella kolmesta kiintopisteestä. Se on tämän ohjelman menetelmän kolmiulotteinen esi-isä.</li>
+      <li>Merikartoilla harpilla mitataan yhä etäisyyksiä, ja taidekouluissa sitä käytetään mittasuhteiden tarkistukseen muotokuvissa, esimerkiksi silmien väli tai nenän pituus.</li>
+     </ul>
+     <p><b>Vinkki:</b> tarkista ensin pitkät välit (esimerkiksi pään korkeus tai maston pituus) ja vasta sitten pienet. Pitkissä väleissä virhe näkyy selvimmin.</p>
+    </details>
     <div class="row"><label class="field">Piste A<input type="number" id="dA" min="1" step="1" value="1"></label><label class="field">Piste B<input type="number" id="dB" min="1" step="1" value="2"></label></div>
     <p class="note" id="dRes"></p>
     <div id="dList"></div>
@@ -1258,6 +1270,18 @@ function edgeXY(ax,ay,bx,by){const W=S.cw,H=S.ch,dx=bx-ax,dy=by-ay,h=[];
  if(Math.abs(dx)>1e-9)[[0,'vasen'],[W,'oikea']].forEach(([X,nm])=>{const t=(X-ax)/dx,y=ay+t*dy;if(y>=-1e-6&&y<=H+1e-6)h.push({t,x:X,y,e:nm})});
  if(Math.abs(dy)>1e-9)[[0,'ylä'],[H,'ala']].forEach(([Y,nm])=>{const t=(Y-ay)/dy,x=ax+t*dx;if(x>=-1e-6&&x<=W+1e-6)h.push({t,x,y:Y,e:nm})});
  h.sort((a,b)=>a.t-b.t);return h.filter((q,k)=>!k||Math.abs(q.t-h[k-1].t)>1e-6)}
+function animDist(){const n=S.pts.length;if(n<2)return;let a=+$('#dA').value-1,b=+$('#dB').value-1;if(!(S.pts[a]&&S.pts[b]&&a!==b)){a=0;b=1}
+ const W=S.cw,H=S.ch,R={x:0,y:0,w:W,h:H},P=S.pts[a],Q=S.pts[b],ax=P.u*W,ay=P.v*H,bx=Q.u*W,by=Q.v*H,dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);if(!d)return;
+ const deg=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI,mx=(ax+bx)/2,my=(ay+by)/2,nx=-dy/d,ny=dx/d,s0=ny>0?-1:1,hx=mx+nx*s0*d*.55,hy=my+ny*s0*d*.55,mm=fmt(d*10,0)+' mm';
+ let ang=Math.atan2(dy,dx),base=dx>=0?0:Math.PI;if(base===Math.PI&&ang<0)ang+=2*Math.PI;const ar=Math.min(d*.45,Math.max(W,H)*.08);
+ const legs=(A,t,x1,y1)=>{A.line(hx,hy,ax,ay,t,'#e8e8e8',4);A.line(hx,hy,x1,y1,t,'#e8e8e8',4);A.dot(hx,hy,t,'#bbb',5)};
+ const a0=Math.atan2(by-ay,bx-ax);
+ animShow(`Harppi pisteiden ${a+1} ja ${b+1} välillä`,{W,H,base(A){A.img(R,.45);A.corners(R)}},[
+  {cap:`Pisteet ${a+1} ja ${b+1}. Niiden väli kuvassa vastaa kankaalla ${mm}.`,draw(A,t){A.dot(ax,ay,t);A.dot(bx,by,t-.3)}},
+  {cap:`Avaa harppi viivaimella ${mm} leveäksi.`,draw(A,t,done){A.dot(ax,ay,1);A.dot(bx,by,1);A.tape(ax,ay,bx,by,t,mm);if(!done)return}},
+  {cap:`Pistä toinen kärki pisteeseen ${a+1}. Toisen kärjen pitää osua pisteeseen ${b+1}.`,draw(A,t){A.dot(ax,ay,1);legs(A,t,bx,by);A.dot(bx,by,1)}},
+  {cap:`Jos kärki ei osu, käännä harppia kaarena. Piste ${b+1} on oikealla etäisyydellä vain, jos se on tällä kaarella.`,draw(A,t){A.dot(ax,ay,1);A.arc(ax,ay,d,a0-.5,a0+.5,t,'#7fd1ff');A.dot(bx,by,1);A.ring(bx,by,t)}},
+  {cap:`Kulma vaakatasosta on ${fmt(deg,0)}°. Jos pituus on oikein mutta kulma väärin, piste on siirtynyt sivuttain kaarta pitkin.`,draw(A,t){A.dot(ax,ay,1);A.dot(bx,by,1);A.line(ax,ay,ax+(dx>=0?1:-1)*d,ay,t,'rgba(255,255,255,.7)',2,[6,4]);A.line(ax,ay,bx,by,t,'#ffd23f',2);A.arc(ax,ay,ar,base,ang,t-.3,'#ff7ad9');if(t>.6)A.text(fmt(deg,0)+'°',ax+(dx>=0?1:-1)*ar*1.5,ay+(dy>=0?1:-1)*ar*.35,'#ff7ad9',true)}}])}
 function animLine(){const n=S.pts.length;if(n<2)return;let a=+$('#lnA').value-1,b=+$('#lnB').value-1;if(!(S.pts[a]&&S.pts[b]&&a!==b)){a=0;b=1}
  const W=S.cw,H=S.ch,P=S.pts[a],Q=S.pts[b],ax=P.u*W,ay=P.v*H,bx=Q.u*W,by=Q.v*H,E=edgeXY(ax,ay,bx,by),e0=E[0],e1=E[E.length-1],f=v=>fmt(v)+' cm';
  const from=e=>e.e==='ylä'?[[0,0],[e.x,0],`yläreuna ${f(e.x)} vasemmasta kulmasta`]:e.e==='ala'?[[0,H],[e.x,H],`alareuna ${f(e.x)} vasemmasta kulmasta`]:e.e==='vasen'?[[0,0],[0,e.y],`vasen reuna ${f(e.y)} yläkulmasta`]:[[W,0],[W,e.y],`oikea reuna ${f(e.y)} yläkulmasta`];
@@ -1358,7 +1382,7 @@ function animPoint(i,key){const p=S.pts[i];if(!p)return;const W=S.cw,H=S.ch,x=p.
  animShow(title,geo,steps)}
 const ANIMK={lavv:1,reuna:1,naru:1,kulma:1,narua:1,keski:1,lav:1,apuv:1,ruutu:1};
 const aBtn=(i,label)=>{const k=MLAB[String(label).replace('★ ','')];return ANIMK[k]?`<button class="btn anb" data-anim="${k}" data-i="${i}" aria-label="Näytä animaationa">▶ Näytä</button>`:''};
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-anim]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.anim,G={fit:animFit,sq:animSq,line:animLine,rounds:animRounds,diag:animDiag,fill:animFill};if(G[k])G[k]();else if(/^chk:/.test(k))animCheck(k.slice(4));else animPoint(b.dataset.i!=null?+b.dataset.i:S.cur,k)},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-anim]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.anim,G={fit:animFit,dist:animDist,sq:animSq,line:animLine,rounds:animRounds,diag:animDiag,fill:animFill};if(G[k])G[k]();else if(/^chk:/.test(k))animCheck(k.slice(4));else animPoint(b.dataset.i!=null?+b.dataset.i:S.cur,k)},true);
 function renderFocus(){
  const f=$('#fcard');if(!S.pts.length){f.hidden=true;return}f.hidden=false;
  S.cur=Math.min(S.cur,S.pts.length-1);const i=S.cur,p=S.pts[i],[a,b]=tri(p),done=S.pts.filter(q=>q.done).length;
