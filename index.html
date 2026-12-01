@@ -163,8 +163,10 @@ body.drawerOpen{padding-bottom:58vh}
     <p class="small muted" id="fitMsg" hidden></p>
     <p class="note" id="midInfo"></p>
     <p class="note" id="shapeMsg"></p>
+    <div id="fitBox" hidden><div class="seg" role="group" aria-label="Kuvan sovitus kankaalle"><button class="btn" data-fit="fill" aria-pressed="true">Täytä kangas (rajaa kuvaa)</button><button class="btn" data-fit="whole" aria-pressed="false">Koko kuva (tyhjät reunat)</button></div>
+     <p class="small" id="fitInfo"></p></div>
     <div id="cropBox" class="row" hidden>
-      <label class="field" style="flex-basis:100%">Rajauksen kohta<input type="range" id="crop" min="0" max="1" step="0.01" value="0.5"></label>
+      <label class="field" style="flex-basis:100%"><span id="cropLbl">Rajauksen kohta</span><input type="range" id="crop" min="0" max="1" step="0.01" value="0.5"></label>
     </div>
     <canvas id="preview" class="mapimg" aria-label="Rajattu kuva"></canvas>
   </div>
@@ -582,7 +584,15 @@ function vigAuto(){if(!src0)return;const g=src0.getContext('2d'),W=src0.width,H=
    else if(edge==='t'){e0=lumAt(W*t,0,p,p);i0=lumAt(W*t,D,p,p)}else{e0=lumAt(W*t,H-p,p,p);i0=lumAt(W*t,H-D-p,p,p)}
    v.push(e0>i0?(e0-i0)/Math.max(8,hl-i0):0)}v.sort((a,b)=>a-b);return Math.min(.68,Math.max(0,v[1]*.76))};
  S.ed={...ED0,...(S.ed||{}),vl:+est('l').toFixed(2),vr:+est('r').toFixed(2),vt:+est('t').toFixed(2),vb:+est('b').toFixed(2),vw:.37,haze:hz.map(v=>v/255)}}
+function fitUI(a,diff){const P=S.phys,fb=$('#fitBox'),pa=P?P.w/P.h:S.cw/S.ch,d0=Math.abs(a-pa)/Math.max(a,pa);fb.hidden=d0<.005;
+ $$('[data-fit]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.fit==='whole')===!!P));$('#cropLbl').textContent=P?'Maalausalueen kohta kankaalla':'Rajauksen kohta';
+ if(!P){$('#fitInfo').textContent=d0<.005?'':'Täytä kangas: kuvasta rajataan reunoja, ja maalaus ulottuu kankaan reunoihin asti. Koko kuva: kuva mahtuu kokonaan, ja kahteen reunaan jää tyhjä kaista.';return}
+ $('#cropBox').hidden=d0<.005;const sideX=P.w-S.cw>.05,f=v=>fmt(v);
+ $('#shapeMsg').innerHTML=`<b>Koko kuva:</b> kangas ${f(P.w)} × ${f(P.h)} cm, maalausalue <b>${f(S.cw)} × ${f(S.ch)} cm</b>. `+(sideX?`Tyhjää jää vasemmalle ${f(P.ox)} cm ja oikealle ${f(P.w-S.cw-P.ox)} cm.`:`Tyhjää jää ylös ${f(P.oy)} cm ja alas ${f(P.h-S.ch-P.oy)} cm.`);
+ $('#fitInfo').innerHTML=`Merkitse ensin maalausalueen reunat kankaalle: ${sideX?`pystyviivat ${f(P.ox)} cm vasemmasta reunasta ja ${f(P.ox+S.cw)} cm vasemmasta reunasta`:`vaakaviivat ${f(P.oy)} cm yläreunasta ja ${f(P.oy+S.ch)} cm yläreunasta`} (mittaa kahdesta kohtaa ja yhdistä viivaimella). Maalarinteippi reunojen ulkopuolelle antaa samalla siistin reunan. <b>Kaikki ohjelman mitat ovat maalausalueen kulmista.</b> Kulmasta-mitassa näkyy lisäksi matka kankaan reunasta. Tyhjät kaistat voi maalata esim. taivaan tai veden jatkeeksi tai jättää kehykselle.`}
 function buildWork(){
+ // Koko kuva -tila: fyysinen kangas S.phys, maalausalue (S.cw × S.ch) on kuvan muotoinen ja reunoihin jää tyhjää
+ if(S.phys){const ia=src.width/src.height,{w,h}=S.phys;let pw=w,ph=h;if(ia>w/h)ph=Math.round(w/ia*10)/10;else pw=Math.round(h*ia*10)/10;S.cw=pw;S.ch=ph;S.phys.ox=Math.round((w-pw)*S.crop*10)/10;S.phys.oy=Math.round((h-ph)*S.crop*10)/10}
  const a=src.width/src.height,c=S.cw/S.ch;let sx=0,sy=0,sw=src.width,sh=src.height;
  if(a>c){sw=sh*c;sx=(src.width-sw)*S.crop}else if(a<c){sh=sw/c;sy=(src.height-sh)*S.crop}
  const m=2200,k=Math.min(1,m/Math.max(sw,sh));
@@ -593,6 +603,7 @@ function buildWork(){
  $('#cropBox').hidden=diff<.005;
  $('#shapeMsg').textContent=diff<.005?`Kuvan ja kankaan muoto täsmäävät (kuva ${fmt(a,2)} : 1, kangas ${fmt(c,2)} : 1). Rajausta ei tarvita.`:
   `Kuva on ${a>c?'leveämpi':'korkeampi'} kuin kangas, joten siitä rajataan ${fmt(diff*100,0)} % ${a>c?'leveydestä':'korkeudesta'}. Siirrä rajausta liukusäätimellä ennen pisteiden merkitsemistä.`;
+ fitUI(a,diff);
  const p=$('#preview');p.width=work.width;p.height=work.height;p.getContext('2d').drawImage(work,0,0);
  analysisCache=null;colorDirty=true;
 }
@@ -979,7 +990,7 @@ function lavvOf(x,y){const W=S.cw,H=S.ch,D=Math.hypot(W,H);
  return{hz:false,a:left?1:2,b:left?4:3,t,A:[left?x:x,yt],B:[x,yb],seg:yb-yt,c:y-yt}}
 function apuvOf(x,y){let b=null;allGuides().forEach(g=>{const v=g.t==='v',at=v?g.p*S.cw:g.p*S.ch,d=v?x-at:y-at;if(!b||Math.abs(d)<Math.abs(b.d))b={g,v,at,d}});return b}
 function methData(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
- if(mOn('kulma'))o.push(['Kulmasta',`<b>x ${fmt(x)}</b> cm oikealle, <b>y ${fmt(y)}</b> cm alas vasemmasta yläkulmasta`]);
+ if(mOn('kulma'))o.push(['Kulmasta',`<b>x ${fmt(x)}</b> cm oikealle, <b>y ${fmt(y)}</b> cm alas ${S.phys?'maalausalueen':''} vasemmasta yläkulmasta`+(S.phys?` (kankaan reunasta x ${fmt(x+S.phys.ox)}, y ${fmt(y+S.phys.oy)} cm)`:'')]);
  if(mOn('naru')){const [a,b]=tri(p);o.push(['Naru yläkulmista',`vasemmasta <b>${fmt(a)}</b> cm, oikeasta <b>${fmt(b)}</b> cm`])}
  if(mOn('narua'))o.push(['Naru alakulmista',`vasemmasta <b>${fmt(Math.hypot(x,H-y))}</b> cm, oikeasta <b>${fmt(Math.hypot(W-x,H-y))}</b> cm`]);
  if(mOn('keski')){const dx=x-W/2,dy=y-H/2;o.push(['Keskikohdasta',`<b>${fmt(Math.abs(dx))}</b> cm ${dx<0?'vasemmalle':'oikealle'} ja <b>${fmt(Math.abs(dy))}</b> cm ${dy<0?'ylös':'alas'}`])}
@@ -1920,14 +1931,16 @@ let SU='cm';try{SU=localStorage.getItem('pm_unit')==='mm'?'mm':'cm'}catch(e){}
 const toU=cm=>SU==='mm'?Math.round(cm*100)/10:cm,fromU=v=>SU==='mm'?v/10:v;
 function unitUI(){$$('.uL').forEach(e=>e.textContent=SU);$$('[data-unit]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.unit===SU));
  ['#cw','#ch'].forEach(id=>{const i=$(id);i.min=SU==='mm'?50:5;i.max=SU==='mm'?4000:400;i.step=SU==='mm'?1:.1})}
-$$('[data-unit]').forEach(b=>b.onclick=()=>{SU=b.dataset.unit;try{localStorage.setItem('pm_unit',SU)}catch(e){}unitUI();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch)});
+$$('[data-unit]').forEach(b=>b.onclick=()=>{SU=b.dataset.unit;try{localStorage.setItem('pm_unit',SU)}catch(e){}unitUI();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch)});
 unitUI();
-function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.cw);$('#ch').value=toU(S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag)}
-function fitSize(which){if(!src)return;const r=src.height/src.width,w=fromU(+$('#cw').value),h=fromU(+$('#ch').value),m=$('#fitMsg');
+function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag)}
+function fitSize(which){if(!src)return;S.phys=null;const r=src.height/src.width,w=fromU(+$('#cw').value),h=fromU(+$('#ch').value),m=$('#fitMsg');
  if(which==='h'){if(!(w>=5))return;$('#ch').value=toU(Math.round(w*r*100)/100)}else{if(!(h>=5))return;$('#cw').value=toU(Math.round(h/r*100)/100)}
  onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;const f=v=>String(toU(v)).replace('.',',');m.textContent=`Kangas ${f(S.cw)} × ${f(S.ch)} ${SU} vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
+$$('[data-fit]').forEach(b=>b.onclick=()=>{const whole=b.dataset.fit==='whole';if(whole===!!S.phys)return;
+ if(whole)S.phys={w:S.cw,h:S.ch,ox:0,oy:0};else{S.cw=S.phys.w;S.ch=S.phys.h;S.phys=null}S.crop=.5;$('#crop').value=.5;buildWork();save();syncInputs()});
 $('#fitH').onclick=()=>fitSize('h');$('#fitW').onclick=()=>fitSize('w');
-const onSize=()=>{const w=fromU(+$('#cw').value),h=fromU(+$('#ch').value);if(w>=5&&h>=5){S.cw=w;S.ch=h;buildWork();save();$('#midInfo').innerHTML=midTxt()}};
+const onSize=()=>{const w=fromU(+$('#cw').value),h=fromU(+$('#ch').value);if(w>=5&&h>=5){if(S.phys){S.phys.w=w;S.phys.h=h}else{S.cw=w;S.ch=h}buildWork();save();$('#midInfo').innerHTML=midTxt()}};
 $('#cw').onchange=onSize;$('#wName').onchange=e=>{if(!S.sample){S.name=e.target.value.trim()||'Nimetön';save()}};$('#ch').onchange=onSize;
 $('#crop').oninput=e=>{S.crop=+e.target.value;buildWork();save()};
 function loadRef(f){if(!f||!/^image\//.test(f.type))return;const im=new Image();im.onload=()=>{
