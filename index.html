@@ -249,6 +249,7 @@ body.drawerOpen{padding-bottom:58vh}
       <div class="seg"><button class="btn" data-zoom="1" aria-pressed="true">1×</button><button class="btn" data-zoom="2" aria-pressed="false">2×</button><button class="btn" data-zoom="3" aria-pressed="false">3×</button><button class="btn" data-zoom="5" aria-pressed="false">5×</button></div>
       <button class="btn" id="diagBtn" aria-pressed="false">╳ Lävistäjät</button>
       <button class="btn" id="arImgBtn" aria-pressed="false">◐ Alueet kuvan päällä</button>
+      <button class="btn" id="edUndoBtn" disabled>↶ Kumoa</button>
     </div>
     <div id="stage"><canvas id="ed"></canvas></div>
     <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
@@ -841,16 +842,24 @@ function pos(e){const r=ed.getBoundingClientRect();return{x:e.clientX-r.left,y:e
 const clamp=v=>Math.max(0,Math.min(1,v));
 function hitPoint(p){let b=-1,bd=24*24;S.pts.forEach((q,i)=>{const d=(q.u*cssW-p.x)**2+(q.v*cssH-p.y)**2;if(d<bd){bd=d;b=i}});return b}
 function hitGuide(p){let b=-1;S.guides.forEach((g,i)=>{const d=g.t==='v'?Math.abs(g.p*cssW-p.x):Math.abs(g.p*cssH-p.y);if(d<14)b=i});return b}
+let edUndo=[],edNote='';const edState=()=>JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cur:S.cur,kohteet:S.kohteet||[]});
+function edPush(){edUndo.push(edState());if(edUndo.length>50)edUndo.shift();$('#edUndoBtn').disabled=false}
+$('#edUndoBtn').onclick=()=>{const o=edUndo.pop();if(!o)return;Object.assign(S,JSON.parse(o));sel=-1;drag=null;edNote='Viimeisin muutos kumottu.';draw();save();selbar();$('#edUndoBtn').disabled=!edUndo.length};
+// lähin kahden peräkkäisen pisteen väli (px), jolle uusi piste lisätään
+function segHit(p){let best=-1,bd=12;for(let i=0;i<S.pts.length-1;i++){const a=S.pts[i],b=S.pts[i+1],ax=a.u*cssW,ay=a.v*cssH,bx=b.u*cssW,by=b.v*cssH,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;if(L2<400)continue;
+ const t=((p.x-ax)*dx+(p.y-ay)*dy)/L2;if(t<.08||t>.92)continue;const d=Math.hypot(ax+dx*t-p.x,ay+dy*t-p.y);if(d<bd){bd=d;best=i}}return best}
 ed.addEventListener('pointerdown',e=>{
- if(mode==='katso'||!work)return;const p=pos(e);ed.setPointerCapture(e.pointerId);
- if(mode==='poista'){const h=hitPoint(p);if(h>=0){S.pts.splice(h,1);sel=-1}else{const g=hitGuide(p);if(g>=0)S.guides.splice(g,1);
+ if(mode==='katso'||!work)return;const p=pos(e);ed.setPointerCapture(e.pointerId);edPush();drag0=true;edNote='';
+ if(mode==='poista'){const h=hitPoint(p);if(h>=0){S.pts.splice(h,1);if(S.cur>h)S.cur--;sel=-1;edNote=`Piste ${h+1} poistettu, seuraavien numerot pienenivät yhdellä. ↶ Kumoa palauttaa sen samalle paikalle ja numerolle.`}else{const g=hitGuide(p);if(g>=0)S.guides.splice(g,1);
   else if(S.box&&p.x>S.box.u0*cssW&&p.x<S.box.u1*cssW&&p.y>S.box.v0*cssH&&p.y<S.box.v1*cssH)S.box=null}
   analysisDirtyUI();return}
  if(mode==='alue'){drag={k:'box',x0:p.x/cssW,y0:p.y/cssH};S.box={u0:p.x/cssW,v0:p.y/cssH,u1:p.x/cssW,v1:p.y/cssH};return}
  if(mode==='vaaka'||mode==='pysty'){const t=mode==='pysty'?'v':'h',g=hitGuide(p);
   if(g>=0&&S.guides[g].t===t){drag={k:'g',i:g}}else{S.guides.push({t,p:t==='v'?p.x/cssW:p.y/cssH});drag={k:'g',i:S.guides.length-1}}draw();return}
  const h=hitPoint(p);
- if(h>=0){sel=h;drag={k:'p',i:h}}else{S.pts.push({u:clamp(p.x/cssW),v:clamp(p.y/cssH),t:false,done:false});sel=S.pts.length-1;drag={k:'p',i:sel}}
+ if(h>=0){sel=h;drag={k:'p',i:h}}else{const sg=segHit(p),np={u:clamp(p.x/cssW),v:clamp(p.y/cssH),t:false,done:false};
+  if(sg>=0){const a=S.pts[sg],b=S.pts[sg+1];if(a.o&&a.o===b.o)np.o=a.o;S.pts.splice(sg+1,0,np);if(S.cur>sg)S.cur++;sel=sg+1;edNote=`Lisätty pisteiden ${sg+1} ja ${sg+2} väliin: uusi piste on ${sg+2} ja seuraavat numerot kasvoivat yhdellä.`}
+  else{S.pts.push(np);sel=S.pts.length-1}drag={k:'p',i:sel}}
  loupe=p;draw();selbar();
 });
 ed.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);
@@ -858,14 +867,15 @@ ed.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);
  else if(drag.k==='g'){const g=S.guides[drag.i];g.p=clamp(g.t==='v'?p.x/cssW:p.y/cssH)}
  else if(drag.k==='box'){const x=clamp(p.x/cssW),y=clamp(p.y/cssH);S.box={u0:Math.min(x,drag.x0),u1:Math.max(x,drag.x0),v0:Math.min(y,drag.y0),v1:Math.max(y,drag.y0)}}
  draw();});
-const endDrag=()=>{if(!drag)return;if(drag.k==='box'&&S.box&&(S.box.u1-S.box.u0<.02||S.box.v1-S.box.v0<.02))S.box=null;const wasBox=drag.k==='box';drag=null;loupe=null;draw();save();selbar();if(wasBox&&typeof aiwPreview==='function')aiwPreview()};
+let drag0=false;const endDrag=()=>{if(drag0){drag0=false;if(edUndo.length&&edUndo[edUndo.length-1]===edState()){edUndo.pop();$('#edUndoBtn').disabled=!edUndo.length}}if(!drag)return;if(drag.k==='box'&&S.box&&(S.box.u1-S.box.u0<.02||S.box.v1-S.box.v0<.02))S.box=null;const wasBox=drag.k==='box';drag=null;loupe=null;draw();save();selbar();if(wasBox&&typeof aiwPreview==='function')aiwPreview()};
 ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
 function analysisDirtyUI(){draw();save();selbar()}
 function selbar(){
  const b=$('#selbar');
- if(sel<0||!S.pts[sel]){b.innerHTML=`<span class="small muted">${S.pts.length} pistettä, ${S.guides.length} omaa apuviivaa${S.box?', tarkennusalue merkitty':''}. Napauta pistettä valitaksesi sen. Tarkkuus: 1 kuvapiste = ${fmt(mmPx(),2)} mm kankaalla.</span>`;return}
+ const nt=edNote?`<b>${edNote}</b> `:'';
+ if(sel<0||!S.pts[sel]){b.innerHTML=`<span class="small muted">${nt}${S.pts.length} pistettä, ${S.guides.length} omaa apuviivaa${S.box?', tarkennusalue merkitty':''}. Napauta pistettä valitaksesi sen. Tarkkuus: 1 kuvapiste = ${fmt(mmPx(),2)} mm kankaalla.</span>`;return}
  const p=S.pts[sel];
- b.innerHTML=`<b class="num">#${sel+1}</b><span class="num small">x ${fmt(p.u*S.cw)} cm · y ${fmt(p.v*S.ch)} cm</span>${p.k?`<span class="small muted">${p.o?p.o+' – ':''}${p.k==='kulma'?'Kulma: kahden reunan kohtaamiskohta':'Reuna: vaalean ja tumman alueen raja'}${p.c?`, sävyero ${p.c}`:''}</span>`:''}
+ b.innerHTML=(nt?`<span class="small" style="flex-basis:100%">${nt}</span>`:'')+`<b class="num">#${sel+1}</b><span class="num small">x ${fmt(p.u*S.cw)} cm · y ${fmt(p.v*S.ch)} cm</span>${p.k?`<span class="small muted">${p.o?p.o+' – ':''}${p.k==='kulma'?'Kulma: kahden reunan kohtaamiskohta':'Reuna: vaalean ja tumman alueen raja'}${p.c?`, sävyero ${p.c}`:''}</span>`:''}
  <label class="row small" style="gap:6px"><input type="checkbox" id="selT" ${p.t?'checked':''}> naru (tarkka kohta)</label>
  <button class="btn" id="selDel">Poista piste</button>
  <span class="seg" aria-label="Siirrä 1 mm"><button class="btn" data-n="-1,0" aria-label="1 mm vasemmalle">←</button><button class="btn" data-n="0,-1" aria-label="1 mm ylös">↑</button><button class="btn" data-n="0,1" aria-label="1 mm alas">↓</button><button class="btn" data-n="1,0" aria-label="1 mm oikealle">→</button></span>
