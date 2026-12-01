@@ -334,6 +334,10 @@ details summary{cursor:pointer;font-weight:600}
       <div class="row"><button class="btn" id="extApply">Tee muutokset</button><button class="btn" id="extUndo" hidden>Kumoa muutokset</button></div>
       <p class="small" id="extRes"></p>
     </details>
+    <details class="small">
+      <summary>Selaimen tekoäly (esim. Claude Chromessa)</summary>
+      <p class="muted" style="margin-top:6px">Jos käytät selaimen omaa tekoälyä tämän sivun vieressä, se voi ohjata ohjelmaa suoraan. Pyydä sitä esimerkiksi: "Käytä Pistemittari-ohjelman rajapintaa ja suorista kuvaa 2 astetta." Tekoälylle: sivulla on JavaScript-olio <code>window.Pistemittari</code> (tila(), tyokalut(), await tee(nimi, syöte), kumoa()). Sillä voi muokata kuvaa, pisteitä, apuviivoja, kangasta, rajausta, värejä ja teippiristejä.</p>
+    </details>
     <p class="note" id="askOff" hidden>Valitse tekoäly ja anna API-avain yllä olevista asetuksista. Oman Claude-tilin vaihtoehto toimii vain, kun ohjelma on avattu claude.ai:ssa tai Claude-sovelluksessa.</p>
     <div id="askOn" hidden style="display:flex;flex-direction:column;gap:12px">
       <div id="chat" class="plist" aria-live="polite"></div>
@@ -1012,7 +1016,8 @@ async function askExternal(system,hist,imgs,signal,show){const prov=AI.prov,key=
  if(!log)throw{code:'empty',message:'Tekoäly ei vastannut. Kokeile uudelleen.'};return log}
 const ptN=n=>{const i=Math.round(Number(n))-1;if(!(i>=0&&i<S.pts.length))throw new Error('Pistettä '+n+' ei ole. Pisteitä on '+S.pts.length+'.');return i};
 const cmNum=(v,max)=>{const x=Number(v);if(!isFinite(x)||x<0||x>max)throw new Error('Mitta '+v+' ei ole kankaalla (0–'+max+' cm).');return x};
-function snap(){if(!undoSnap)undoSnap=JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cw:S.cw,ch:S.ch,crop:S.crop,paints:S.paints,cur:S.cur,tapes:S.tapes||null})}
+function snap(){if(!undoSnap)undoSnap=JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cw:S.cw,ch:S.ch,crop:S.crop,paints:S.paints,cur:S.cur,tapes:S.tapes||null,ed:S.ed||null})}
+function edRebuild(){src=applyEdits();buildWork();segCache.clear();try{S.thumb=thumbOf(src)}catch(e){}if(typeof edSync==='function')edSync();colorDirty=true;if(tab==='merkitse'&&typeof sizeEditor==='function')sizeEditor()}
 let needWork=false,needColors=false;
 function afterEdit(){if(needWork){needWork=false;buildWork();syncInputs()}save();if(work&&cssW){draw()}selbar();if(needColors){needColors=false;colorDirty=true;if(tab==='varit')renderColors()}if(tab==='ohje')renderOhje();renderPaints();$('#askUndo').hidden=!undoSnap}
 const AI_TOOLS=[
@@ -1058,6 +1063,17 @@ const AI_TOOLS=[
  {name:'aseta_kankaan_koko',description:'Muuttaa kankaan leveyden ja korkeuden (cm, 5–400). Kuva rajataan uuteen muotoon; pisteet pysyvät samoissa kohdissa kuvassa.',
   inputSchema:{type:'object',properties:{leveys_cm:{type:'number'},korkeus_cm:{type:'number'}},required:['leveys_cm','korkeus_cm']},
   execute(a){const w=Number(a.leveys_cm),h=Number(a.korkeus_cm);if(!(w>=5&&w<=400&&h>=5&&h<=400))throw new Error('Koko 5–400 cm');snap();S.cw=w;S.ch=h;needWork=true;needColors=true;afterEdit();return`Kangas ${fmt(w)} × ${fmt(h)} cm`}},
+ {name:'muokkaa_kuvaa',description:'Muokkaa referenssikuvaa muuttamatta muotoja: kaanna (90, -90 tai 180 astetta), suoristus_aste (-10…10), peilaa (true/false), kirkkaus/kontrasti (-50…50), kyllaisyys (-100…100), poista_usva=true tunnistaa ja poistaa reunojen vaalean usvan automaattisesti, tai usva {vasen,oikea,yla,ala} 0…0.85 käsin. palauta=true palauttaa alkuperäisen kuvan. Kääntö ja suoristus siirtävät kuvaa pisteiden alla, joten tee ne ennen pisteiden merkitsemistä. Ei toimi esimerkkikuvalle.',
+  inputSchema:{type:'object',properties:{kaanna:{type:'integer'},suoristus_aste:{type:'number'},peilaa:{type:'boolean'},kirkkaus:{type:'number'},kontrasti:{type:'number'},kyllaisyys:{type:'number'},poista_usva:{type:'boolean'},usva:{type:'object',properties:{vasen:{type:'number'},oikea:{type:'number'},yla:{type:'number'},ala:{type:'number'}}},palauta:{type:'boolean'}}},
+  execute(a){if(S.sample||!src0)throw new Error('valitse ensin oma kuva');snap();const lim=(v,m)=>Math.max(-m,Math.min(m,Number(v)||0));
+   let e=a.palauta?{...ED0}:{...ED0,...(S.ed||{})};
+   if(a.kaanna!=null){const q=Math.round(Number(a.kaanna)/90);e.rot=(((e.rot+q)%4)+4)%4}
+   if(a.suoristus_aste!=null)e.ang=lim(a.suoristus_aste,10);if(a.peilaa!=null)e.flip=!!a.peilaa;
+   if(a.kirkkaus!=null)e.br=lim(a.kirkkaus,50);if(a.kontrasti!=null)e.ct=lim(a.kontrasti,50);if(a.kyllaisyys!=null)e.sat=lim(a.kyllaisyys,100);
+   S.ed=e;if(a.poista_usva){vigAuto();e=S.ed}
+   if(a.usva){const u=a.usva,c=v=>Math.max(0,Math.min(.85,Number(v)||0));if(u.vasen!=null)e.vl=c(u.vasen);if(u.oikea!=null)e.vr=c(u.oikea);if(u.yla!=null)e.vt=c(u.yla);if(u.ala!=null)e.vb=c(u.ala);S.ed=e}
+   edRebuild();needColors=true;afterEdit();
+   return`Kuva muokattu: kääntö ${e.rot*90}°, suoristus ${e.ang}°, peilaus ${e.flip?'päällä':'pois'}, kirkkaus ${e.br}, kontrasti ${e.ct}, kylläisyys ${e.sat}, usva V${Math.round(e.vl*100)} O${Math.round(e.vr*100)} Y${Math.round(e.vt*100)} A${Math.round(e.vb*100)} %`}},
  {name:'aseta_rajaus',description:'Siirtää kuvan rajausta, kun kuvan ja kankaan muoto eroavat: 0 = vasen/ylä reuna, 0.5 = keskellä, 1 = oikea/ala reuna.',
   inputSchema:{type:'object',properties:{kohta:{type:'number'}},required:['kohta']},
   execute(a){snap();S.crop=clamp(Number(a.kohta));needWork=true;needColors=true;afterEdit();return'Rajaus '+S.crop}},
@@ -1096,8 +1112,14 @@ function refImage(){const k=Math.min(1,1400/Math.max(work.width,work.height)),c=
 function addMsg(who,text){const d=document.createElement('div');d.className='msg '+(who==='me'?'me':'ai');const w=document.createElement('span');w.className='who';w.textContent=who==='me'?'Sinä':'Tekoäly';const t=document.createElement('span');t.textContent=text;d.append(w,t);$('#chat').appendChild(d);d.scrollIntoView({block:'nearest'});return t}
 $('#aFile').onchange=e=>{aFile=e.target.files[0]||null;$('#aFileName').textContent=aFile?aFile.name:''};
 $('#askClear').onclick=()=>{turns=[];$('#chat').innerHTML=''};
+window.Pistemittari={
+ ohje:'Pistemittarin ohjausrajapinta selaimen tekoälylle. Pistemittari.tila() palauttaa ohjelman tilan tekstinä (kangas, pisteet, apuviivat). Pistemittari.tyokalut() listaa työkalut ja niiden syötteet. await Pistemittari.tee("työkalun_nimi", {syote}) tekee muutoksen ja palauttaa tuloksen. Pistemittari.kumoa() kumoaa viimeisimmän tee-sarjan. Kuvan valinta ja töiden poisto jäävät käyttäjälle.',
+ tila:()=>askContext(),
+ tyokalut:()=>AI_TOOLS.map(t=>({nimi:t.name,kuvaus:t.description,syote:(t.inputSchema&&t.inputSchema.properties)||{}})),
+ async tee(nimi,syote){if(!aCtl||aCtl.signal.aborted)aCtl=new AbortController();if(!Pistemittari._sarja){undoSnap=null;Pistemittari._sarja=true;setTimeout(()=>Pistemittari._sarja=false,4000)}const r=await runTool(String(nimi),syote||{});$('#extUndo').hidden=!undoSnap;return r},
+ kumoa(){if(!undoSnap)return'Ei kumottavaa';$('#askUndo').onclick();return'Kumottu'},_sarja:false};
 $('#askStop').onclick=()=>aCtl&&aCtl.abort();
-$('#askUndo').onclick=()=>{if(!undoSnap)return;const o=JSON.parse(undoSnap);needWork=o.cw!==S.cw||o.ch!==S.ch||o.crop!==S.crop;needColors=true;Object.assign(S,o);undoSnap=null;sel=-1;afterEdit();addMsg('ai','Tekoälyn muutokset kumottu.')};
+$('#askUndo').onclick=()=>{if(!undoSnap)return;const o=JSON.parse(undoSnap);needWork=o.cw!==S.cw||o.ch!==S.ch||o.crop!==S.crop;needColors=true;const edCh=JSON.stringify(o.ed)!==JSON.stringify(S.ed||null);Object.assign(S,o);if(edCh&&!S.sample)edRebuild();undoSnap=null;sel=-1;afterEdit();addMsg('ai','Tekoälyn muutokset kumottu.')};
 $('#askSend').onclick=async()=>{const q=$('#askBox').value.trim();if(!q||!aiReady())return;
  $('#askBox').value='';addMsg('me',q);const out=addMsg('ai','Mietitään…');
  const imgs=[],desc=[];
