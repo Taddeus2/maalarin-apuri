@@ -932,16 +932,18 @@ ed.addEventListener('pointerdown',e=>{
 });
 ed.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);
  if(drag.k==='p'){const q=S.pts[drag.i];q.u=clamp(p.x/cssW);q.v=clamp(p.y/cssH);loupe=p}
- else if(drag.k==='g'){const g=S.guides[drag.i];g.p=clamp(g.t==='v'?p.x/cssW:p.y/cssH)}
+ else if(drag.k==='g'){const g=S.guides[drag.i];g.p=clamp(g.t==='v'?p.x/cssW:p.y/cssH);selbar()}
  else if(drag.k==='box'){const x=clamp(p.x/cssW),y=clamp(p.y/cssH);S.box={u0:Math.min(x,drag.x0),u1:Math.max(x,drag.x0),v0:Math.min(y,drag.y0),v1:Math.max(y,drag.y0)}}
  draw();});
 let drag0=false;const endDrag=()=>{if(drag0){drag0=false;if(edUndo.length&&edUndo[edUndo.length-1]===edState()){edUndo.pop();$('#edUndoBtn').disabled=!edUndo.length}}if(!drag)return;if(drag.k==='box'&&S.box&&(S.box.u1-S.box.u0<.02||S.box.v1-S.box.v0<.02))S.box=null;const wasBox=drag.k==='box';drag=null;loupe=null;draw();save();selbar();if(wasBox&&typeof aiwPreview==='function')aiwPreview()};
 ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
 function analysisDirtyUI(){draw();save();selbar()}
+function guideInfo(){if(!S.guides.length)return'';const W=S.cw,H=S.ch;
+ return`<div class="small" style="flex-basis:100%;margin-top:4px">${S.guides.map((g,i)=>g.t==='h'?`<div><b>Vaaka-apuviiva ${i+1}:</b> <b class="num">${fmt(g.p*H)} cm</b> yläreunasta alas. Merkitse tämä mitta kankaan vasempaan ja oikeaan reunaan ja vedä viiva merkkien välille.</div>`:`<div><b>Pysty-apuviiva ${i+1}:</b> <b class="num">${fmt(g.p*W)} cm</b> vasemmasta reunasta. Merkitse tämä mitta kankaan ylä- ja alareunaan ja vedä viiva merkkien välille.</div>`).join('')}<div class="muted">Kohdat, joissa kuvan muodot ylittävät apuviivan, näet Mittaa-välilehden yläosassa.</div></div>`}
 function selbar(){
  const b=$('#selbar');
  const nt=edNote?`<b>${edNote}</b> `:'';
- if(sel<0||!S.pts[sel]){b.innerHTML=`<span class="small muted">${nt}${S.pts.length} pistettä, ${S.guides.length} omaa apuviivaa${S.box?', tarkennusalue merkitty':''}. Napauta pistettä valitaksesi sen. Tarkkuus: 1 kuvapiste = ${fmt(mmPx(),2)} mm kankaalla.</span>`;return}
+ if(sel<0||!S.pts[sel]){b.innerHTML=`<span class="small muted">${nt}${S.pts.length} pistettä, ${S.guides.length} omaa apuviivaa${S.box?', tarkennusalue merkitty':''}. Napauta pistettä valitaksesi sen. Tarkkuus: 1 kuvapiste = ${fmt(mmPx(),2)} mm kankaalla.</span>${guideInfo()}`;return}
  const p=S.pts[sel];
  b.innerHTML=(nt?`<span class="small" style="flex-basis:100%">${nt}</span>`:'')+`<b class="num">#${sel+1}</b><span class="num small">x ${fmt(p.u*S.cw)} cm · y ${fmt(p.v*S.ch)} cm</span>${p.k?`<span class="small muted">${p.o?p.o+' – ':''}${p.k==='kulma'?'Kulma: kahden reunan kohtaamiskohta':'Reuna: vaalean ja tumman alueen raja'}${p.c?`, sävyero ${p.c}`:''}</span>`:''}
  <label class="row small" style="gap:6px"><input type="checkbox" id="selT" ${p.t?'checked':''}> naru (tarkka kohta)</label>
