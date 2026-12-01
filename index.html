@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+</head><body>
+<title>Pistemittari</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#8a4b25">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pistemittari">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-column phone tool, sticky tab bar, image editor full-width, instruction cards below */
+:root{
+  --bg:#ecebe7; --surface:#fafaf8; --ink:#22201e; --muted:#67635d; --line:#d6d3cc;
+  --accent:#8a4b25; --accent-ink:#fff; --ok:#2f7a4a; --warn:#a2611a;
+  --ov-guide:#00c2d6; --ov-center:#ffd23f; --ov-point:#ff3d6e; --ov-sel:#3dff8b; --ov-box:#b78cff;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#161514; --surface:#201e1c; --ink:#ebe8e3; --muted:#a29d95; --line:#36322e;
+  --accent:#d08a5a; --accent-ink:#1a120c; --ok:#5fbf82; --warn:#e0a35a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161514; --surface:#201e1c; --ink:#ebe8e3; --muted:#a29d95; --line:#36322e;
+  --accent:#d08a5a; --accent-ink:#1a120c; --ok:#5fbf82; --warn:#e0a35a; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:10px 0;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{font:700 1.35rem/1.1 var(--f-display);margin:0;letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:.82rem}
+nav.tabs{display:flex;gap:2px;overflow-x:auto}
+nav.tabs button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:8px 10px;font:600 .95rem var(--f-body);color:var(--muted);cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+section.view{display:flex;flex-direction:column;gap:16px;padding-top:16px}
+h2{font:700 1.15rem/1.2 var(--f-display);margin:0;text-wrap:balance}
+h3{font:600 1rem/1.3 var(--f-body);margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);flex:1 1 120px;min-width:0}
+input[type=number],select{font:500 1.05rem var(--f-num);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{font:600 .92rem var(--f-body);padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,nav.tabs button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg .btn{padding:7px 11px;min-height:38px;font-size:.88rem}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.note{border-left:3px solid var(--accent);padding:6px 10px;background:var(--bg);border-radius:0 6px 6px 0;font-size:.88rem}
+.sample{display:inline-block;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;background:var(--warn);color:var(--surface);padding:2px 8px;border-radius:99px}
+#stage{position:relative;overflow:auto;max-height:72vh;border-radius:8px;background:#111;-webkit-overflow-scrolling:touch}
+#ed{display:block;touch-action:none}
+#stage.pan #ed{touch-action:auto}
+.selbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:40px}
+/* instructions */
+.focuscard{background:var(--surface);border:2px solid var(--accent);border-radius:12px;padding:14px;display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.focuscard canvas{width:120px;height:120px;border-radius:8px;background:#111}
+.big{font:500 1.7rem/1.15 var(--f-num);font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}
+.kv dt{color:var(--muted);font-size:.82rem}
+.kv dd{margin:0}
+.plist{display:flex;flex-direction:column;gap:8px}
+.pcard{display:grid;grid-template-columns:auto 64px 1fr;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pcard.done{opacity:.55}
+.seginfo{font-size:.82rem;color:var(--muted)}
+.voice{display:flex;gap:6px;flex-wrap:wrap}
+.msg{padding:10px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem}
+.msg.me{background:var(--bg);border:1px solid var(--line);align-self:flex-end;max-width:90%}
+.msg.ai{background:var(--surface);border:1px solid var(--accent)}
+.msg .who{display:block;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.wcard{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.wcard.on{border-color:var(--accent);border-width:2px}
+.wcard img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#111}
+.wcard .m{min-width:0;display:flex;flex-direction:column}
+.wcard .m b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wcard .act{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.pcard.cur{border-color:var(--accent)}
+.pcard canvas{width:64px;height:64px;border-radius:6px;background:#111}
+.pno{font:700 1.15rem var(--f-num);min-width:2.2ch;text-align:right}
+.pcard .m{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tag{font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);font-weight:600}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:.8rem}
+.mapimg{width:100%;height:auto;border-radius:8px;display:block}
+.legend{display:flex;flex-direction:column;gap:6px}
+.lg{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center}
+.sw{width:28px;height:28px;border-radius:6px;border:1px solid var(--line)}
+.mix{display:grid;grid-template-columns:2.2ch 34px 34px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.paints label{display:flex;gap:8px;align-items:center;font-size:.88rem}
+.paints .sw{width:18px;height:18px}
+details summary{cursor:pointer;font-weight:600}
+@media (max-width:440px){.focuscard{grid-template-columns:90px 1fr}.focuscard canvas{width:90px;height:90px}.big{font-size:1.45rem}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>Pistemittari</h1><span>Kuva kankaalle viivaimella ja narulla</span></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="kuva" aria-selected="true">1 Kuva</button>
+      <button role="tab" data-tab="merkitse" aria-selected="false">2 Merkitse</button>
+      <button role="tab" data-tab="ohje" aria-selected="false">3 Mittaa</button>
+      <button role="tab" data-tab="varit" aria-selected="false">4 Värit</button>
+      <button role="tab" data-tab="kysy" aria-selected="false">5 Kysy</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- 1 KUVA -->
+<section class="view" id="v-kuva">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2>Omat työt</h2><span class="small muted" id="worksInfo"></span></div>
+    <p class="small muted">Jokainen valitsemasi kuva tallentuu omaksi työkseen pisteineen, apuviivoineen, ruksauksineen ja kankaasta otettuine tarkistuskuvineen. Tallennus tapahtuu automaattisesti tähän laitteeseen ja tähän selaimeen.</p>
+    <label class="field" style="flex:none">Nykyisen työn nimi<input type="text" id="wName" maxlength="60" style="font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></label>
+    <div class="plist" id="works"></div>
+  </div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2>Referenssikuva ja kangas</h2><span class="sample" id="sampleTag">Esimerkkikuva</span></div>
+    <div class="row">
+      <label class="btn primary" for="file" style="display:inline-flex;align-items:center">Valitse kuva</label>
+      <input type="file" id="file" accept="image/*" hidden>
+      <button class="btn" id="resetBtn">Näytä esimerkkikuva</button>
+    </div>
+    <p class="small muted" id="resetMsg">Kuvan voi ottaa kameralla tai valita galleriasta tai tiedostoista. Tietokoneella voit myös liittää kuvan (Ctrl+V) tai raahata sen tähän. Tallennetut työt näkyvät ylempänä.</p>
+    <div class="row">
+      <label class="field">Kankaan leveys (cm)<input type="number" id="cw" min="5" max="400" step="0.5"></label>
+      <label class="field">Kankaan korkeus (cm)<input type="number" id="ch" min="5" max="400" step="0.5"></label>
+    </div>
+    <p class="note" id="shapeMsg"></p>
+    <div id="cropBox" class="row" hidden>
+      <label class="field" style="flex-basis:100%">Rajauksen kohta<input type="range" id="crop" min="0" max="1" step="0.01" value="0.5"></label>
+    </div>
+    <canvas id="preview" class="mapimg" aria-label="Rajattu kuva"></canvas>
+  </div>
+  <div class="panel" id="editPanel">
+    <h2>Muokkaa kuvaa</h2>
+    <p class="small muted">Muokkaukset eivät muuta kuvan muotoja, joten mittaus pysyy tarkkana. Tee kääntö ja suoristus ennen pisteiden merkitsemistä, koska ne siirtävät kuvaa pisteiden alla.</p>
+    <div class="seg"><button class="btn" id="eRotL">⟲ 90°</button><button class="btn" id="eRotR">⟳ 90°</button><button class="btn" id="eFlip" aria-pressed="false">Peilaa</button><button class="btn" id="eReset">Palauta alkuperäinen</button></div>
+    <label class="field" style="flex:none">Suoristus (astetta) <span class="num" id="eAngV">0</span><input type="range" id="eAng" min="-10" max="10" step="0.1" value="0"></label>
+    <label class="field" style="flex:none">Kirkkaus <span class="num" id="eBrV">0</span><input type="range" id="eBr" min="-50" max="50" step="1" value="0"></label>
+    <label class="field" style="flex:none">Kontrasti <span class="num" id="eCtV">0</span><input type="range" id="eCt" min="-50" max="50" step="1" value="0"></label>
+    <label class="field" style="flex:none">Värikylläisyys <span class="num" id="eSatV">0</span><input type="range" id="eSat" min="-100" max="100" step="1" value="0"></label>
+    <details>
+      <summary>Poista reunojen vaalennus (usva)</summary>
+      <p class="small muted" style="margin-top:6px">Poistaa reunoille lisätyn vaalean usvan laskemalla, ei piirrä mitään uutta. <b>Tunnista</b> arvioi määrät kuvasta; hienosäädä tarvittaessa.</p>
+      <div class="row" style="margin-top:6px"><button class="btn" id="eVigAuto">Tunnista automaattisesti</button></div>
+      <div class="row">
+        <label class="field">Vasen<input type="range" id="eVl" min="0" max="0.85" step="0.01" value="0"></label>
+        <label class="field">Oikea<input type="range" id="eVr" min="0" max="0.85" step="0.01" value="0"></label>
+      </div>
+      <div class="row">
+        <label class="field">Ylä<input type="range" id="eVt" min="0" max="0.85" step="0.01" value="0"></label>
+        <label class="field">Ala<input type="range" id="eVb" min="0" max="0.85" step="0.01" value="0"></label>
+      </div>
+      <label class="field" style="flex:none">Usvan leveys reunasta<input type="range" id="eVw" min="0.1" max="0.6" step="0.01" value="0.37"></label>
+    </details>
+    <p class="small muted" id="eMsg"></p>
+  </div>
+  <div class="panel">
+    <h3>Näin ohjelma toimii</h3>
+    <ol class="small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+      <li><b>Kuva:</b> valitse kuva ja anna kankaan koko. Ohjelma rajaa kuvan kankaan muotoon.</li>
+      <li><b>Merkitse:</b> ohjelma ehdottaa mittapisteet. Lisää, siirrä ja poista niitä sormella. Lisää apuviivat (esim. horisontti) ja tarkennusalue kasvoille.</li>
+      <li><b>Mittaa:</b> ohjelma laskee jokaiselle pisteelle senttimetrit kankaan vasemmasta yläkulmasta ja narun pituudet molemmista yläkulmista. Ruksi pisteet sitä mukaa kun merkitset.</li>
+      <li><b>Värit:</b> tummuuskartta burnt umber -pohjamaalaukseen, numeroidut värialueet ja sekoitusohjeet omista öljyväreistäsi.</li>
+    </ol>
+    <details class="small">
+      <summary>Ohjelmaksi puhelimeen</summary>
+      <p style="margin-top:6px">Avaa tämä sivu puhelimen selaimessa. iPhonessa: Jaa → <b>Lisää Koti-valikkoon</b>. Androidissa: valikko ⋮ → <b>Lisää aloitusnäyttöön</b>. Sivu aukeaa sen jälkeen kuvakkeesta kuin sovellus. Kaikki laskenta tapahtuu puhelimessa, eikä kuvaa lähetetä mihinkään.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 2 MERKITSE -->
+<section class="view" id="v-merkitse" hidden>
+  <div class="panel">
+    <div class="seg" role="group" aria-label="Työkalu">
+      <button class="btn" data-mode="piste" aria-pressed="true">+ Piste</button>
+      <button class="btn" data-mode="vaaka" aria-pressed="false">— Vaaka-apuviiva</button>
+      <button class="btn" data-mode="pysty" aria-pressed="false">| Pysty-apuviiva</button>
+      <button class="btn" data-mode="alue" aria-pressed="false">▭ Tarkennusalue</button>
+      <button class="btn" data-mode="poista" aria-pressed="false">✕ Poista</button>
+      <button class="btn" data-mode="katso" aria-pressed="false">✋ Vieritä</button>
+    </div>
+    <div class="row">
+      <span class="small muted">Zoom</span>
+      <div class="seg"><button class="btn" data-zoom="1" aria-pressed="true">1×</button><button class="btn" data-zoom="2" aria-pressed="false">2×</button><button class="btn" data-zoom="3" aria-pressed="false">3×</button><button class="btn" data-zoom="5" aria-pressed="false">5×</button></div>
+    </div>
+    <div id="stage"><canvas id="ed"></canvas></div>
+    <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
+  </div>
+  <div class="panel">
+    <h3>Ehdota pisteet automaattisesti</h3>
+    <div class="row">
+      <label class="field">Pisteitä<input type="range" id="nSug" min="10" max="80" step="1" value="35"></label>
+      <span class="num" id="nSugV">35</span>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="sugBtn">Korvaa pisteet ehdotuksilla</button>
+      <button class="btn" id="sugBoxBtn">Lisää 12 pistettä tarkennusalueelle</button>
+      <button class="btn" id="orderBtn">Järjestä piirtojärjestykseen</button>
+    </div>
+    <p class="small muted">Ohjelma etsii kulmat ja selvät reunat. Tarkista ehdotukset ja siirrä pisteet ääriviivoille, joita haluat piirtää. Merkitse kasvojen, käsien ja jalkojen pisteet <b>naru</b>-merkillä, niin ne saavat kolmiomittauksen.</p>
+  </div>
+</section>
+
+<!-- 3 MITTAA -->
+<section class="view" id="v-ohje" hidden>
+  <div id="ohjeTop" class="panel"></div>
+  <div class="focuscard" id="fcard"></div>
+  <div class="panel"><h2>Mittapisteet</h2><p class="small muted">x = senttiä oikealle vasemmasta yläkulmasta yläreunaa pitkin, y = senttiä alas suorakulmalla. Naru: pituus vasemmasta ja oikeasta yläkulmasta, kaarten leikkaus on piste.</p><div class="plist" id="plist"></div></div>
+  <div class="panel" id="distPanel">
+    <h2>Välimatkat harpille</h2>
+    <p class="small muted">Tarkista mittasuhteet: aseta harppi kahden pisteen väliseen matkaan ja vertaa kankaalle piirrettyyn. Kulma on vaakatasosta, tarkistettavissa kulmamitalla.</p>
+    <div class="row"><label class="field">Piste A<input type="number" id="dA" min="1" step="1" value="1"></label><label class="field">Piste B<input type="number" id="dB" min="1" step="1" value="2"></label></div>
+    <p class="note" id="dRes"></p>
+    <div id="dList"></div>
+  </div>
+  <div class="panel" id="boxPanel"></div>
+  <div class="panel" id="chkPanel">
+    <h2>Tarkista kuvalla kankaasta</h2>
+    <p class="small muted" id="chkIntro"></p>
+    <div class="row">
+      <label class="btn primary" for="chkFile" style="display:inline-flex;align-items:center">Ota tai valitse kuva kankaasta</label>
+      <input type="file" id="chkFile" accept="image/*" hidden>
+    </div>
+    <div class="seg" role="group" aria-label="Merkkien määrä">
+      <button class="btn" data-cn="free" aria-pressed="false">4 teippiä mihin tahansa</button>
+      <button class="btn" data-cn="4" aria-pressed="true">4 merkkiä tarkennusalueen kulmiin</button>
+      <button class="btn" data-cn="2" aria-pressed="false">2 merkkiä: vasen ylä + oikea ala</button>
+    </div>
+    <div id="chkTapes" class="panel" style="background:var(--bg)" hidden></div>
+    <div id="chkStep1" hidden>
+      <p class="note" id="chkMsg"></p>
+      <div style="position:relative"><canvas id="chkPhoto" style="width:100%;display:block;border-radius:8px;touch-action:none;background:#111"></canvas></div>
+      <div class="row"><button class="btn" id="chkUndo">Kumoa viimeinen merkki</button></div>
+    </div>
+    <div id="chkStep2" hidden>
+      <h3>Piirroksesi oikaistuna alueen muotoon</h3>
+      <label class="field" style="flex:none">Referenssikuvan näkyvyys päällä<input type="range" id="chkOp" min="0" max="1" step="0.05" value="0.35"></label>
+      <canvas id="chkOut" style="width:100%;display:block;border-radius:8px;touch-action:none;background:#111"></canvas>
+      <p class="note" id="chkRes">Napauta numeroitua pistettä ja sitten kohtaa, johon olet sen piirtänyt. Ohjelma kertoo virheen milleinä.</p>
+      <div class="row"><button class="btn primary" id="chkAdd">Lisää 15 tarkkaa pistettä tälle alueelle</button></div>
+      <div class="row"><button class="btn" id="chkAuto">Etsi kaikki pisteet automaattisesti (virhekartta)</button><button class="btn" id="chkTone" aria-pressed="false">Sävyvertailu</button></div>
+      <p class="small muted" id="chkAutoInfo">Virhekartta etsii jokaisen pisteen läheltä piirtämäsi lyijykynäpisteen ja näyttää nuolella, minne se on päätynyt. Toimii parhaiten piirrosvaiheessa vaalealla kankaalla. Sävyvertailu näyttää punaisella alueet, jotka ovat maalauksessa liian tummia, ja sinisellä liian vaaleat.</p>
+      <div id="chkAutoTbl"></div>
+      <div id="chkTbl"></div>
+    </div>
+  </div>
+  <div class="panel" id="mirPanel">
+    <h2>Vertaa peilattuna</h2>
+    <p class="small muted">Vanha taiteilijan konsti: kun kuvan kääntää peilikuvaksi tai ylösalaisin, silmä lakkaa näkemästä esineitä ja alkaa nähdä muotoja, ja virheet erottuvat. Vasemmalla referenssi, oikealla kuva kankaasta (jos olet ottanut sen yllä).</p>
+    <div class="seg"><button class="btn" id="mirH" aria-pressed="false">Peilaa</button><button class="btn" id="mirV" aria-pressed="false">Ylösalaisin</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><canvas id="mirA" class="mapimg"></canvas><canvas id="mirB" class="mapimg"></canvas></div>
+  </div>
+</section>
+
+<!-- 4 VÄRIT -->
+<section class="view" id="v-varit" hidden>
+  <div class="panel">
+    <h2>Tummuuskartta pohjamaalaukseen</h2>
+    <p class="small muted">Viisi tasoa. Maalaa burnt umberilla ohuena lasuurina tummimmasta alkaen, taso 5 jää kankaan valkoiseksi tai pyyhitään puhtaaksi.</p>
+    <canvas id="tone" class="mapimg"></canvas>
+    <div class="legend" id="toneLg"></div>
+  </div>
+  <div class="panel">
+    <h2>Värialueet ja sekoitukset</h2>
+    <div class="row"><label class="field">Alueiden määrä<input type="range" id="kN" min="5" max="18" step="1" value="10"></label><span class="num" id="kNV">10</span></div>
+    <canvas id="regions" class="mapimg"></canvas>
+    <p class="small muted">Sekoitus osina, esim. TV 6 + KO 1 = kuusi osaa titaanivalkoista ja yksi osa okraa. Arvio laskee pigmenttien sekoittumisen likimääräisesti, joten kokeile täplä paletilla ja vertaa kuvaan. Alueet on järjestetty tummimmasta vaaleimpaan, eli maalausjärjestykseen.</p>
+    <div id="mixes"></div>
+  </div>
+  <div class="panel" id="dabPanel">
+    <h2>Tarkista sekoittamasi väri</h2>
+    <p class="small muted">Laita valkoinen teippi kankaalle tai paletille ja maalaa täplä aivan sen viereen. Ota kuva samassa valossa. Napauta ensin teippiä ja sitten täplää. Teippi kertoo ohjelmalle valaistuksen värin, joten vertailu toimii myös keltaisessa sisävalossa.</p>
+    <div class="row">
+      <label class="btn primary" for="dabFile" style="display:inline-flex;align-items:center">Ota tai valitse kuva täplästä</label><input type="file" id="dabFile" accept="image/*" hidden>
+      <label class="field" style="flex:0 1 160px">Värialue<select id="dabReg"></select></label>
+    </div>
+    <div class="seg" id="dabMode" hidden><button class="btn" data-dab="w" aria-pressed="true">1 Napauta valkoista teippiä</button><button class="btn" data-dab="d" aria-pressed="false">2 Napauta täplää</button></div>
+    <canvas id="dabCv" class="mapimg" style="touch-action:none" hidden></canvas>
+    <div id="dabRes"></div>
+  </div>
+  <div class="panel">
+    <h3>Omat värini</h3>
+    <p class="small muted">Poista ruksi väreistä, joita sinulla ei ole. Sekoitukset lasketaan uudelleen.</p>
+    <div class="paints" id="paints"></div>
+  </div>
+</section>
+
+<!-- 5 KYSY -->
+<section class="view" id="v-kysy" hidden>
+  <div class="panel">
+    <h2>Kysy tekoälyltä</h2>
+    <p class="small muted">Kysy maalaamisesta, pisteistä, väreistä tai tarkistuskuvasta. Tekoäly näkee kankaan koon, pisteet, apuviivat ja omat värisi sekä halutessasi kuvat, ja se voi pyynnöstäsi tehdä ohjelmassa samat asiat kuin sinäkin: siirtää, lisätä ja poistaa pisteitä, muuttaa apuviivoja, tarkennusaluetta, kankaan kokoa, värejä ja teippiristejä. Kuvan valitseminen ja töiden poistaminen jäävät sinulle. Muutokset voi kumota. Toimii nettiyhteydellä. Tekoälyn voi valita asetuksista: oma Claude-tili tai Claude, ChatGPT tai Gemini omalla API-avaimella. Muutokset itse ohjelmaan pyydetään Clauden projektikeskustelussa.</p>
+    <details id="aiSet" class="panel" style="background:var(--bg)">
+      <summary>Tekoälyasetukset: <span id="aiNow"></span></summary>
+      <label class="field" style="flex:none;margin-top:8px">Tekoäly<select id="aiProv">
+        <option value="tili">Claude (oma Claude-tili, ei avainta)</option>
+        <option value="anthropic">Claude API-avaimella (Anthropic)</option>
+        <option value="openai">ChatGPT API-avaimella (OpenAI)</option>
+        <option value="gemini">Gemini API-avaimella (Google)</option>
+      </select></label>
+      <div id="aiKeyBox" style="display:flex;flex-direction:column;gap:8px">
+        <label class="field" style="flex:none">API-avain<input type="password" id="aiKey" autocomplete="off" style="font:500 1rem var(--f-num);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></label>
+        <label class="field" style="flex:none">Malli<input type="text" id="aiModel" style="font:500 1rem var(--f-num);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></label>
+        <p class="small muted">Avain tallentuu vain tähän laitteeseen ja lähtee vain valitsemallesi palvelulle. Käytöstä laskuttaa palvelu, jonka avain on. Malli-kentässä on oletus; vaihda se, jos palvelu ilmoittaa mallin vanhentuneen. Muut tekoälyt toimivat vain ohjelman omassa kopiossa, eivät claude.ai-sivulla.</p>
+      </div>
+    </details>
+    <details class="panel" style="background:var(--bg)" id="extBox">
+      <summary>Käytä puhelimen tekoälysovellusta (ChatGPT, Claude…) ilman API-avainta</summary>
+      <p class="small muted" style="margin-top:6px">1. Kirjoita kysymys alla olevaan kenttään. 2. Paina <b>Jaa tekoälylle</b> ja valitse sovellus, tai <b>Kopioi</b> ja liitä se itse. 3. Jos tekoäly ehdottaa muutoksia, kopioi sen koko vastaus ja liitä se tähän. Ohjelma tekee muutokset, ja ne voi kumota.</p>
+      <div class="row"><button class="btn primary" id="askShare">Jaa tekoälylle</button><button class="btn" id="askCopy">Kopioi</button></div>
+      <span class="small muted" id="askCopyMsg"></span>
+      <textarea id="askCopyTxt" rows="4" hidden readonly style="width:100%;font:13px/1.4 var(--f-num);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></textarea>
+      <label class="field" style="flex:none">Liitä tekoälyn vastaus<textarea id="extAns" rows="4" style="width:100%;font:14px/1.4 var(--f-body);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"></textarea></label>
+      <div class="row"><button class="btn" id="extApply">Tee muutokset</button><button class="btn" id="extUndo" hidden>Kumoa muutokset</button></div>
+      <p class="small" id="extRes"></p>
+    </details>
+    <p class="note" id="askOff" hidden>Valitse tekoäly ja anna API-avain yllä olevista asetuksista. Oman Claude-tilin vaihtoehto toimii vain, kun ohjelma on avattu claude.ai:ssa tai Claude-sovelluksessa.</p>
+    <div id="askOn" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div id="chat" class="plist" aria-live="polite"></div>
+      <div class="row small" id="askImgs">
+        <label class="row" style="gap:6px"><input type="checkbox" id="aRef" checked> referenssikuva pisteineen</label>
+        <label class="row" style="gap:6px"><input type="checkbox" id="aChk"> tarkistuskuva kankaasta</label>
+        <label class="btn" for="aFile" style="display:inline-flex;align-items:center;min-height:36px;padding:6px 10px">+ oma kuva</label><input type="file" id="aFile" accept="image/*" hidden><span id="aFileName" class="muted"></span>
+      </div>
+      <textarea id="askBox" rows="3" placeholder="Esim. Missä järjestyksessä maalaan värialueet? tai Onko piste 12 oikeassa kohdassa tarkistuskuvassa?" style="font:15px/1.4 var(--f-body);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;resize:vertical"></textarea>
+      <div class="row"><button class="btn primary" id="askSend">Lähetä</button><button class="btn" id="askUndo" hidden>Kumoa tekoälyn muutokset</button><button class="btn" id="askStop" hidden>Pysäytä</button><button class="btn" id="askClear">Tyhjennä keskustelu</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=(n,d=1)=>(Math.round(n*10**d)/10**d).toFixed(d).replace('.',',');
+const KEY='pistemittari-v1';
+
+const PAINTS=[
+ {id:'TV',n:'Titaanivalkoinen',c:'#f5f5f1'},{id:'LM',n:'Lamppumusta',c:'#1d1d1d'},
+ {id:'BU',n:'Burnt umber',c:'#5a3c2a'},{id:'KO',n:'Keltainen okra',c:'#c4953a'},
+ {id:'KK',n:'Kadmiumkeltainen',c:'#f2ae00'},{id:'SK',n:'Sitruunankeltainen',c:'#f1e23c'},
+ {id:'KP',n:'Kadmiumpunainen',c:'#d0281e'},{id:'CR',n:'Crimson',c:'#9c1b34'},
+ {id:'UM',n:'Ultramariini',c:'#26359a'},{id:'PS',n:'Preussinsininen',c:'#1b3a58'},
+ {id:'KS',n:'Koboltinsininen',c:'#0b4aa8'},{id:'FS',n:'Ftalosininen',c:'#0c3a8c'},
+ {id:'FV',n:'Ftalovihreä',c:'#00634f'}];
+
+let S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:true,img:null};
+let src=null, work=null, mode='piste', zoom=1, sel=-1, drag=null, loupe=null;
+
+/* ---------- storage ---------- */
+const IDB={db:null,
+ open(){return new Promise(res=>{try{const q=indexedDB.open('pistemittari',1);q.onupgradeneeded=()=>q.result.createObjectStore('works',{keyPath:'id'});q.onsuccess=()=>{this.db=q.result;res(true)};q.onerror=()=>res(false)}catch(e){res(false)}})},
+ req(mode,fn){return new Promise(res=>{if(!this.db)return res(null);try{const q=fn(this.db.transaction('works',mode).objectStore('works'));q.onsuccess=()=>res(q.result===undefined?true:q.result);q.onerror=()=>res(null)}catch(e){res(null)}})},
+ put(o){return this.req('readwrite',st=>st.put(o))},get(id){return this.req('readonly',st=>st.get(id))},
+ all(){return this.req('readonly',st=>st.getAll())},del(id){return this.req('readwrite',st=>st.delete(id))}};
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
+ if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints}))}catch(e){}return}
+ S.updated=Date.now();const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
+ try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
+ if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ renderWorks()},300)}
+function thumbOf(c){const t=document.createElement('canvas'),k=160/Math.max(c.width,c.height);t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
+const fmtDate=t=>{try{return new Date(t).toLocaleDateString('fi-FI',{day:'numeric',month:'numeric',year:'numeric'})+' '+new Date(t).toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+let delArmed=null;
+async function renderWorks(){const L=$('#works');if(!L)return;const all=(await IDB.all())||[];all.sort((a,b)=>(b.updated||0)-(a.updated||0));
+ $('#worksInfo').textContent=IDB.db?`${all.length} tallennettu`:'tallennus ei käytössä tässä selaimessa';
+ $('#wName').value=S.sample?'Esimerkkikuva':(S.name||'');$('#wName').disabled=!!S.sample;
+ L.innerHTML=all.length?'':'<p class="small muted">Ei vielä tallennettuja töitä. Valitse kuva alta, niin siitä tulee ensimmäinen työ.</p>';
+ all.forEach(w=>{const d=document.createElement('div');d.className='wcard'+(w.id===S.id?' on':'');
+  const done=(w.pts||[]).filter(p=>p.done).length;
+  d.innerHTML=`<img alt="" src="${w.thumb||''}"><div class="m"><b>${(w.name||'Nimetön').replace(/[<&]/g,'')}</b><span class="small muted num">${fmt(w.cw)} × ${fmt(w.ch)} cm · ${done}/${(w.pts||[]).length} pistettä</span><span class="small muted">${fmtDate(w.updated)}</span></div>
+  <div class="act">${w.id===S.id?'<span class="tag">auki</span>':'<button class="btn" data-open>Avaa</button>'}<button class="btn" data-del>${delArmed===w.id?'Vahvista poisto':'Poista'}</button></div>`;
+  const o=d.querySelector('[data-open]');if(o)o.onclick=()=>openWork(w.id);
+  d.querySelector('[data-del]').onclick=async()=>{if(delArmed!==w.id){delArmed=w.id;renderWorks();setTimeout(()=>{if(delArmed===w.id){delArmed=null;renderWorks()}},4000);return}
+   delArmed=null;await IDB.del(w.id);if(w.id===S.id){S.id=null;S.sample=true;bootSample();syncInputs();try{localStorage.removeItem(KEY+'-last')}catch(e){}}renderWorks()};
+  L.appendChild(d)})}
+async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
+ S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:false,img:null,...w};sel=-1;
+ const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
+function load(){try{const t=localStorage.getItem(KEY);if(t)return JSON.parse(t)}catch(e){}return null}
+
+/* ---------- colour math ---------- */
+const s2l=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
+const l2s=c=>{c=Math.max(0,Math.min(1,c));return Math.round(255*(c<=.0031308?c*12.92:1.055*c**(1/2.4)-.055))};
+function lin2lab(r,g,b){let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
+ const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return[116*y-16,500*(x-y),200*(y-z)]}
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgbStr=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+
+/* ---------- sample image ---------- */
+function makeSample(){
+ const c=document.createElement('canvas');c.width=1000;c.height=1050;const g=c.getContext('2d');
+ let gr=g.createLinearGradient(0,0,0,650);gr.addColorStop(0,'#6f9fd0');gr.addColorStop(1,'#e9d6b4');g.fillStyle=gr;g.fillRect(0,0,1000,650);
+ g.fillStyle='#fff4d0';g.beginPath();g.arc(780,240,60,0,7);g.fill();
+ gr=g.createLinearGradient(0,650,0,1050);gr.addColorStop(0,'#2f5d7c');gr.addColorStop(1,'#163247');g.fillStyle=gr;g.fillRect(0,650,1000,400);
+ g.fillStyle='#5d7a63';g.beginPath();g.moveTo(0,650);g.quadraticCurveTo(160,590,330,650);g.fill();
+ g.strokeStyle='#3a2a20';g.lineWidth=10;g.beginPath();g.moveTo(470,170);g.lineTo(470,770);g.stroke();
+ g.fillStyle='#f3efe6';g.beginPath();g.moveTo(480,185);g.lineTo(480,740);g.lineTo(730,740);g.closePath();g.fill();
+ g.fillStyle='#e2ddd2';g.beginPath();g.moveTo(460,230);g.lineTo(460,745);g.lineTo(300,745);g.closePath();g.fill();
+ g.fillStyle='#8a2f24';g.beginPath();g.moveTo(270,760);g.lineTo(760,760);g.lineTo(700,830);g.lineTo(330,830);g.closePath();g.fill();
+ g.fillStyle='#2a1c16';g.fillRect(330,822,370,10);
+ g.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<18;i++){g.fillRect(60+i*53%900,880+(i*37)%150,70,3)}
+ return c;
+}
+
+/* ---------- image pipeline ---------- */
+let src0=null;
+const ED0={rot:0,ang:0,flip:false,br:0,ct:0,sat:0,vl:0,vr:0,vt:0,vb:0,vw:.37};
+function setSrcFromImage(im){
+ const m=2600,k=Math.min(1,m/Math.max(im.width,im.height));
+ src0=document.createElement('canvas');src0.width=Math.round(im.width*k);src0.height=Math.round(im.height*k);
+ src0.getContext('2d').drawImage(im,0,0,src0.width,src0.height);src=applyEdits();if(typeof edSync==='function')edSync();
+}
+function hazeColor(c){const g=c.getContext('2d'),W=c.width,H=c.height,p=Math.max(4,Math.round(Math.min(W,H)*.01)),acc=[0,0,0];let n=0;
+ [[0,H/2],[W-p,H/2],[0,H*.25],[W-p,H*.25]].forEach(([x,y])=>{const d=g.getImageData(Math.round(x),Math.round(y),p,p).data;for(let i=0;i<d.length;i+=4){acc[0]+=d[i];acc[1]+=d[i+1];acc[2]+=d[i+2];n++}});
+ return acc.map(v=>Math.min(255,v/n*1.08))}
+function applyEdits(){const e={...ED0,...(S.ed||{})};if(!src0)return src;
+ const q=((e.rot%4)+4)%4,sw=src0.width,sh=src0.height,W=q%2?sh:sw,H=q%2?sw:sh,a=e.ang*Math.PI/180;
+ const sc=Math.abs(a)>1e-4?(Math.abs(Math.cos(a))+Math.abs(Math.sin(a))*Math.max(W/H,H/W)):1;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const fl=[];if(e.br)fl.push(`brightness(${1+e.br/100})`);if(e.ct)fl.push(`contrast(${1+e.ct/100})`);if(e.sat)fl.push(`saturate(${1+e.sat/100})`);g.filter=fl.length?fl.join(' '):'none';
+ g.translate(W/2,H/2);g.rotate(q*Math.PI/2+a);g.scale((e.flip?-1:1)*sc,sc);g.drawImage(src0,-sw/2,-sh/2);g.setTransform(1,0,0,1,0,0);g.filter='none';
+ if(e.vl||e.vr||e.vt||e.vb){const hz=(S.ed&&S.ed.haze)||hazeColor(src0).map(v=>v/255),id=g.getImageData(0,0,W,H),d=id.data,D=e.vw*Math.min(W,H),
+  fx=new Float32Array(W),fy=new Float32Array(H),ff=(dd,k)=>k*Math.pow(Math.max(0,1-dd/D),1.3);
+  for(let x=0;x<W;x++)fx[x]=(1-ff(x,e.vl))*(1-ff(W-1-x,e.vr));for(let y=0;y<H;y++)fy[y]=(1-ff(y,e.vt))*(1-ff(H-1-y,e.vb));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const keep=fx[x]*fy[y];if(keep>.9999)continue;const al=1-keep,o=(y*W+x)*4,inv=1/Math.max(keep,.05);
+   for(let k=0;k<3;k++)d[o+k]=Math.max(0,Math.min(255,(d[o+k]/255-al*hz[k])*inv*255))}
+  g.putImageData(id,0,0)}
+ return c}
+function vigAuto(){if(!src0)return;const g=src0.getContext('2d'),W=src0.width,H=src0.height,hz=hazeColor(src0),hl=(hz[0]+hz[1]+hz[2])/3;
+ const lumAt=(x,y,w,h)=>{const d=g.getImageData(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h))).data;let s=0;for(let i=0;i<d.length;i+=4)s+=(d[i]+d[i+1]+d[i+2])/3;return s/(d.length/4)};
+ const D=.37*Math.min(W,H),p=Math.max(3,Math.round(Math.min(W,H)*.01)),est=(edge)=>{const v=[];
+  for(const t of [.3,.5,.7]){let e0,i0;if(edge==='l'){e0=lumAt(0,H*t,p,p);i0=lumAt(D,H*t,p,p)}else if(edge==='r'){e0=lumAt(W-p,H*t,p,p);i0=lumAt(W-D-p,H*t,p,p)}
+   else if(edge==='t'){e0=lumAt(W*t,0,p,p);i0=lumAt(W*t,D,p,p)}else{e0=lumAt(W*t,H-p,p,p);i0=lumAt(W*t,H-D-p,p,p)}
+   v.push(e0>i0?(e0-i0)/Math.max(8,hl-i0):0)}v.sort((a,b)=>a-b);return Math.min(.68,Math.max(0,v[1]*.76))};
+ S.ed={...ED0,...(S.ed||{}),vl:+est('l').toFixed(2),vr:+est('r').toFixed(2),vt:+est('t').toFixed(2),vb:+est('b').toFixed(2),vw:.37,haze:hz.map(v=>v/255)}}
+function buildWork(){
+ const a=src.width/src.height,c=S.cw/S.ch;let sx=0,sy=0,sw=src.width,sh=src.height;
+ if(a>c){sw=sh*c;sx=(src.width-sw)*S.crop}else if(a<c){sh=sw/c;sy=(src.height-sh)*S.crop}
+ const m=2200,k=Math.min(1,m/Math.max(sw,sh));
+ work=document.createElement('canvas');work.width=Math.round(sw*k);work.height=Math.round(sh*k);
+ work.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,work.width,work.height);
+ const diff=Math.abs(a-c)/Math.max(a,c);
+ $('#cropBox').hidden=diff<.005;
+ $('#shapeMsg').textContent=diff<.005?`Kuvan ja kankaan muoto täsmäävät (kuva ${fmt(a,2)} : 1, kangas ${fmt(c,2)} : 1). Rajausta ei tarvita.`:
+  `Kuva on ${a>c?'leveämpi':'korkeampi'} kuin kangas, joten siitä rajataan ${fmt(diff*100,0)} % ${a>c?'leveydestä':'korkeudesta'}. Siirrä rajausta liukusäätimellä ennen pisteiden merkitsemistä.`;
+ const p=$('#preview');p.width=work.width;p.height=work.height;p.getContext('2d').drawImage(work,0,0);
+ analysisCache=null;colorDirty=true;
+}
+
+/* ---------- analysis ---------- */
+let analysisCache=null;
+function grayOf(region,W){ // region in work-normalized coords
+ const r=region||{u0:0,v0:0,u1:1,v1:1};
+ const sw=(r.u1-r.u0)*work.width,sh=(r.v1-r.v0)*work.height;const H=Math.max(8,Math.round(W*sh/sw));
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.filter='blur(1px)';g.drawImage(work,r.u0*work.width,r.v0*work.height,sw,sh,0,0,W,H);
+ const d=g.getImageData(0,0,W,H).data,G=new Float32Array(W*H);
+ for(let i=0;i<W*H;i++)G[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+ return{G,W,H};
+}
+function suggest(N,region){
+ const {G,W,H}=grayOf(region,region?200:260);
+ const Ix=new Float32Array(W*H),Iy=new Float32Array(W*H);
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;
+  Ix[i]=(G[i-W+1]+2*G[i+1]+G[i+W+1])-(G[i-W-1]+2*G[i-1]+G[i+W-1]);
+  Iy[i]=(G[i+W-1]+2*G[i+W]+G[i+W+1])-(G[i-W-1]+2*G[i-W]+G[i-W+1]);}
+ const cand=[],R=2,B=4;
+ for(let y=B;y<H-B;y++)for(let x=B;x<W-B;x++){let a=0,b=0,c=0;
+  for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const k=(y+j)*W+x+i;a+=Ix[k]*Ix[k];b+=Ix[k]*Iy[k];c+=Iy[k]*Iy[k]}
+  const l=(a+c)/2-Math.sqrt(((a-c)/2)**2+b*b);if(l>200)cand.push([l,x,y]);}
+ cand.sort((p,q)=>q[0]-p[0]);
+ const md=.55*Math.sqrt(W*H/N),out=[],far=(x,y)=>out.every(p=>(p[0]-x)**2+(p[1]-y)**2>md*md);
+ const lmax=cand.length?cand[0][0]:0;
+ for(const [l,x,y] of cand){if(out.length>=N||l<lmax*.02)break;if(far(x,y))out.push([x,y]);}
+ if(out.length<N){const ed=[];for(let y=B;y<H-B;y++)for(let x=B;x<W-B;x++){const i=y*W+x,m=Ix[i]*Ix[i]+Iy[i]*Iy[i];if(m>900)ed.push([m,x,y])}
+  ed.sort((p,q)=>q[0]-p[0]);for(const [,x,y] of ed){if(out.length>=N)break;if(far(x,y))out.push([x,y])}}
+ const r=region||{u0:0,v0:0,u1:1,v1:1};
+ return out.map(([x,y])=>({u:r.u0+(x+.5)/W*(r.u1-r.u0),v:r.v0+(y+.5)/H*(r.v1-r.v0),t:!!region,done:false}));
+}
+function tour(pts){
+ if(pts.length<3)return pts;const asp=S.cw/S.ch,left=pts.slice(),out=[];
+ let i=left.reduce((b,p,k)=>p.u+p.v<left[b].u+left[b].v?k:b,0);
+ while(left.length){const p=left.splice(i,1)[0];out.push(p);if(!left.length)break;
+  let bd=1e9;left.forEach((q,k)=>{const d=((q.u-p.u)*asp)**2+(q.v-p.v)**2;if(d<bd){bd=d;i=k}});}
+ return out;
+}
+function crossings(g){ // returns positions (0..1) along line where edges cross it
+ if(!analysisCache)analysisCache=grayOf(null,400);const {G,W,H}=analysisCache;
+ const n=g.t==='v'?H:W,s=new Float32Array(n);
+ for(let k=0;k<n;k++){const x=g.t==='v'?Math.min(W-1,Math.round(g.p*W)):k,y=g.t==='v'?k:Math.min(H-1,Math.round(g.p*H));
+  let acc=0;for(let o=-1;o<=1;o++){const xx=g.t==='v'?Math.max(0,Math.min(W-1,x+o)):x,yy=g.t==='v'?y:Math.max(0,Math.min(H-1,y+o));acc+=G[yy*W+xx]}s[k]=acc/3;}
+ const d=new Float32Array(n);let mx=0;for(let k=3;k<n-3;k++){d[k]=Math.abs(s[k+3]-s[k-3]);mx=Math.max(mx,d[k])}
+ const thr=Math.max(22,mx*.3),sep=n*.035,pk=[];
+ for(let k=3;k<n-3;k++)if(d[k]>=thr&&d[k]>=d[k-1]&&d[k]>=d[k+1])pk.push([d[k],k]);
+ pk.sort((a,b)=>b[0]-a[0]);const sel=[];for(const [,k] of pk){if(sel.length>=8)break;if(sel.every(q=>Math.abs(q-k)>sep))sel.push(k)}
+ return sel.sort((a,b)=>a-b).map(k=>k/n);
+}
+const allGuides=()=>[{t:'v',p:.5,c:1},{t:'h',p:.5,c:1},...S.guides];
+
+/* ---------- editor ---------- */
+const ed=$('#ed'),ctx=ed.getContext('2d'),stage=$('#stage');
+let cssW=0,cssH=0;
+function sizeEditor(){
+ if(!work)return;const w=stage.clientWidth||600;cssW=w*zoom;cssH=cssW*work.height/work.width;
+ const dpr=Math.min(2,window.devicePixelRatio||1);ed.width=Math.round(cssW*dpr);ed.height=Math.round(cssH*dpr);
+ ed.style.width=cssW+'px';ed.style.height=cssH+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function draw(){
+ if(!work||!cssW)return;ctx.clearRect(0,0,cssW,cssH);ctx.drawImage(work,0,0,cssW,cssH);
+ const cG=css('--ov-guide'),cC=css('--ov-center'),cP=css('--ov-point'),cS=css('--ov-sel'),cB=css('--ov-box');
+ ctx.lineWidth=1.5;
+ allGuides().forEach(g=>{ctx.strokeStyle=g.c?cC:cG;ctx.setLineDash(g.c?[8,6]:[]);ctx.beginPath();
+  if(g.t==='v'){ctx.moveTo(g.p*cssW,0);ctx.lineTo(g.p*cssW,cssH)}else{ctx.moveTo(0,g.p*cssH);ctx.lineTo(cssW,g.p*cssH)}ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle=g.c?cC:cG;
+  crossings(g).forEach(q=>{const x=g.t==='v'?g.p*cssW:q*cssW,y=g.t==='v'?q*cssH:g.p*cssH;ctx.fillRect(x-4,y-4,8,8)});});
+ if(S.box){const b=S.box,x=b.u0*cssW,y=b.v0*cssH,w=(b.u1-b.u0)*cssW,h=(b.v1-b.v0)*cssH;
+  ctx.strokeStyle=cB;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=.8;ctx.beginPath();
+  for(let i=1;i<4;i++){ctx.moveTo(x+w*i/4,y);ctx.lineTo(x+w*i/4,y+h);ctx.moveTo(x,y+h*i/4);ctx.lineTo(x+w,y+h*i/4)}ctx.stroke();}
+ const fs=Math.max(11,Math.min(15,cssW/45));ctx.font=`600 ${fs}px "IBM Plex Mono",monospace`;ctx.textBaseline='middle';
+ if(S.pts.length>1){ctx.strokeStyle='rgba(255,61,110,.35)';ctx.lineWidth=1;ctx.beginPath();S.pts.forEach((p,i)=>{i?ctx.lineTo(p.u*cssW,p.v*cssH):ctx.moveTo(p.u*cssW,p.v*cssH)});ctx.stroke()}
+ S.pts.forEach((p,i)=>{const x=p.u*cssW,y=p.v*cssH,col=i===sel?cS:cP;
+  ctx.fillStyle=col;ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,p.t?5.5:4,0,7);ctx.fill();ctx.stroke();
+  if(p.t){ctx.strokeStyle=col;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke()}
+  const s=String(i+1);ctx.lineWidth=3.5;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(s,x+8,y-9);ctx.fillStyle='#fff';ctx.fillText(s,x+8,y-9);});
+ if(loupe){const R=Math.min(70,cssW/5),Z=3,lx=loupe.x<cssW/2?cssW-R-10:R+10,ly=R+10+stage.scrollTop;
+  ctx.save();ctx.beginPath();ctx.arc(lx,ly,R,0,7);ctx.clip();
+  const sx=loupe.x/cssW*work.width,sy=loupe.y/cssH*work.height,sr=R/Z/cssW*work.width;
+  ctx.drawImage(work,sx-sr,sy-sr,2*sr,2*sr,lx-R,ly-R,2*R,2*R);ctx.restore();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(lx,ly,R,0,7);ctx.stroke();
+  ctx.strokeStyle=cS;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(lx-10,ly);ctx.lineTo(lx+10,ly);ctx.moveTo(lx,ly-10);ctx.lineTo(lx,ly+10);ctx.stroke();}
+}
+function pos(e){const r=ed.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+const clamp=v=>Math.max(0,Math.min(1,v));
+function hitPoint(p){let b=-1,bd=24*24;S.pts.forEach((q,i)=>{const d=(q.u*cssW-p.x)**2+(q.v*cssH-p.y)**2;if(d<bd){bd=d;b=i}});return b}
+function hitGuide(p){let b=-1;S.guides.forEach((g,i)=>{const d=g.t==='v'?Math.abs(g.p*cssW-p.x):Math.abs(g.p*cssH-p.y);if(d<14)b=i});return b}
+ed.addEventListener('pointerdown',e=>{
+ if(mode==='katso'||!work)return;const p=pos(e);ed.setPointerCapture(e.pointerId);
+ if(mode==='poista'){const h=hitPoint(p);if(h>=0){S.pts.splice(h,1);sel=-1}else{const g=hitGuide(p);if(g>=0)S.guides.splice(g,1);
+  else if(S.box&&p.x>S.box.u0*cssW&&p.x<S.box.u1*cssW&&p.y>S.box.v0*cssH&&p.y<S.box.v1*cssH)S.box=null}
+  analysisDirtyUI();return}
+ if(mode==='alue'){drag={k:'box',x0:p.x/cssW,y0:p.y/cssH};S.box={u0:p.x/cssW,v0:p.y/cssH,u1:p.x/cssW,v1:p.y/cssH};return}
+ if(mode==='vaaka'||mode==='pysty'){const t=mode==='pysty'?'v':'h',g=hitGuide(p);
+  if(g>=0&&S.guides[g].t===t){drag={k:'g',i:g}}else{S.guides.push({t,p:t==='v'?p.x/cssW:p.y/cssH});drag={k:'g',i:S.guides.length-1}}draw();return}
+ const h=hitPoint(p);
+ if(h>=0){sel=h;drag={k:'p',i:h}}else{S.pts.push({u:clamp(p.x/cssW),v:clamp(p.y/cssH),t:false,done:false});sel=S.pts.length-1;drag={k:'p',i:sel}}
+ loupe=p;draw();selbar();
+});
+ed.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);
+ if(drag.k==='p'){const q=S.pts[drag.i];q.u=clamp(p.x/cssW);q.v=clamp(p.y/cssH);loupe=p}
+ else if(drag.k==='g'){const g=S.guides[drag.i];g.p=clamp(g.t==='v'?p.x/cssW:p.y/cssH)}
+ else if(drag.k==='box'){const x=clamp(p.x/cssW),y=clamp(p.y/cssH);S.box={u0:Math.min(x,drag.x0),u1:Math.max(x,drag.x0),v0:Math.min(y,drag.y0),v1:Math.max(y,drag.y0)}}
+ draw();});
+const endDrag=()=>{if(!drag)return;if(drag.k==='box'&&S.box&&(S.box.u1-S.box.u0<.02||S.box.v1-S.box.v0<.02))S.box=null;drag=null;loupe=null;draw();save();selbar()};
+ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
+function analysisDirtyUI(){draw();save();selbar()}
+function selbar(){
+ const b=$('#selbar');
+ if(sel<0||!S.pts[sel]){b.innerHTML=`<span class="small muted">${S.pts.length} pistettä, ${S.guides.length} omaa apuviivaa${S.box?', tarkennusalue merkitty':''}. Napauta pistettä valitaksesi sen. Tarkkuus: 1 kuvapiste = ${fmt(mmPx(),2)} mm kankaalla.</span>`;return}
+ const p=S.pts[sel];
+ b.innerHTML=`<b class="num">#${sel+1}</b><span class="num small">x ${fmt(p.u*S.cw)} cm · y ${fmt(p.v*S.ch)} cm</span>
+ <label class="row small" style="gap:6px"><input type="checkbox" id="selT" ${p.t?'checked':''}> naru (tarkka kohta)</label>
+ <button class="btn" id="selDel">Poista piste</button>
+ <span class="seg" aria-label="Siirrä 1 mm"><button class="btn" data-n="-1,0" aria-label="1 mm vasemmalle">←</button><button class="btn" data-n="0,-1" aria-label="1 mm ylös">↑</button><button class="btn" data-n="0,1" aria-label="1 mm alas">↓</button><button class="btn" data-n="1,0" aria-label="1 mm oikealle">→</button></span>
+ ${rel(sel)?`<span class="small" style="flex-basis:100%">↳ ${rel(sel).txt}</span>`:''}`;
+ $$('[data-n]').forEach(x=>x.onclick=()=>{const [dx,dy]=x.dataset.n.split(',').map(Number);p.u=clamp(p.u+dx/(S.cw*10));p.v=clamp(p.v+dy/(S.ch*10));draw();save();selbar()});
+ $('#selT').onchange=e=>{p.t=e.target.checked;draw();save()};
+ $('#selDel').onclick=()=>{S.pts.splice(sel,1);sel=-1;draw();save();selbar()};
+}
+$$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));stage.classList.toggle('pan',mode==='katso')});
+$$('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.zoom;$$('[data-zoom]').forEach(x=>x.setAttribute('aria-pressed',x===b));sizeEditor()});
+$('#nSug').oninput=e=>$('#nSugV').textContent=e.target.value;
+$('#sugBtn').onclick=()=>{S.pts=tour(suggest(+$('#nSug').value));sel=-1;S.cur=0;draw();save();selbar()};
+$('#sugBoxBtn').onclick=()=>{if(!S.box){$('#selbar').innerHTML='<span class="small">Piirrä ensin tarkennusalue työkalulla ▭ Tarkennusalue.</span>';return}
+ S.pts=S.pts.filter(p=>!(p.u>S.box.u0&&p.u<S.box.u1&&p.v>S.box.v0&&p.v<S.box.v1&&p.t)).concat(tour(suggest(12,S.box)));draw();save();selbar()};
+$('#orderBtn').onclick=()=>{S.pts=tour(S.pts);sel=-1;draw();save();selbar()};
+
+/* ---------- instructions ---------- */
+function thumb(cv,p,span){const s=cv.width,g=cv.getContext('2d'),r=span*work.width;
+ g.fillStyle='#111';g.fillRect(0,0,s,s);g.drawImage(work,p.u*work.width-r,p.v*work.height-r,2*r,2*r,0,0,s,s);
+ g.strokeStyle=css('--ov-point');g.lineWidth=2;g.beginPath();g.arc(s/2,s/2,s*.08,0,7);g.stroke();
+ g.beginPath();g.moveTo(s/2,s*.2);g.lineTo(s/2,s*.38);g.moveTo(s/2,s*.62);g.lineTo(s/2,s*.8);g.moveTo(s*.2,s/2);g.lineTo(s*.38,s/2);g.moveTo(s*.62,s/2);g.lineTo(s*.8,s/2);g.stroke();}
+const rel=i=>{if(i<1||!S.pts[i])return null;const p=S.pts[i];let b=-1,bd=1e9;for(let j=0;j<i;j++){const q=S.pts[j],d=Math.hypot((q.u-p.u)*S.cw,(q.v-p.v)*S.ch);if(d<bd){bd=d;b=j}}
+ const q=S.pts[b],dx=(p.u-q.u)*S.cw*10,dy=(p.v-q.v)*S.ch*10,parts=[];
+ if(Math.abs(dx)>=.5)parts.push(`${fmt(Math.abs(dx),0)} mm ${dx>0?'oikealle':'vasemmalle'}`);if(Math.abs(dy)>=.5)parts.push(`${fmt(Math.abs(dy),0)} mm ${dy>0?'alas':'ylös'}`);
+ return{j:b,dist:bd*10,txt:(parts.join(' ja ')||'samassa kohdassa')+` pisteestä ${b+1}`}};
+const mmPx=()=>S.cw*10/work.width;
+function dirWords(dx,dy){const p=[];if(Math.abs(dx)>=.05)p.push(`${fmt(Math.abs(dx)*10,0)} mm ${dx>0?'oikealle':'vasemmalle'}`);if(Math.abs(dy)>=.05)p.push(`${fmt(Math.abs(dy)*10,0)} mm ${dy>0?'alas':'ylös'}`);return p.join(' ja ')}
+function gradAt(G,W,H,x,y){x=Math.round(x);y=Math.round(y);if(x<2||y<2||x>=W-2||y>=H-2)return 0;return Math.hypot(G[y*W+x+2]-G[y*W+x-2],G[(y+2)*W+x]-G[(y-2)*W+x])}
+const segCache=new Map();
+function segInfo(i){const a=S.pts[i],b=S.pts[i+1];if(!a||!b)return null;
+ const ax=a.u*S.cw,ay=a.v*S.ch,bx=b.u*S.cw,by=b.v*S.ch,dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);if(L<.05)return null;
+ const key=[ax,ay,bx,by,S.cw,S.ch].map(v=>v.toFixed(3)).join();if(segCache.has(key))return segCache.get(key);
+ const deg=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI;
+ let dir=deg<1?`vaakasuoraan ${dx>0?'oikealle':'vasemmalle'}`:deg>89?`pystysuoraan ${dy>0?'alas':'ylös'}`:`${fmt(deg,0)}° vaakatasosta ${dy>0?'alas':'ylös'} ${dx>0?'oikealle':'vasemmalle'}`;
+ let mid=null;
+ if(L>=1.5&&L<=25){if(!analysisCache)analysisCache=grayOf(null,400);const {G,W,H}=analysisCache;
+  const mx=(ax+bx)/2,my=(ay+by)/2,nx=-dy/L,ny=dx/L,R=Math.min(L*.4,5);let best=0,bo=0;
+  for(let o=-R;o<=R;o+=.04){const g=gradAt(G,W,H,(mx+nx*o)/S.cw*W,(my+ny*o)/S.ch*H)*(1-.35*Math.abs(o)/R);if(g>best){best=g;bo=o}}
+  if(best>=28)mid={x:mx+nx*bo,y:my+ny*bo,off:Math.abs(bo),txt:Math.abs(bo)<.15?'viiva on suora':`viiva pullistuu ${dirWords(nx*bo,ny*bo)} suorasta`}}
+ const res={L,dir,mid,deg};segCache.set(key,res);return res}
+function segHtml(i){const g=segInfo(i);if(!g)return'';
+ return`<span class="seginfo">→ ${i+2}: ${fmt(g.L)} cm, ${g.dir}${g.mid?`. Välin keskikohta x ${fmt(g.mid.x)}, y ${fmt(g.mid.y)} cm: ${g.mid.txt}`:'. Ei selvää reunaa välissä, vedä silmämääräisesti'}</span>`}
+const tri=p=>{const x=p.u*S.cw,y=p.v*S.ch;return[Math.hypot(x,y),Math.hypot(S.cw-x,y)]};
+function renderOhje(){
+ const W=S.cw,H=S.ch;
+ const gl=allGuides().map(g=>{const xs=crossings(g);
+  const name=g.c?(g.t==='v'?'Pystykeskiviiva':'Vaakakeskiviiva'):(g.t==='v'?'Pysty-apuviiva':'Vaaka-apuviiva');
+  const at=g.t==='v'?`x = ${fmt(g.p*W)} cm`:`y = ${fmt(g.p*H)} cm`;
+  const cr=xs.length?xs.map(q=>fmt(q*(g.t==='v'?H:W))).join(' · ')+` cm ${g.t==='v'?'yläreunasta alas':'vasemmasta reunasta'}`:'ei selviä reunoja';
+  return`<tr><td><b>${name}</b><br><span class="num">${at}</span></td><td class="num small">${cr}</td></tr>`}).join('');
+ $('#ohjeTop').innerHTML=`<h2>Kangas ${fmt(W)} × ${fmt(H)} cm</h2>
+ <p class="small muted">Kaikki mitat kankaan vasemmasta yläkulmasta. Piirrä ensin apuviivat kevyesti 2H-kynällä ja merkitse niille leikkauskohdat, joissa kuvan muodot ylittävät viivan.</p>
+ <p class="note">Tarkkuus: yksi kuvapiste on kankaalla ${fmt(mmPx(),2)} mm. Mitat on annettu millin tarkkuudella (cm yhdellä desimaalilla). Mittaa pitkät matkat aina kulmasta, ei edellisestä pisteestä, jotta virheet eivät kasaannu. Lähimmän pisteen millimitta (↳) on tarkistusta varten.</p>
+ <div class="tbl"><table><thead><tr><th>Apuviiva</th><th>Leikkauskohdat</th></tr></thead><tbody>${gl}</tbody></table></div>`;
+ renderFocus();
+ const L=$('#plist');L.innerHTML='';
+ S.pts.forEach((p,i)=>{const [a,b]=tri(p),d=document.createElement('div');
+  d.className='pcard'+(p.done?' done':'')+(i===S.cur?' cur':'');
+  d.innerHTML=`<span class="pno">${i+1}</span><canvas width="128" height="128"></canvas><div class="m">
+   <span class="num">x <b>${fmt(p.u*W)}</b> · y <b>${fmt(p.v*H)}</b> cm</span>
+   <span class="num small muted">naru ${fmt(a)} / ${fmt(b)} cm</span>${rel(i)&&rel(i).dist<=60?`<span class="small">↳ ${rel(i).txt}</span>`:''}
+   ${segHtml(i)}
+   <label class="row small" style="gap:6px">${p.t?'<span class="tag">naru</span>':''}<input type="checkbox" ${p.done?'checked':''} aria-label="Piste ${i+1} merkitty"> merkitty</label></div>`;
+  thumb(d.querySelector('canvas'),p,.07);
+  d.querySelector('input').onchange=e=>{p.done=e.target.checked;if(p.done&&i===S.cur)S.cur=Math.min(S.pts.length-1,i+1);save();renderOhje()};
+  d.querySelector('.pno').onclick=d.querySelector('canvas').onclick=()=>{S.cur=i;save();renderOhje();window.scrollTo({top:0})};
+  L.appendChild(d)});
+ if(!S.pts.length)L.innerHTML='<p class="muted">Ei pisteitä vielä. Merkitse niitä välilehdellä 2.</p>';
+ renderBox();renderDist();
+}
+function renderFocus(){
+ const f=$('#fcard');if(!S.pts.length){f.hidden=true;return}f.hidden=false;
+ S.cur=Math.min(S.cur,S.pts.length-1);const i=S.cur,p=S.pts[i],[a,b]=tri(p),done=S.pts.filter(q=>q.done).length;
+ f.innerHTML=`<canvas width="240" height="240"></canvas><div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+  <div class="row" style="justify-content:space-between"><span class="tag">Piste ${i+1} / ${S.pts.length}${p.t?' · naru':''}</span><span class="small muted">${done} merkitty</span></div>
+  <dl class="kv"><dt>oikealle</dt><dd class="big">${fmt(p.u*S.cw)} cm</dd><dt>alas</dt><dd class="big">${fmt(p.v*S.ch)} cm</dd>
+  <dt>naru</dt><dd class="num">vasen ${fmt(a)} · oikea ${fmt(b)} cm</dd>${rel(i)?`<dt>tarkistus</dt><dd><b>${rel(i).txt}</b></dd>`:''}${segInfo(i)?`<dt>seuraavaan</dt><dd>${segHtml(i).replace(/^<span class="seginfo">/,'<span>')}</dd>`:''}</dl>
+  <div class="row"><button class="btn" id="fPrev" aria-label="Edellinen">‹</button><button class="btn primary" id="fDone">${p.done?'Merkitty ✓':'Merkitse tehdyksi'}</button><button class="btn" id="fNext" aria-label="Seuraava">›</button></div>
+  <div class="voice"><button class="btn" id="vSay" ${VOICE.canSpeak?'':'hidden'}>🔊 Lue ääneen</button><button class="btn" id="vCtl" aria-pressed="${VOICE.on}" ${VOICE.canListen?'':'hidden'}>${VOICE.on?'🎙 Ääniohjaus päällä':'🎙 Ääniohjaus'}</button></div>
+  <span class="small muted" id="vState">${VOICE.on?'Sano "valmis", "seuraava", "edellinen", "toista" tai "lopeta".':''}</span></div>`;
+ thumb(f.querySelector('canvas'),p,.12);
+ $('#fPrev').onclick=()=>{S.cur=Math.max(0,i-1);save();renderOhje()};
+ $('#fNext').onclick=()=>{S.cur=Math.min(S.pts.length-1,i+1);save();renderOhje()};
+ $('#fDone').onclick=()=>{p.done=!p.done;if(p.done)S.cur=Math.min(S.pts.length-1,i+1);save();renderOhje()};
+ $('#vSay').onclick=()=>sayPoint();$('#vCtl').onclick=()=>VOICE.on?voiceStop():voiceStart();
+}
+function renderDist(){const A=+$('#dA').value-1,B=+$('#dB').value-1,n=S.pts.length;$('#dA').max=$('#dB').max=n;
+ const ds=(i,j)=>{const p=S.pts[i],q=S.pts[j],dx=(q.u-p.u)*S.cw,dy=(q.v-p.v)*S.ch;return{d:Math.hypot(dx,dy),deg:Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI,dx,dy}};
+ if(A>=0&&B>=0&&A<n&&B<n&&A!==B){const r0=ds(A,B);$('#dRes').innerHTML=`Pisteestä ${A+1} pisteeseen ${B+1}: <b class="num">${fmt(r0.d*10,0)} mm</b>, ${fmt(r0.deg,0)}° vaakatasosta (${dirWords(r0.dx,r0.dy)}).`}
+ else $('#dRes').textContent=n<2?'Tarvitaan vähintään kaksi pistettä.':'Valitse kaksi eri pistettä 1–'+n+'.';
+ const nar=S.pts.map((p,i)=>i).filter(i=>S.pts[i].t);
+ $('#dList').innerHTML=nar.length>1?`<h3 style="margin-top:6px">Narupisteiden väliset matkat</h3><div class="tbl"><table><thead><tr><th>Välillä</th><th>mm</th><th>kulma</th></tr></thead><tbody>${nar.slice(1).map((j,k)=>{const i=nar[k],q=ds(i,j);return`<tr><td class="num">${i+1} → ${j+1}</td><td class="num">${fmt(q.d*10,0)}</td><td class="num">${fmt(q.deg,0)}°</td></tr>`}).join('')}</tbody></table></div>`:''}
+$('#dA').oninput=$('#dB').oninput=renderDist;
+function renderBox(){
+ const P=$('#boxPanel');if(!S.box){P.innerHTML='<h3>Tarkennusalue</h3><p class="small muted">Jos kasvot tai muu tärkeä kohta on kankaalla alle 10 cm, piirrä sen ympärille tarkennusalue välilehdellä 2. Saat sille oman 4 × 4 -ruudukon ja millimetrimitat.</p>';return}
+ const b=S.box,x0=b.u0*S.cw,y0=b.v0*S.ch,w=(b.u1-b.u0)*S.cw,h=(b.v1-b.v0)*S.ch;
+ const inn=S.pts.map((p,i)=>({p,i})).filter(({p})=>p.u>=b.u0&&p.u<=b.u1&&p.v>=b.v0&&p.v<=b.v1);
+ const rows=inn.map(({p,i})=>{const x=(p.u-b.u0)*S.cw*10,y=(p.v-b.v0)*S.ch*10;
+  return`<tr><td class="num"><b>${i+1}</b></td><td class="num">${fmt(x,0)}</td><td class="num">${fmt(y,0)}</td><td class="num">${fmt(Math.hypot(x,y),0)} / ${fmt(Math.hypot(w*10-x,y),0)}</td></tr>`}).join('');
+ P.innerHTML=`<h2>Tarkennusalue</h2>
+ <dl class="kv"><dt>vasen yläkulma</dt><dd class="num">x ${fmt(x0)} · y ${fmt(y0)} cm</dd><dt>koko</dt><dd class="num">${fmt(w)} × ${fmt(h)} cm</dd>
+ <dt>ruudukko</dt><dd class="num">pystyviivat ${fmt(w*10/4,0)} mm välein, vaakaviivat ${fmt(h*10/4,0)} mm välein</dd></dl>
+ <p class="small muted">Mitat millimetreinä alueen vasemmasta yläkulmasta. Harppi: säde alueen vasemmasta / oikeasta yläkulmasta.</p>
+ ${inn.length?`<div class="tbl"><table><thead><tr><th>#</th><th>x mm</th><th>y mm</th><th>harppi mm</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small">Alueella ei ole pisteitä. Lisää niitä välilehdellä 2 napilla “Lisää 12 pistettä tarkennusalueelle”.</p>'}`;
+}
+
+/* ---------- colours ---------- */
+let colorDirty=true;
+function renderColors(){
+ if(!colorDirty)return;colorDirty=false;
+ const W=320,H=Math.round(W*work.height/work.width),c=document.createElement('canvas');c.width=W;c.height=H;
+ const g=c.getContext('2d');g.drawImage(work,0,0,W,H);const d=g.getImageData(0,0,W,H).data,n=W*H;
+ const lab=new Float32Array(n*3),lin=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const r=s2l(d[i*4]),gg=s2l(d[i*4+1]),b=s2l(d[i*4+2]);lin.set([r,gg,b],i*3);lab.set(lin2lab(r,gg,b),i*3)}
+ // tone
+ const Ls=[];for(let i=0;i<n;i++)Ls.push(lab[i*3]);const so=Ls.slice().sort((a,b)=>a-b),lo=so[Math.floor(n*.02)],hi=so[Math.floor(n*.98)];
+ const UM=[[42,28,20],[92,62,42],[150,112,82],[205,178,150],[246,242,234]],cnt=[0,0,0,0,0];
+ const t=$('#tone');t.width=W;t.height=H;const tg=t.getContext('2d'),ti=tg.createImageData(W,H);
+ for(let i=0;i<n;i++){const lv=Math.max(0,Math.min(4,Math.floor((Ls[i]-lo)/(hi-lo+1e-6)*5)));cnt[lv]++;ti.data.set([...UM[lv],255],i*4)}
+ tg.putImageData(ti,0,0);
+ const tn=['Tummin: täysi ohut kerros','Tumma','Keskisävy','Vaalea: hyvin ohut lasuuri','Vaalein: pyyhi puhtaaksi'];
+ $('#toneLg').innerHTML=UM.map((u,k)=>`<div class="lg"><span class="sw" style="background:${rgbStr(u)}"></span><span><b>Taso ${k+1}</b> · ${tn[k]} <span class="muted num small">${fmt(cnt[k]/n*100,0)} %</span></span></div>`).join('');
+ // k-means
+ const K=+$('#kN').value,C=[];C.push(Math.floor(n/2));
+ for(let k=1;k<K;k++){let bi=0,bd=-1;for(let i=0;i<n;i+=3){let m=1e9;for(const j of C){const e=(lab[i*3]-lab[j*3])**2+(lab[i*3+1]-lab[j*3+1])**2+(lab[i*3+2]-lab[j*3+2])**2;if(e<m)m=e}if(m>bd){bd=m;bi=i}}C.push(bi)}
+ let cen=C.map(j=>[lab[j*3],lab[j*3+1],lab[j*3+2]]);const as=new Uint8Array(n);
+ for(let it=0;it<12;it++){const sm=cen.map(()=>[0,0,0,0]);
+  for(let i=0;i<n;i++){let b=0,m=1e9;for(let k=0;k<K;k++){const e=(lab[i*3]-cen[k][0])**2+(lab[i*3+1]-cen[k][1])**2+(lab[i*3+2]-cen[k][2])**2;if(e<m){m=e;b=k}}as[i]=b;const s=sm[b];s[0]+=lab[i*3];s[1]+=lab[i*3+1];s[2]+=lab[i*3+2];s[3]++}
+  cen=cen.map((c0,k)=>sm[k][3]?[sm[k][0]/sm[k][3],sm[k][1]/sm[k][3],sm[k][2]/sm[k][3]]:c0)}
+ // mode filter
+ const as2=new Uint8Array(n);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const h=new Uint16Array(K);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const xx=Math.max(0,Math.min(W-1,x+i)),yy=Math.max(0,Math.min(H-1,y+j));h[as[yy*W+xx]]++}let b=0;for(let k=1;k<K;k++)if(h[k]>h[b])b=k;as2[y*W+x]=b}
+ // stats in linear rgb, order by lightness
+ const st=Array.from({length:K},()=>({r:0,g:0,b:0,n:0}));
+ for(let i=0;i<n;i++){const s=st[as2[i]];s.r+=lin[i*3];s.g+=lin[i*3+1];s.b+=lin[i*3+2];s.n++}
+ let cl=st.map((s,k)=>({k,n:s.n,lin:[s.r/(s.n||1),s.g/(s.n||1),s.b/(s.n||1)]})).filter(c=>c.n>n*.004);
+ cl.forEach(c=>{c.lab=lin2lab(...c.lin);c.srgb=c.lin.map(l2s)});cl.sort((a,b)=>a.lab[0]-b.lab[0]);lastCl=cl;setTimeout(()=>{dabOptions();dabEval()},0);
+ const num=new Int16Array(K).fill(-1);cl.forEach((c,i)=>num[c.k]=i);
+ // label positions: max 11x11 density
+ const R=$('#regions'),SC=3;R.width=W*SC;R.height=H*SC;const rg=R.getContext('2d'),ri=rg.createImageData(W,H);
+ for(let i=0;i<n;i++){const c=cl[num[as2[i]]]||cl[0];ri.data.set([...c.srgb,255],i*4)}
+ const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;tmp.getContext('2d').putImageData(ri,0,0);
+ rg.imageSmoothingEnabled=false;rg.drawImage(tmp,0,0,W*SC,H*SC);
+ rg.strokeStyle='rgba(0,0,0,.55)';rg.lineWidth=1;rg.beginPath();
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=as2[y*W+x];if(x<W-1&&as2[y*W+x+1]!==a){rg.moveTo((x+1)*SC,y*SC);rg.lineTo((x+1)*SC,(y+1)*SC)}if(y<H-1&&as2[(y+1)*W+x]!==a){rg.moveTo(x*SC,(y+1)*SC);rg.lineTo((x+1)*SC,(y+1)*SC)}}rg.stroke();
+ const fsz=Math.max(14,W*SC/40);rg.font=`700 ${fsz}px "IBM Plex Mono",monospace`;rg.textAlign='center';rg.textBaseline='middle';
+ cl.forEach((c,ci)=>{const r=5;let best=-1,bx=0,by=0;
+  for(let y=r;y<H-r;y+=2)for(let x=r;x<W-r;x+=2){if(as2[y*W+x]!==c.k)continue;let s=0;for(let j=-r;j<=r;j+=2)for(let i=-r;i<=r;i+=2)if(as2[(y+j)*W+x+i]===c.k)s++;if(s>best){best=s;bx=x;by=y}}
+  if(best<0)return;const X=bx*SC,Y=by*SC;rg.fillStyle='rgba(255,255,255,.9)';rg.beginPath();rg.arc(X,Y,fsz*.85,0,7);rg.fill();rg.fillStyle='#111';rg.fillText(ci+1,X,Y+1)});
+ // mixes
+ const pal=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>{const s=hex2rgb(p.c).map(s2l);return{...p,lg:s.map(v=>Math.log(Math.max(v,.002)))}});
+ lastPal='';$('#mixes').innerHTML=cl.map((c,ci)=>{const m=bestMix(c.lab,pal);c.mix=m;
+  const rec=m?m.parts.map(([p,q])=>`${p.id} ${q}`).join(' + '):'–';
+  const names=m?m.parts.map(([p])=>p.n.toLowerCase()).join(', '):'';
+  lastPal+=(ci?'; ':'')+`${ci+1}: ${rgbStr(c.srgb)} → ${rec}`;
+  return`<div class="mix"><b class="num">${ci+1}</b><span class="sw" style="background:${rgbStr(c.srgb)}" title="Kuvan väri"></span><span class="sw" style="background:${m?rgbStr(m.srgb):'transparent'}" title="Sekoituksen arvio"></span>
+  <span><b class="num">${rec}</b> <span class="small muted">${names} · ${fmt(c.n/n*100,0)} % kuvasta${m&&m.de>12?' · <span style="color:var(--warn)">ei tarkkaa vastinetta, säädä silmämääräisesti</span>':''}</span></span></div>`}).join('')+
+  '<p class="small muted" style="margin-top:8px">Vasen ruutu = kuvan väri, oikea = sekoituksen arvio.</p>';
+}
+function bestMix(target,pal){
+ if(!pal.length)return null;let best=null;
+ const tryM=parts=>{let tot=0;parts.forEach(q=>tot+=q[1]);const lg=[0,0,0];parts.forEach(([p,q])=>{for(let c=0;c<3;c++)lg[c]+=p.lg[c]*q/tot});
+  const lin=lg.map(Math.exp),lb=lin2lab(...lin),de=Math.hypot(lb[0]-target[0],lb[1]-target[1],lb[2]-target[2]),sc=de+1.6*(parts.length-1)+.05*tot;
+  if(!best||sc<best.sc)best={sc,de,parts:parts.slice(),srgb:lin.map(l2s)}};
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ pal.forEach(p=>tryM([[p,1]]));
+ for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++)for(let a=1;a<=10;a++)for(let b=1;b<=10;b++)if(gcd(a,b)===1)tryM([[pal[i],a],[pal[j],b]]);
+ for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++)for(let k=j+1;k<pal.length;k++)for(let a=1;a<=8;a++)for(let b=1;b<=8;b++)for(let c=1;c<=8;c++)if(gcd(gcd(a,b),c)===1)tryM([[pal[i],a],[pal[j],b],[pal[k],c]]);
+ best.parts.sort((x,y)=>y[1]-x[1]);return best;
+}
+function renderPaints(){
+ $('#paints').innerHTML=PAINTS.map(p=>`<label><input type="checkbox" data-p="${p.id}" ${S.paints.includes(p.id)?'checked':''}><span class="sw" style="background:${p.c}"></span><span><b class="num">${p.id}</b> ${p.n}</span></label>`).join('');
+ $$('[data-p]').forEach(b=>b.onchange=()=>{S.paints=$$('[data-p]').filter(x=>x.checked).map(x=>x.dataset.p);save();colorDirty=true;renderColors()});
+}
+$('#kN').oninput=e=>{$('#kNV').textContent=e.target.value};
+$('#kN').onchange=()=>{colorDirty=true;renderColors()};
+
+/* ---------- photo check ---------- */
+let cN=4,cImg=null,cPts=[],cH=null,cSel=-1,cDrag=-1;
+const baseRect=()=>S.box||{u0:0,v0:0,u1:1,v1:1};
+const tapesOk=()=>Array.isArray(S.tapes)&&S.tapes.length===4&&S.tapes.every(t=>isFinite(t[0])&&isFinite(t[1]));
+function defTapes(){const b=baseRect();return[[b.u0,b.v0],[b.u1,b.v0],[b.u1,b.v1],[b.u0,b.v1]].map(([u,v])=>[Math.round(u*S.cw*10)/10,Math.round(v*S.ch*10)/10])}
+const tapesCm=()=>cN==='free'&&tapesOk()?S.tapes:defTapes();
+function cRegion(){if(cN!=='free'||!tapesOk())return baseRect();const xs=S.tapes.map(t=>t[0]),ys=S.tapes.map(t=>t[1]);
+ return{u0:clamp(Math.min(...xs)/S.cw),u1:clamp(Math.max(...xs)/S.cw),v0:clamp(Math.min(...ys)/S.ch),v1:clamp(Math.max(...ys)/S.ch)}}
+function inQuad(xc,yc){if(cN!=='free')return true;const q=tapesCm();let ins=false;for(let i=0,j=3;i<4;j=i++){const [xi,yi]=q[i],[xj,yj]=q[j];if((yi>yc)!==(yj>yc)&&xc<(xj-xi)*(yc-yi)/(yj-yi)+xi)ins=!ins}return ins}
+const cDims=()=>{const b=cRegion();return{w:(b.u1-b.u0)*S.cw,h:(b.v1-b.v0)*S.ch}};
+function cIntro(){const {w,h}=cDims();
+ $('#chkIntro').innerHTML=cN==='free'?`<b>Teipit mihin tahansa:</b> laita neljä teippiä sen kohdan ympärille, jota haluat tarkentaa, ja piirrä jokaisen teipin päälle terävällä kynällä pieni risti. <b>Kaikki mitat ovat ristin keskipisteestä</b>: siihen painetaan nuppineula, jonka ympäri naru tai harpin kärki asetetaan. Mittaa ristien keskipisteet viivaimella kankaan vasemmasta yläkulmasta ja kirjoita ne alle. Ota kuva ja napauta ristit kuvassa. Ohjelma suoristaa kuvan, korjaa perspektiivin ja antaa teippien sisältä uudet tarkat pisteet milleinä teipeistä.`:
+ (S.box?`Koskee tarkennusaluetta (${fmt(w)} × ${fmt(h)} cm). `:`Tarkennusaluetta ei ole, joten tarkistus koskee koko kangasta (${fmt(w)} × ${fmt(h)} cm). `)+
+ `Tee kankaalle pienet ristit alueen kulmiin, ota kuva ja napauta ristit kuvassa. Ohjelma oikaisee kuvan alueen muotoon, ja voit verrata piirrostasi referenssiin milleinä. 4 merkkiä korjaa myös kameran kallistuksen. 2 merkkiä riittää, kun kuvaat aivan suoraan edestä.`}
+function cTapesUI(){const T=$('#chkTapes');T.hidden=cN!=='free';if(cN!=='free')return;if(!tapesOk())S.tapes=defTapes();
+ T.innerHTML=`<h3>Ristien paikat kankaalla</h3><p class="small muted">Ristin keskipiste senttimetreinä kankaan vasemmasta yläkulmasta: x oikealle, y alas. Mittaa millin tarkkuudella. Kuvassa napautetaan samat ristin keskipisteet.</p>`+
+ S.tapes.map((t,i)=>`<div class="row"><b class="num" style="min-width:3ch">T${i+1}</b><label class="field">x cm<input type="number" step="0.1" id="tx${i}" value="${t[0]}"></label><label class="field">y cm<input type="number" step="0.1" id="ty${i}" value="${t[1]}"></label></div>`).join('');
+ S.tapes.forEach((t,i)=>{const up=()=>{S.tapes[i]=[+$('#tx'+i).value,+$('#ty'+i).value];save();cIntro();if(cImg&&cPts.length===4)cCompute()};$('#tx'+i).onchange=up;$('#ty'+i).onchange=up})}
+const CN=['vasen yläkulma','oikea yläkulma','oikea alakulma','vasen alakulma'];
+const cOrder=()=>cN===2?[0,2]:[0,1,2,3];
+const cName=i=>cN==='free'?`teippi T${i+1} (${CN[i].replace('kulma','')})`:CN[i];
+function cMsg(){const o=cOrder();$('#chkMsg').textContent=cPts.length<o.length?`Napauta merkki ${cPts.length+1}/${o.length}: ${cName(o[cPts.length])}. Suurennuslasi auttaa osumaan ristin keskelle; voit raahata merkkiä vielä jälkikäteen.`:'Kaikki merkit asetettu. Raahaa merkkiä tarvittaessa tarkemmaksi.'}
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[m][i]))m=k;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+ for(let k=i+1;k<n;k++){const f=A[k][i]/A[i][i];for(let j=i;j<n;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i]}}
+ const x=new Array(n);for(let i=n-1;i>=0;i--){let t=b[i];for(let j=i+1;j<n;j++)t-=A[i][j]*x[j];x[i]=t/A[i][i]}return x}
+function homog(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=src[i],[X,Y]=dst[i];
+ A.push([x,y,1,0,0,0,-X*x,-X*y]);b.push(X);A.push([0,0,0,x,y,1,-Y*x,-Y*y]);b.push(Y)}const h=solve(A,b);return[[h[0],h[1],h[2]],[h[3],h[4],h[5]],[h[6],h[7],1]]}
+const hApply=(H,x,y)=>{const w=H[2][0]*x+H[2][1]*y+H[2][2];return[(H[0][0]*x+H[0][1]*y+H[0][2])/w,(H[1][0]*x+H[1][1]*y+H[1][2])/w]};
+function cCompute(){ // H maps canvas cm (x,y) -> photo px
+ if(cN!==2)cH=homog(tapesCm(),cPts);
+ else{const b=baseRect(),x0=b.u0*S.cw,y0=b.v0*S.ch,w=(b.u1-b.u0)*S.cw,h=(b.v1-b.v0)*S.ch,[p1,p2]=cPts,dx=p2[0]-p1[0],dy=p2[1]-p1[1],d2=w*w+h*h,ar=(dx*w+dy*h)/d2,ai=(dy*w-dx*h)/d2;
+  cH=[[ar,-ai,p1[0]-ar*x0+ai*y0],[ai,ar,p1[1]-ai*x0-ar*y0],[0,0,1]]}
+ cWarp()}
+let cOut=null,cScale=1;
+function cWarp(){const {w,h}=cDims(),b0=cRegion(),X0=b0.u0*S.cw,Y0=b0.v0*S.ch,OW=Math.min(900,Math.round(w*10*2.5)),OH=Math.round(OW*h/w);cScale=OW/w;
+ const pc=document.createElement('canvas');pc.width=cImg.width;pc.height=cImg.height;const pg=pc.getContext('2d');pg.drawImage(cImg,0,0);const pd=pg.getImageData(0,0,pc.width,pc.height).data;
+ cOut=document.createElement('canvas');cOut.width=OW;cOut.height=OH;const og=cOut.getContext('2d'),od=og.createImageData(OW,OH);
+ for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){const [X,Y]=hApply(cH,X0+(x+.5)/cScale,Y0+(y+.5)/cScale),xi=Math.round(X),yi=Math.round(Y),o=(y*OW+x)*4;
+  if(xi>=0&&yi>=0&&xi<pc.width&&yi<pc.height){const i=(yi*pc.width+xi)*4;od.data[o]=pd[i];od.data[o+1]=pd[i+1];od.data[o+2]=pd[i+2]}od.data[o+3]=255}
+ og.putImageData(od,0,0);$('#chkStep2').hidden=false;cAuto=null;cToneMap=null;cToneOn=false;$('#chkTone').setAttribute('aria-pressed','false');$('#chkAutoTbl').innerHTML='';cDrawOut();renderMirror()}
+const cInside=()=>{const b=cRegion();return S.pts.map((p,i)=>({p,i})).filter(({p})=>p.u>=b.u0&&p.u<=b.u1&&p.v>=b.v0&&p.v<=b.v1&&inQuad(p.u*S.cw,p.v*S.ch))};
+function cTable(){const T=$('#chkTbl'),q=tapesCm(),lbl=cN==='free'?'T':'K',ins=cInside();
+ if(!ins.length){T.innerHTML='<p class="small muted">Alueella ei ole vielä pisteitä. Lisää ne napista yllä.</p>';return}
+ T.innerHTML=`<h3 style="margin-top:8px">Pisteet ${cN==='free'?'teipeistä':'kulmamerkeistä'} mitattuna</h3>
+ <p class="small muted">Kaikki mitat ristin keskipisteestä (nuppineulan kohta). Lähimmästä rististä: millit oikealle/vasemmalle ja alas/ylös. Naru tai harppi: kiinnitä nuppineula ristiin ${lbl}1, vedä kaari annetulla säteellä, tee sama rististä ${lbl}2. Kaarten leikkaus on piste.</p>
+ <div class="tbl"><table><thead><tr><th>#</th><th>Lähimmästä rististä</th><th>${lbl}1 / ${lbl}2 mm</th></tr></thead><tbody>`+
+ ins.map(({p,i})=>{const x=p.u*S.cw,y=p.v*S.ch;let k=0,bd=1e9;q.forEach((t,j)=>{const d=Math.hypot(t[0]-x,t[1]-y);if(d<bd){bd=d;k=j}});
+  const dx=(x-q[k][0])*10,dy=(y-q[k][1])*10,a=Math.hypot(x-q[0][0],y-q[0][1])*10,c=Math.hypot(x-q[1][0],y-q[1][1])*10;
+  return`<tr><td class="num"><b>${i+1}</b></td><td class="num">${lbl}${k+1}: ${fmt(Math.abs(dx),0)} ${dx>=0?'oik.':'vas.'}, ${fmt(Math.abs(dy),0)} ${dy>=0?'alas':'ylös'}</td><td class="num">${fmt(a,0)} / ${fmt(c,0)}</td></tr>`}).join('')+'</tbody></table></div>'}
+$('#chkAdd').onclick=()=>{const b=cRegion();const add=suggest(24,b).filter(p=>inQuad(p.u*S.cw,p.v*S.ch)).slice(0,15);
+ add.forEach(p=>p.t=true);S.pts=S.pts.concat(tour(add));save();cDrawOut();
+ $('#chkRes').textContent=`Lisätty ${add.length} pistettä (numerot ${S.pts.length-add.length+1}–${S.pts.length}). Ne näkyvät myös Merkitse-välilehdellä, jossa voit siirtää niitä.`};
+let cMeas=null;
+let cAuto=null,cToneOn=false,cToneMap=null;
+function cFindAll(){const c=cOut,W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,b=cRegion(),pmm=cScale/10,R=Math.round(15*pmm);
+ const L=new Float32Array(W*H);for(let i=0;i<W*H;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+ const box=(x,y)=>{let s=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)s+=L[(y+j)*W+x+i];return s/9};
+ cAuto=cInside().map(({p,i})=>{const ex=(p.u-b.u0)/(b.u1-b.u0)*W,ey=(p.v-b.v0)/(b.v1-b.v0)*H;let mn=1e9,fx=0,fy=0,sum=0,cnt=0;
+  for(let y=Math.max(2,Math.round(ey-R));y<=Math.min(H-3,Math.round(ey+R));y++)for(let x=Math.max(2,Math.round(ex-R));x<=Math.min(W-3,Math.round(ex+R));x++){
+   if((x-ex)**2+(y-ey)**2>R*R)continue;const v=box(x,y)+.04*Math.hypot(x-ex,y-ey)/pmm;sum+=L[y*W+x];cnt++;if(v<mn){mn=v;fx=x;fy=y}}
+  const found=cnt&&sum/cnt-box(fx,fy)>30;return{i,ex,ey,fx,fy,found,dx:(fx-ex)/pmm,dy:(fy-ey)/pmm}});
+ cAuto.sort((a,b)=>(b.found?Math.hypot(b.dx,b.dy):-1)-(a.found?Math.hypot(a.dx,a.dy):-1));
+ const ok=cAuto.filter(a=>a.found),bad=ok.filter(a=>Math.hypot(a.dx,a.dy)>=2);
+ $('#chkAutoTbl').innerHTML=`<p class="note">Löytyi ${ok.length}/${cAuto.length} pistettä. ${bad.length?`${bad.length===1?'1 piste on':bad.length+' pistettä on'} yli 2 mm pielessä, pahin ensin.`:'Kaikki löydetyt ovat alle 2 mm:n päässä.'} Alle 1 mm:n pisteet eivät näy listassa. Varmista epäselvät napauttamalla pistettä ja sitten piirrostasi.</p>`+
+ `<div class="tbl"><table><thead><tr><th>#</th><th>Ero</th><th>Korjaa siirtämällä</th></tr></thead><tbody>${cAuto.filter(a=>!a.found||Math.hypot(a.dx,a.dy)>=1).map(a=>a.found?`<tr><td class="num"><b>${a.i+1}</b></td><td class="num">${fmt(Math.hypot(a.dx,a.dy),0)} mm</td><td>${Math.hypot(a.dx,a.dy)<1?'kohdallaan':dirWords(-a.dx/10,-a.dy/10)}</td></tr>`:`<tr><td class="num"><b>${a.i+1}</b></td><td>–</td><td class="muted">ei löytynyt 15 mm:n säteeltä</td></tr>`).join('')}</tbody></table></div>`;
+ cDrawOut()}
+function cToneCompute(){const c=cOut,W=c.width,H=c.height,b=cRegion(),cell=Math.max(6,Math.round(cScale*.6)),
+ ph=c.getContext('2d').getImageData(0,0,W,H).data,rc=document.createElement('canvas');rc.width=W;rc.height=H;const rg=rc.getContext('2d');
+ rg.drawImage(work,b.u0*work.width,b.v0*work.height,(b.u1-b.u0)*work.width,(b.v1-b.v0)*work.height,0,0,W,H);const rf=rg.getImageData(0,0,W,H).data;
+ const lum=(d,i)=>lin2lab(s2l(d[i]),s2l(d[i+1]),s2l(d[i+2]))[0],cells=[];
+ for(let y=0;y+cell<=H;y+=cell)for(let x=0;x+cell<=W;x+=cell){let a=0,r0=0,n=0;for(let j=0;j<cell;j+=2)for(let i=0;i<cell;i+=2){const k=((y+j)*W+x+i)*4;a+=lum(ph,k);r0+=lum(rf,k);n++}cells.push({x,y,p:a/n,r:r0/n})}
+ const pct=(arr,q)=>{const s=arr.slice().sort((a,b)=>a-b);return s[Math.floor(q*(s.length-1))]};
+ const P=cells.map(c=>c.p),Rr=cells.map(c=>c.r),pl=pct(P,.03),ph2=pct(P,.97),rl=pct(Rr,.03),rh=pct(Rr,.97);
+ cells.forEach(c=>{c.d=((c.p-pl)/(ph2-pl+1e-6)-(c.r-rl)/(rh-rl+1e-6))*5});cToneMap={cells,cell}}
+function cDrawOut(){const c=$('#chkOut'),b=cRegion(),{w,h}=cDims();c.width=cOut.width;c.height=cOut.height;const g=c.getContext('2d');
+ if(cToneOn&&cToneMap){g.drawImage(cOut,0,0);cToneMap.cells.forEach(t=>{if(Math.abs(t.d)<.8)return;g.fillStyle=t.d<0?`rgba(230,40,40,${Math.min(.6,.18*Math.abs(t.d))})`:`rgba(40,110,240,${Math.min(.6,.18*Math.abs(t.d))})`;g.fillRect(t.x,t.y,cToneMap.cell,cToneMap.cell)});return}
+ g.drawImage(cOut,0,0);g.globalAlpha=+$('#chkOp').value;g.drawImage(work,b.u0*work.width,b.v0*work.height,(b.u1-b.u0)*work.width,(b.v1-b.v0)*work.height,0,0,c.width,c.height);g.globalAlpha=1;
+ g.strokeStyle=css('--ov-box');g.lineWidth=1;g.beginPath();for(let i=1;i<4;i++){g.moveTo(c.width*i/4,0);g.lineTo(c.width*i/4,c.height);g.moveTo(0,c.height*i/4);g.lineTo(c.width,c.height*i/4)}g.stroke();
+ const fs=Math.max(13,c.width/40);g.font=`600 ${fs}px "IBM Plex Mono",monospace`;g.textBaseline='middle';
+ cInside().forEach(({p,i})=>{const x=(p.u-b.u0)/(b.u1-b.u0)*c.width,y=(p.v-b.v0)/(b.v1-b.v0)*c.height,col=i===cSel?css('--ov-sel'):css('--ov-point');
+  g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.arc(x,y,fs*.45,0,7);g.stroke();g.beginPath();g.moveTo(x-fs*.8,y);g.lineTo(x+fs*.8,y);g.moveTo(x,y-fs*.8);g.lineTo(x,y+fs*.8);g.stroke();
+  g.lineWidth=3.5;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(i+1,x+fs*.6,y-fs*.7);g.fillStyle='#fff';g.fillText(i+1,x+fs*.6,y-fs*.7)});
+ if(cN==='free'){const X0=b.u0*S.cw,Y0=b.v0*S.ch,k=c.width/w,q=tapesCm().map(t=>[(t[0]-X0)*k,(t[1]-Y0)*k]);g.strokeStyle=css('--ov-sel');g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();q.forEach((t,i)=>i?g.lineTo(...t):g.moveTo(...t));g.closePath();g.stroke();g.setLineDash([]);
+  q.forEach((t,i)=>{g.fillStyle=css('--ov-sel');g.fillRect(t[0]-5,t[1]-5,10,10);g.lineWidth=3.5;g.strokeStyle='rgba(0,0,0,.85)';const lx=Math.min(c.width-fs*2,Math.max(2,t[0]+6)),ly=Math.min(c.height-fs,Math.max(fs,t[1]+(i<2?fs:-fs*.6)));g.strokeText('T'+(i+1),lx,ly);g.fillText('T'+(i+1),lx,ly)})}
+ if(cAuto)cAuto.forEach(a=>{if(!a.found)return;const e=Math.hypot(a.dx,a.dy);g.strokeStyle=e<2?'#3dff8b':e<5?'#ffd23f':'#ff3030';g.lineWidth=3;g.beginPath();g.moveTo(a.ex,a.ey);g.lineTo(a.fx,a.fy);g.stroke();g.beginPath();g.arc(a.fx,a.fy,5,0,7);g.stroke()});
+ cTable();
+ if(cMeas){const p=S.pts[cMeas.i],x0=(p.u-b.u0)/(b.u1-b.u0)*c.width,y0=(p.v-b.v0)/(b.v1-b.v0)*c.height;g.strokeStyle=css('--ov-sel');g.lineWidth=2;g.beginPath();g.moveTo(x0,y0);g.lineTo(cMeas.x,cMeas.y);g.stroke();g.fillStyle=css('--ov-sel');g.beginPath();g.arc(cMeas.x,cMeas.y,4,0,7);g.fill()}}
+$('#chkOp').oninput=()=>cOut&&cDrawOut();
+$('#chkAuto').onclick=()=>{if(!cOut)return;cToneOn=false;$('#chkTone').setAttribute('aria-pressed','false');cFindAll()};
+$('#chkTone').onclick=()=>{if(!cOut)return;cToneOn=!cToneOn;$('#chkTone').setAttribute('aria-pressed',cToneOn);if(cToneOn)cToneCompute();cDrawOut()};
+$('#chkOut').addEventListener('pointerdown',e=>{if(!cOut)return;const c=$('#chkOut'),r=c.getBoundingClientRect(),k=c.width/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k,b=cRegion();
+ let hit=-1,bd=(30*k)**2;cInside().forEach(({p,i})=>{const d=((p.u-b.u0)/(b.u1-b.u0)*c.width-x)**2+((p.v-b.v0)/(b.v1-b.v0)*c.height-y)**2;if(d<bd){bd=d;hit=i}});
+ if(hit>=0&&(cSel<0||hit!==cSel&&!cMeas)){cSel=hit;cMeas=null;$('#chkRes').textContent=`Piste ${hit+1} valittu. Napauta nyt kohtaa, johon olet piirtänyt sen.`;cDrawOut();return}
+ if(cSel<0){$('#chkRes').textContent='Napauta ensin numeroitua pistettä.';return}
+ if(hit===cSel&&cMeas){cSel=-1;cMeas=null;cDrawOut();return}
+ const p=S.pts[cSel],ex=x/cScale*10-(p.u-b.u0)/(b.u1-b.u0)*cDims().w*10,ey=y/cScale*10-(p.v-b.v0)/(b.v1-b.v0)*cDims().h*10;cMeas={i:cSel,x,y};
+ const err=Math.hypot(ex,ey),fix=[];if(Math.abs(ex)>=.5)fix.push(`${fmt(Math.abs(ex),0)} mm ${ex>0?'vasemmalle':'oikealle'}`);if(Math.abs(ey)>=.5)fix.push(`${fmt(Math.abs(ey),0)} mm ${ey>0?'ylös':'alas'}`);
+ $('#chkRes').innerHTML=err<1?`<b>Piste ${cSel+1} on kohdallaan</b> (ero alle 1 mm).`:`<b>Piste ${cSel+1}: siirrä ${fix.join(' ja ')}.</b> Ero ${fmt(err,0)} mm.${err>5?' Jos kaikki pisteet ovat samaan suuntaan pielessä, tarkista ensin kulmamerkkien napautukset.':''} Valitse seuraava piste napauttamalla sitä.`;
+ cSel=-1;cDrawOut()});
+function cDrawPhoto(){const c=$('#chkPhoto'),g=c.getContext('2d');c.width=cImg.width;c.height=cImg.height;g.drawImage(cImg,0,0);
+ const r=c.width/90;g.lineWidth=Math.max(2,r/3);cPts.forEach((p,i)=>{g.strokeStyle=css('--ov-sel');g.beginPath();g.arc(p[0],p[1],r,0,7);g.stroke();g.beginPath();g.moveTo(p[0]-r*2,p[1]);g.lineTo(p[0]+r*2,p[1]);g.moveTo(p[0],p[1]-r*2);g.lineTo(p[0],p[1]+r*2);g.stroke();
+  g.font=`700 ${r*2.4}px "IBM Plex Mono",monospace`;g.fillStyle=css('--ov-sel');g.fillText(i+1,p[0]+r*1.4,p[1]-r*1.4)});
+ if(cDrawPhoto.l){const [lx,ly]=cDrawPhoto.l,R=c.width/7,Z=4,cx=lx<c.width/2?c.width-R-10:R+10,cy=R+10;g.save();g.beginPath();g.arc(cx,cy,R,0,7);g.clip();
+  g.drawImage(cImg,lx-R/Z,ly-R/Z,2*R/Z,2*R/Z,cx-R,cy-R,2*R,2*R);g.restore();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+  g.strokeStyle=css('--ov-sel');g.lineWidth=2;g.beginPath();g.moveTo(cx-R*.3,cy);g.lineTo(cx+R*.3,cy);g.moveTo(cx,cy-R*.3);g.lineTo(cx,cy+R*.3);g.stroke()}}
+const pc=$('#chkPhoto');
+const pPos=e=>{const r=pc.getBoundingClientRect(),k=pc.width/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+pc.addEventListener('pointerdown',e=>{if(!cImg)return;pc.setPointerCapture(e.pointerId);const p=pPos(e),k=pc.width/pc.getBoundingClientRect().width;
+ cDrag=cPts.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<28*k);
+ if(cDrag<0&&cPts.length<cOrder().length){cPts.push(p);cDrag=cPts.length-1}
+ if(cDrag>=0){cPts[cDrag]=p;cDrawPhoto.l=p}cDrawPhoto();cMsg()});
+pc.addEventListener('pointermove',e=>{if(cDrag<0)return;const p=pPos(e);cPts[cDrag]=p;cDrawPhoto.l=p;cDrawPhoto()});
+const pEnd=()=>{if(cDrag<0)return;cDrag=-1;S.chkPts=cPts.map(p=>p.slice());S.chkN=cN;save();cDrawPhoto.l=null;cDrawPhoto();if(cPts.length===cOrder().length)cCompute()};
+pc.addEventListener('pointerup',pEnd);pc.addEventListener('pointercancel',pEnd);
+$('#chkUndo').onclick=()=>{cPts.pop();$('#chkStep2').hidden=true;cDrawPhoto();cMsg()};
+$$('[data-cn]').forEach(b=>b.onclick=()=>{cN=b.dataset.cn==='free'?'free':+b.dataset.cn;S.chkN=cN;S.chkPts=[];save();cIntro();cTapesUI();$$('[data-cn]').forEach(x=>x.setAttribute('aria-pressed',x===b));cPts=[];$('#chkStep2').hidden=true;if(cImg){cDrawPhoto();cMsg()}});
+$('#chkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(im.width,im.height));
+ cImg=document.createElement('canvas');cImg.width=Math.round(im.width*k);cImg.height=Math.round(im.height*k);cImg.getContext('2d').drawImage(im,0,0,cImg.width,cImg.height);
+ cPts=[];$('#chkStep1').hidden=false;$('#chkStep2').hidden=true;cDrawPhoto();cMsg();URL.revokeObjectURL(im.src);
+ try{S.chkImg=cImg.toDataURL('image/jpeg',.85);S.chkPts=[];S.chkN=cN;save()}catch(er){}};im.src=URL.createObjectURL(f)};
+function restoreCheck(){cImg=null;cPts=[];cOut=null;$('#chkStep1').hidden=true;$('#chkStep2').hidden=true;if(!S.chkImg)return;
+ const im=new Image();im.onload=()=>{cImg=document.createElement('canvas');cImg.width=im.width;cImg.height=im.height;cImg.getContext('2d').drawImage(im,0,0);
+  cN=S.chkN||4;$$('[data-cn]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cn)===String(cN)));cTapesUI();cPts=(S.chkPts||[]).slice();$('#chkStep1').hidden=false;cDrawPhoto();cMsg();if(cPts.length===cOrder().length)cCompute()};im.src=S.chkImg}
+
+/* ---------- mirror ---------- */
+let mirH=false,mirV=false;
+function renderMirror(){if(!work)return;const b=cOut?cRegion():{u0:0,v0:0,u1:1,v1:1},sw=(b.u1-b.u0)*work.width,sh=(b.v1-b.v0)*work.height,W=600,H=Math.round(W*sh/sw);
+ const put=(cv,draw)=>{cv.width=W;cv.height=H;const g=cv.getContext('2d');g.save();g.translate(mirH?W:0,mirV?H:0);g.scale(mirH?-1:1,mirV?-1:1);draw(g);g.restore()};
+ put($('#mirA'),g=>g.drawImage(work,b.u0*work.width,b.v0*work.height,sw,sh,0,0,W,H));
+ const B=$('#mirB');B.hidden=!cOut;if(cOut)put(B,g=>g.drawImage(cOut,0,0,W,H))}
+$('#mirH').onclick=()=>{mirH=!mirH;$('#mirH').setAttribute('aria-pressed',mirH);renderMirror()};
+$('#mirV').onclick=()=>{mirV=!mirV;$('#mirV').setAttribute('aria-pressed',mirV);renderMirror()};
+
+/* ---------- voice ---------- */
+const VOICE={on:false,canSpeak:'speechSynthesis' in window,canListen:false,tts:null,dic:null};
+(async()=>{try{if(window.claude&&window.claude.use){const [t,d]=await Promise.all([window.claude.use('tts'),window.claude.use('dictation')]);VOICE.tts=t;VOICE.dic=d;
+ if(t){VOICE.canSpeak=true;t.onState&&t.onState(()=>{})}if(d){VOICE.canListen=true;
+  d.onFinal(({text})=>voiceCmd(text));d.onState(({state})=>{if(state==='idle'&&VOICE.on){VOICE.on=false;if(tab==='ohje')renderFocus()}})}
+ if(tab==='ohje')renderFocus()}}catch(e){}
+ await new Promise(r=>setTimeout(r,0));if(!VOICE.dic){const w=webDictation();if(w){VOICE.dic=w;VOICE.canListen=true;w.onFinal(({text})=>voiceCmd(text));w.onState(({state})=>{if(state==='idle'&&VOICE.on){VOICE.on=false;if(tab==='ohje')renderFocus()}});if(tab==='ohje')renderFocus()}}})();
+function webDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let rec=null,fin=null,st=null,want=false;
+ return{start(){return new Promise((res,rej)=>{try{want=true;rec=new SR();rec.lang='fi-FI';rec.continuous=true;rec.interimResults=false;
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal&&fin)fin({text:e.results[i][0].transcript})};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;rej({code:'not_granted'})}};
+  rec.onend=()=>{if(want){try{rec.start()}catch(x){}}else if(st)st({state:'idle'})};rec.onstart=()=>res();rec.start()}catch(e){rej({code:'unavailable'})}})},
+  stop(){want=false;try{rec&&rec.stop()}catch(e){}},onFinal(f){fin=f},onState(f){st=f}}}
+function pointSpeech(i){const p=S.pts[i];if(!p)return'Ei pisteitä.';const [a,b]=tri(p);
+ return`Piste ${i+1}. Oikealle ${fmt(p.u*S.cw)}. Alas ${fmt(p.v*S.ch)} senttiä.`+(p.t?` Naru vasemmasta yläkulmasta ${fmt(a)}, oikeasta ${fmt(b)}.`:'')}
+async function say(text){try{if(VOICE.tts){await VOICE.tts.speak(text,{language:'fi'});return}}catch(e){if(e&&e.code==='busy')return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fi-FI';speechSynthesis.speak(u)}catch(e){}}
+function sayPoint(){say(pointSpeech(S.cur))}
+function voiceStart(){if(!VOICE.dic)return;VOICE.dic.start().then(()=>{VOICE.on=true;renderFocus();sayPoint()}).catch(e=>{VOICE.on=false;$('#vState').textContent=e&&e.code==='not_granted'?'Mikrofonin käyttö on estetty.':'Ääniohjaus ei käynnistynyt. Kokeile uudelleen.'})}
+function voiceStop(){VOICE.on=false;try{VOICE.dic&&VOICE.dic.stop()}catch(e){}renderFocus()}
+function voiceCmd(t){if(!VOICE.on)return;t=String(t||'').toLowerCase();const n=S.pts.length;if(!n)return;
+ if(/valmis|tehty|merkitty|ok\b/.test(t)){S.pts[S.cur].done=true;S.cur=Math.min(n-1,S.cur+1);save();renderOhje();sayPoint()}
+ else if(/seuraava|eteenpäin/.test(t)){S.cur=Math.min(n-1,S.cur+1);save();renderOhje();sayPoint()}
+ else if(/edellinen|takaisin/.test(t)){S.cur=Math.max(0,S.cur-1);save();renderOhje();sayPoint()}
+ else if(/toista|uudestaan|uudelleen|mikä/.test(t)){sayPoint()}
+ else if(/lopeta|stop|seis/.test(t)){say('Ääniohjaus pois.');voiceStop()}
+ else{const m=t.match(/piste(?:eseen)?\s+(\d+)/);if(m){const k=+m[1]-1;if(k>=0&&k<n){S.cur=k;save();renderOhje();sayPoint()}}}}
+
+/* ---------- dab ---------- */
+let lastCl=[],dabImg=null,dabW=null,dabD=null,dabMode='w';
+function dabOptions(){const sel=$('#dabReg');const v=sel.value;sel.innerHTML=lastCl.map((c,i)=>`<option value="${i}">Alue ${i+1}</option>`).join('');if(v&&+v<lastCl.length)sel.value=v}
+$('#dabFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height));dabImg=document.createElement('canvas');dabImg.width=Math.round(im.width*k);dabImg.height=Math.round(im.height*k);dabImg.getContext('2d').drawImage(im,0,0,dabImg.width,dabImg.height);
+ dabW=dabD=null;dabMode='w';$$('[data-dab]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.dab==='w'));$('#dabMode').hidden=false;$('#dabCv').hidden=false;dabDraw();$('#dabRes').innerHTML='';URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+$$('[data-dab]').forEach(b=>b.onclick=()=>{dabMode=b.dataset.dab;$$('[data-dab]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+function dabDraw(){const c=$('#dabCv');c.width=dabImg.width;c.height=dabImg.height;const g=c.getContext('2d');g.drawImage(dabImg,0,0);const r=c.width/60;
+ [[dabW,'#00c2d6','teippi'],[dabD,'#ff3d6e','täplä']].forEach(([p,col,l])=>{if(!p)return;g.strokeStyle=col;g.lineWidth=Math.max(3,r/4);g.beginPath();g.arc(p[0],p[1],r,0,7);g.stroke();g.font=`700 ${r*1.4}px sans-serif`;g.fillStyle=col;g.fillText(l,p[0]+r*1.2,p[1]-r)})}
+$('#dabCv').addEventListener('pointerdown',e=>{if(!dabImg)return;const c=$('#dabCv'),R=c.getBoundingClientRect(),k=c.width/R.width,p=[(e.clientX-R.left)*k,(e.clientY-R.top)*k];
+ if(dabMode==='w'){dabW=p;dabMode='d';$$('[data-dab]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.dab==='d'))}else dabD=p;dabDraw();dabEval()});
+$('#dabReg').onchange=()=>dabEval();
+function dabAvg(p){const c=$('#dabCv'),g=c.getContext('2d'),r=Math.max(3,Math.round(c.width/120)),d=g.getImageData(Math.max(0,p[0]-r),Math.max(0,p[1]-r),2*r,2*r).data;let a=[0,0,0],n=0;
+ for(let i=0;i<d.length;i+=4){a[0]+=s2l(d[i]);a[1]+=s2l(d[i+1]);a[2]+=s2l(d[i+2]);n++}return a.map(v=>v/n)}
+function dabEval(){const R=$('#dabRes');if(!dabW||!dabD){R.innerHTML='';return}if(!lastCl.length){R.innerHTML='<p class="note">Avaa ensin värialueet tällä välilehdellä.</p>';return}
+ const c=$('#dabCv');
+ // sample from the photo itself, not the markers
+ const g=c.getContext('2d');g.drawImage(dabImg,0,0);const Wl=dabAvg(dabW),Dl=dabAvg(dabD);dabDraw();
+ const WH=s2l(245),cor=Dl.map((v,k)=>Math.min(1,v/Math.max(.02,Wl[k])*WH)),T=lastCl[+$('#dabReg').value||0],lab=lin2lab(...cor),de=Math.hypot(lab[0]-T.lab[0],lab[1]-T.lab[1],lab[2]-T.lab[2]);
+ const pal=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>({...p,lin:hex2rgb(p.c).map(s2l)}));let best=null;
+ pal.forEach(p=>[.05,.12,.25].forEach(w=>{const m=cor.map((v,k)=>Math.exp((1-w)*Math.log(Math.max(v,.002))+w*Math.log(Math.max(p.lin[k],.002)))),lb=lin2lab(...m),e=Math.hypot(lb[0]-T.lab[0],lb[1]-T.lab[1],lb[2]-T.lab[2]);if(!best||e<best.e)best={p,w,e,m}}));
+ const dL=lab[0]-T.lab[0],amt=w=>w<=.05?'ripaus':w<=.12?'pieni määrä':'reilusti';
+ let adv=de<4?'<b>Väri on hyvä.</b> Ero kuvaan on niin pieni, ettei silmä juuri erota sitä.':
+  `<b>${dL>4?'Täplä on vaaleampi kuin kuvassa.':dL<-4?'Täplä on tummempi kuin kuvassa.':'Vaaleus on lähellä, sävy eroaa.'}</b>`+(de>15&&T.mix?` Ero on suuri, joten sekoita uudelleen alueen ohjeen mukaan: <b>${T.mix.parts.map(([p,q])=>p.id+' '+q).join(' + ')}</b>.`:best&&best.e<de-1?` Lisää ${amt(best.w)} <b>${best.p.n.toLowerCase()}</b> (${best.p.id}), niin ero pienenee ${fmt(de,0)} → ${fmt(best.e,0)}.`:' Sekoita alusta uudelleen ohjeen mukaan.');
+ R.innerHTML=`<div class="mix" style="grid-template-columns:34px 34px 34px 1fr"><span class="sw" style="background:${rgbStr(T.srgb)}" title="Kuvan väri"></span><span class="sw" style="background:${rgbStr(cor.map(l2s))}" title="Sinun täpläsi"></span><span class="sw" style="background:${best?rgbStr(best.m.map(l2s)):'transparent'}" title="Korjauksen jälkeen"></span><span class="small">Kuva · täpläsi · korjattuna. Ero ${fmt(de,0)} (alle 4 on hyvä).</span></div><p class="note">${adv}</p>`}
+
+/* ---------- ask ---------- */
+let SMP=null,turns=[],aCtl=null,aFile=null,lastPal='',canTools=false,undoSnap=null;
+const AIDEF={anthropic:'claude-sonnet-5-5',openai:'gpt-4o',gemini:'gemini-2.5-flash'},AINAME={tili:'Claude-tili',anthropic:'Claude API',openai:'ChatGPT',gemini:'Gemini'};
+let AI={prov:'tili',keys:{},models:{}};try{const t=localStorage.getItem('pm-ai');if(t)AI={...AI,...JSON.parse(t)}}catch(e){}
+function aiSave(){try{localStorage.setItem('pm-ai',JSON.stringify(AI))}catch(e){}}
+function aiReady(){return AI.prov==='tili'?!!SMP:!!(AI.keys[AI.prov]||'').trim()}
+function aiUI(){$('#aiProv').value=AI.prov;const ext=AI.prov!=='tili';$('#aiKeyBox').hidden=!ext;
+ if(ext){$('#aiKey').value=AI.keys[AI.prov]||'';$('#aiModel').value=AI.models[AI.prov]||AIDEF[AI.prov]}
+ $('#aiNow').textContent=AINAME[AI.prov]+(aiReady()?'':' (ei käytössä)');const ok=aiReady();$('#askOn').hidden=false;$('#askSend').disabled=!ok;$('#askOff').hidden=ok;
+ $('#askImgs').hidden=AI.prov==='tili'?!smpImages:false;if(!ok)$('#aiSet').open=true}
+let smpImages=false;
+function extPrompt(){const q=$('#askBox').value.trim()||'(kirjoita kysymyksesi tähän)';
+ const tl=AI_TOOLS.map(t=>`- ${t.name}(${Object.keys((t.inputSchema&&t.inputSchema.properties)||{}).join(', ')}): ${t.description}`).join('\n');
+ return askContext().replace(/Voit käyttää ohjelmaa työkaluilla[^.]*\.[^.]*\./,'')+`
+
+Et pysty käyttämään ohjelmaa suoraan. Jos ehdotat muutoksia pisteisiin tai muihin asetuksiin, kirjoita vastauksesi loppuun rivi PISTEMITTARI-MUUTOKSET ja heti sen perään yksi JSON-taulukko, esimerkiksi:
+PISTEMITTARI-MUUTOKSET
+[{"tyokalu":"siirra_piste","syote":{"numero":12,"dy_mm":-3}}]
+Käyttäjä liittää vastauksesi ohjelmaan, joka tekee muutokset. Käytettävissä olevat työkalut:
+${tl}
+
+Kysymys: ${q}`}
+function extDone(m){$('#askCopyMsg').textContent=m}
+$('#askCopy').onclick=()=>{const t=extPrompt(),ta=$('#askCopyTxt');ta.value=t;
+ try{navigator.clipboard.writeText(t).then(()=>extDone('Kopioitu. Avaa tekoälysovellus ja liitä teksti.'),()=>{ta.hidden=false;ta.select();extDone('Kopioi alla oleva teksti käsin.')})}catch(e){ta.hidden=false;ta.select();extDone('Kopioi alla oleva teksti käsin.')}};
+$('#askShare').onclick=async()=>{const t=extPrompt();if(!navigator.share){extDone('Tämä selain ei tue jakamista. Käytä Kopioi-nappia.');return}
+ const data={title:'Pistemittari',text:t};try{if($('#aRef').checked&&work){const bl=await refImage(),file=new File([bl],'pistemittari.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]}))data.files=[file]}}catch(e){}
+ try{await navigator.share(data);extDone('Jaettu. Kun tekoäly vastaa, kopioi vastaus ja liitä se alle.')}catch(e){if(e&&e.name==='AbortError')return;try{delete data.files;await navigator.share(data);extDone('Jaettu ilman kuvaa.')}catch(e2){extDone('Jakaminen ei onnistunut tässä näkymässä. Käytä Kopioi-nappia.')}}};
+$('#extApply').onclick=async()=>{const t=$('#extAns').value,R=$('#extRes');const k=t.indexOf('PISTEMITTARI-MUUTOKSET'),from=t.indexOf('[',k<0?0:k),to=t.lastIndexOf(']');
+ if(from<0||to<from){R.textContent='Vastauksesta ei löytynyt muutoksia. Tekoäly ei siis ehdottanut muutoksia, tai osa vastauksesta jäi kopioimatta.';return}
+ let list;try{list=JSON.parse(t.slice(from,to+1))}catch(e){R.textContent='Muutoskoodi oli virheellinen. Pyydä tekoälyä kirjoittamaan PISTEMITTARI-MUUTOKSET-lohko uudelleen.';return}
+ if(!Array.isArray(list)){R.textContent='Muutoskoodi oli virheellinen.';return}
+ aCtl=new AbortController();undoSnap=null;const out=[];for(const c of list.slice(0,60)){const name=c&&(c.tyokalu||c.tool||c.name),inp=c&&(c.syote||c.input||c.args)||{};out.push(await runTool(String(name),inp))}
+ R.textContent=`Tehty ${out.length} muutosta:\n`+out.join('\n');R.style.whiteSpace='pre-wrap';$('#askUndo').hidden=!undoSnap;$('#extUndo').hidden=!undoSnap};
+$('#extUndo').onclick=()=>{$('#askUndo').click();$('#extUndo').hidden=true;$('#extRes').textContent='Muutokset kumottu.'};
+$('#aiProv').onchange=e=>{AI.prov=e.target.value;aiSave();aiUI()};
+$('#aiKey').onchange=e=>{AI.keys[AI.prov]=e.target.value.trim();aiSave();aiUI()};
+$('#aiModel').onchange=e=>{AI.models[AI.prov]=e.target.value.trim()||AIDEF[AI.prov];aiSave();aiUI()};
+(async()=>{try{SMP=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){SMP=null}
+ if(SMP){try{const L=await SMP.limits();smpImages=!!(L&&L.images);canTools=!!(L&&L.tools)}catch(e){}}
+ if(!SMP&&AI.prov==='tili'){const k=['anthropic','openai','gemini'].find(p=>AI.keys[p]);if(k)AI.prov=k}
+ aiUI()})();
+/* --- external providers --- */
+async function blob64(b){const bm=await createImageBitmap(b),k=Math.min(1,1568/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.85).split(',')[1]}
+async function jpost(url,headers,body,signal){let res;try{res=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal})}
+ catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};throw{code:'network',message:location.hostname.endsWith('claude.ai')||location.hostname.endsWith('claudeusercontent.com')?'Tällä claude.ai-sivulla muut tekoälyt on estetty. Käytä ohjelman omaa kopiota tai valitse Claude-tili.':'Yhteys palveluun ei onnistunut. Tarkista nettiyhteys.'}}
+ const j=await res.json().catch(()=>({}));if(!res.ok)throw{code:'api',message:(res.status===401||res.status===403?'API-avain ei kelpaa. ':res.status===404?'Mallia ei löytynyt, tarkista Malli-kenttä. ':res.status===429?'Käyttöraja tai saldo täynnä. ':'')+((j.error&&(j.error.message||j.error))||('Virhe '+res.status))};return j}
+async function runTool(name,input){const t=AI_TOOLS.find(x=>x.name===name);if(!t)return'Error: tuntematon työkalu';try{const r0=await t.execute(input||{},{signal:aCtl.signal});return typeof r0==='string'?r0:JSON.stringify(r0)}catch(e){return'Error: '+(e&&e.message||e)}}
+async function askExternal(system,hist,imgs,signal,show){const prov=AI.prov,key=AI.keys[prov],model=AI.models[prov]||AIDEF[prov],b64=[];for(const b of imgs)b64.push(await blob64(b));
+ let log='';const say=t=>{if(t){log+=(log?'\n\n':'')+t;show(log)}};
+ if(prov==='anthropic'){const msgs=hist.map((m,i)=>({role:m.role,content:i===hist.length-1&&b64.length?[...b64.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text:m.content}]:m.content}));
+  const tools=AI_TOOLS.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema||{type:'object',properties:{}}}));
+  for(let round=0;round<8;round++){const j=await jpost('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model,max_tokens:2500,system,messages:msgs,tools},signal);
+   say((j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n'));const uses=(j.content||[]).filter(c=>c.type==='tool_use');if(!uses.length||j.stop_reason!=='tool_use')break;
+   msgs.push({role:'assistant',content:j.content});const res=[];for(const u of uses)res.push({type:'tool_result',tool_use_id:u.id,content:await runTool(u.name,u.input)});msgs.push({role:'user',content:res})}}
+ else if(prov==='openai'){const msgs=[{role:'system',content:system},...hist.map((m,i)=>({role:m.role,content:i===hist.length-1&&b64.length?[{type:'text',text:m.content},...b64.map(d=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+d}}))]:m.content}))];
+  const tools=AI_TOOLS.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.inputSchema||{type:'object',properties:{}}}}));
+  for(let round=0;round<8;round++){const j=await jpost('https://api.openai.com/v1/chat/completions',{Authorization:'Bearer '+key},{model,messages:msgs,tools},signal);
+   const m=j.choices&&j.choices[0]&&j.choices[0].message;if(!m)break;say(m.content||'');if(!m.tool_calls||!m.tool_calls.length)break;msgs.push(m);
+   for(const c of m.tool_calls){let a={};try{a=JSON.parse(c.function.arguments||'{}')}catch(e){}msgs.push({role:'tool',tool_call_id:c.id,content:await runTool(c.function.name,a)})}}}
+ else{const contents=hist.map((m,i)=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content},...(i===hist.length-1?b64.map(d=>({inlineData:{mimeType:'image/jpeg',data:d}})):[])]}));
+  const decl=AI_TOOLS.map(t=>{const d={name:t.name,description:t.description};if(t.inputSchema&&t.inputSchema.properties&&Object.keys(t.inputSchema.properties).length)d.parameters=t.inputSchema;return d});
+  for(let round=0;round<8;round++){const j=await jpost(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{},{systemInstruction:{parts:[{text:system}]},contents,tools:[{functionDeclarations:decl}]},signal);
+   const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];say(parts.filter(p=>p.text).map(p=>p.text).join(''));const calls=parts.filter(p=>p.functionCall);if(!calls.length)break;
+   contents.push({role:'model',parts});const resp=[];for(const p of calls)resp.push({functionResponse:{name:p.functionCall.name,response:{result:await runTool(p.functionCall.name,p.functionCall.args)}}});contents.push({role:'user',parts:resp})}}
+ if(!log)throw{code:'empty',message:'Tekoäly ei vastannut. Kokeile uudelleen.'};return log}
+const ptN=n=>{const i=Math.round(Number(n))-1;if(!(i>=0&&i<S.pts.length))throw new Error('Pistettä '+n+' ei ole. Pisteitä on '+S.pts.length+'.');return i};
+const cmNum=(v,max)=>{const x=Number(v);if(!isFinite(x)||x<0||x>max)throw new Error('Mitta '+v+' ei ole kankaalla (0–'+max+' cm).');return x};
+function snap(){if(!undoSnap)undoSnap=JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cw:S.cw,ch:S.ch,crop:S.crop,paints:S.paints,cur:S.cur,tapes:S.tapes||null})}
+let needWork=false,needColors=false;
+function afterEdit(){if(needWork){needWork=false;buildWork();syncInputs()}save();if(work&&cssW){draw()}selbar();if(needColors){needColors=false;colorDirty=true;if(tab==='varit')renderColors()}if(tab==='ohje')renderOhje();renderPaints();$('#askUndo').hidden=!undoSnap}
+const AI_TOOLS=[
+ {name:'siirra_piste',description:'Siirtää olemassa olevan mittapisteen uuteen paikkaan. Anna joko uusi paikka cm kankaan vasemmasta yläkulmasta (x_cm, y_cm) tai siirtymä milleinä (dx_mm oikealle +, dy_mm alas +). Palauttaa pisteen uuden paikan.',
+  inputSchema:{type:'object',properties:{numero:{type:'integer'},x_cm:{type:'number'},y_cm:{type:'number'},dx_mm:{type:'number'},dy_mm:{type:'number'}},required:['numero']},
+  execute(a){const i=ptN(a.numero);snap();const p=S.pts[i];
+   if(a.x_cm!=null||a.y_cm!=null){if(a.x_cm!=null)p.u=cmNum(a.x_cm,S.cw)/S.cw;if(a.y_cm!=null)p.v=cmNum(a.y_cm,S.ch)/S.ch}
+   else{p.u=clamp(p.u+(Number(a.dx_mm)||0)/(S.cw*10));p.v=clamp(p.v+(Number(a.dy_mm)||0)/(S.ch*10))}
+   afterEdit();return`Piste ${i+1}: x ${fmt(p.u*S.cw)} cm, y ${fmt(p.v*S.ch)} cm`}},
+ {name:'lisaa_piste',description:'Lisää uuden mittapisteen cm kankaan vasemmasta yläkulmasta. Valinnainen naru=true merkitsee tarkaksi kohdaksi (kolmiomittaus). Valinnainen jalkeen=numero lisää pisteen sen pisteen perään piirtojärjestyksessä. Palauttaa uuden numeron.',
+  inputSchema:{type:'object',properties:{x_cm:{type:'number'},y_cm:{type:'number'},naru:{type:'boolean'},jalkeen:{type:'integer'}},required:['x_cm','y_cm']},
+  execute(a){snap();const p={u:cmNum(a.x_cm,S.cw)/S.cw,v:cmNum(a.y_cm,S.ch)/S.ch,t:!!a.naru,done:false};let at=S.pts.length;if(a.jalkeen!=null)at=ptN(a.jalkeen)+1;S.pts.splice(at,0,p);afterEdit();return`Lisätty piste ${at+1}`}},
+ {name:'poista_piste',description:'Poistaa mittapisteen numerolla. Myöhempien pisteiden numerot pienenevät yhdellä.',
+  inputSchema:{type:'object',properties:{numero:{type:'integer'}},required:['numero']},
+  execute(a){const i=ptN(a.numero);snap();S.pts.splice(i,1);sel=-1;afterEdit();return`Poistettu piste ${i+1}. Pisteitä nyt ${S.pts.length}.`}},
+ {name:'aseta_naru',description:'Merkitsee pisteen tarkaksi kohdaksi (naru=true), jolloin se saa kolmiomittauksen, tai poistaa merkinnän.',
+  inputSchema:{type:'object',properties:{numero:{type:'integer'},naru:{type:'boolean'}},required:['numero','naru']},
+  execute(a){const i=ptN(a.numero);snap();S.pts[i].t=!!a.naru;afterEdit();return`Piste ${i+1} naru=${!!a.naru}`}},
+ {name:'lisaa_apuviiva',description:'Lisää apuviivan: suunta "vaaka" (paikka = y cm ylhäältä) tai "pysty" (paikka = x cm vasemmalta).',
+  inputSchema:{type:'object',properties:{suunta:{type:'string',enum:['vaaka','pysty']},paikka_cm:{type:'number'}},required:['suunta','paikka_cm']},
+  execute(a){snap();const v=String(a.suunta)==='pysty';S.guides.push({t:v?'v':'h',p:cmNum(a.paikka_cm,v?S.cw:S.ch)/(v?S.cw:S.ch)});afterEdit();return'Apuviiva lisätty'}},
+ {name:'aseta_tarkennusalue',description:'Asettaa tarkennusalueen suorakulmion cm:nä kankaan vasemmasta yläkulmasta (vasen, ylä, oikea, ala).',
+  inputSchema:{type:'object',properties:{vasen_cm:{type:'number'},yla_cm:{type:'number'},oikea_cm:{type:'number'},ala_cm:{type:'number'}},required:['vasen_cm','yla_cm','oikea_cm','ala_cm']},
+  execute(a){snap();const x0=cmNum(a.vasen_cm,S.cw),x1=cmNum(a.oikea_cm,S.cw),y0=cmNum(a.yla_cm,S.ch),y1=cmNum(a.ala_cm,S.ch);if(x1-x0<.5||y1-y0<.5)throw new Error('Alue on liian pieni');S.box={u0:x0/S.cw,u1:x1/S.cw,v0:y0/S.ch,v1:y1/S.ch};afterEdit();return'Tarkennusalue asetettu'}},
+ {name:'poista_tarkennusalue',description:'Poistaa tarkennusalueen.',execute(){snap();S.box=null;afterEdit();return'Poistettu'}},
+ {name:'poista_apuviiva',description:'Poistaa käyttäjän apuviivan numerolla (1 = ensimmäinen oma apuviiva kontekstin listassa keskiviivojen jälkeen). Keskiviivoja ei voi poistaa.',
+  inputSchema:{type:'object',properties:{numero:{type:'integer'}},required:['numero']},
+  execute(a){const i=Math.round(Number(a.numero))-1;if(!(i>=0&&i<S.guides.length))throw new Error('Omia apuviivoja on '+S.guides.length);snap();S.guides.splice(i,1);afterEdit();return'Apuviiva poistettu'}},
+ {name:'ehdota_pisteet',description:'Korvaa KAIKKI mittapisteet ohjelman automaattisilla ehdotuksilla (10–80 kpl) piirtojärjestyksessä. Käytä vain kun käyttäjä pyytää aloittamaan pisteet alusta.',
+  inputSchema:{type:'object',properties:{maara:{type:'integer'}},required:['maara']},
+  execute(a){const n=Math.max(10,Math.min(80,Math.round(Number(a.maara)||35)));snap();S.pts=tour(suggest(n));S.cur=0;sel=-1;afterEdit();return`${S.pts.length} pistettä ehdotettu`}},
+ {name:'lisaa_tarkat_pisteet_alueelle',description:'Lisää automaattisesti tarkkoja (naru) pisteitä annetun suorakulmion sisälle (cm kankaan vasemmasta yläkulmasta), esim. kasvoille. maara 4–30.',
+  inputSchema:{type:'object',properties:{vasen_cm:{type:'number'},yla_cm:{type:'number'},oikea_cm:{type:'number'},ala_cm:{type:'number'},maara:{type:'integer'}},required:['vasen_cm','yla_cm','oikea_cm','ala_cm']},
+  execute(a){const R={u0:cmNum(a.vasen_cm,S.cw)/S.cw,u1:cmNum(a.oikea_cm,S.cw)/S.cw,v0:cmNum(a.yla_cm,S.ch)/S.ch,v1:cmNum(a.ala_cm,S.ch)/S.ch};if(R.u1-R.u0<.01||R.v1-R.v0<.01)throw new Error('Alue on liian pieni');
+   snap();const n=Math.max(4,Math.min(30,Math.round(Number(a.maara)||12))),add=tour(suggest(n,R));add.forEach(p=>p.t=true);const s0=S.pts.length;S.pts=S.pts.concat(add);afterEdit();return`Lisätty pisteet ${s0+1}–${S.pts.length}`}},
+ {name:'jarjesta_pisteet',description:'Järjestää kaikki pisteet piirtojärjestykseen (lähin seuraava). Numerot muuttuvat.',execute(){snap();S.pts=tour(S.pts);sel=-1;afterEdit();return'Järjestetty'}},
+ {name:'merkitse_tehdyksi',description:'Merkitsee pisteet tehdyiksi tai tekemättömiksi kankaalla. numerot = lista numeroita.',
+  inputSchema:{type:'object',properties:{numerot:{type:'array',items:{type:'integer'}},tehty:{type:'boolean'}},required:['numerot','tehty']},
+  execute(a){const L=Array.isArray(a.numerot)?a.numerot:[];snap();L.forEach(n=>{S.pts[ptN(n)].done=!!a.tehty});afterEdit();return`${L.length} pistettä päivitetty`}},
+ {name:'nayta_piste',description:'Asettaa Mittaa-välilehden suuren kortin näyttämään annetun pisteen.',
+  inputSchema:{type:'object',properties:{numero:{type:'integer'}},required:['numero']},
+  execute(a){S.cur=ptN(a.numero);afterEdit();return'Näytetään piste '+(S.cur+1)}},
+ {name:'aseta_kankaan_koko',description:'Muuttaa kankaan leveyden ja korkeuden (cm, 5–400). Kuva rajataan uuteen muotoon; pisteet pysyvät samoissa kohdissa kuvassa.',
+  inputSchema:{type:'object',properties:{leveys_cm:{type:'number'},korkeus_cm:{type:'number'}},required:['leveys_cm','korkeus_cm']},
+  execute(a){const w=Number(a.leveys_cm),h=Number(a.korkeus_cm);if(!(w>=5&&w<=400&&h>=5&&h<=400))throw new Error('Koko 5–400 cm');snap();S.cw=w;S.ch=h;needWork=true;needColors=true;afterEdit();return`Kangas ${fmt(w)} × ${fmt(h)} cm`}},
+ {name:'aseta_rajaus',description:'Siirtää kuvan rajausta, kun kuvan ja kankaan muoto eroavat: 0 = vasen/ylä reuna, 0.5 = keskellä, 1 = oikea/ala reuna.',
+  inputSchema:{type:'object',properties:{kohta:{type:'number'}},required:['kohta']},
+  execute(a){snap();S.crop=clamp(Number(a.kohta));needWork=true;needColors=true;afterEdit();return'Rajaus '+S.crop}},
+ {name:'aseta_omat_varit',description:'Asettaa käyttäjän käytössä olevat öljyvärit lyhenteillä: TV LM BU KO KK SK KP CR UM PS KS FS FV. Sekoitukset lasketaan uudelleen.',
+  inputSchema:{type:'object',properties:{lyhenteet:{type:'array',items:{type:'string'}}},required:['lyhenteet']},
+  execute(a){const ids=(Array.isArray(a.lyhenteet)?a.lyhenteet:[]).map(x=>String(x).toUpperCase()).filter(x=>PAINTS.some(p=>p.id===x));if(!ids.length)throw new Error('Ei tunnettuja värejä');snap();S.paints=ids;needColors=true;afterEdit();return'Värit: '+ids.join(' ')}},
+ {name:'aseta_varialueiden_maara',description:'Asettaa värialueiden määrän (5–18) Värit-välilehdellä ja laskee alueet ja sekoitukset uudelleen.',
+  inputSchema:{type:'object',properties:{maara:{type:'integer'}},required:['maara']},
+  execute(a){const n=Math.max(5,Math.min(18,Math.round(Number(a.maara)||10)));$('#kN').value=n;$('#kNV').textContent=n;needColors=true;afterEdit();return'Alueita '+n}},
+ {name:'aseta_teippiristit',description:'Asettaa Tarkista kuvalla -toiminnon neljän teippiristin paikat (cm kankaan vasemmasta yläkulmasta), järjestyksessä vasen ylä, oikea ylä, oikea ala, vasen ala, ja vaihtaa tilaan "4 teippiä mihin tahansa".',
+  inputSchema:{type:'object',properties:{ristit:{type:'array',items:{type:'object',properties:{x_cm:{type:'number'},y_cm:{type:'number'}}}}},required:['ristit']},
+  execute(a){const L=Array.isArray(a.ristit)?a.ristit:[];if(L.length!==4)throw new Error('Tarvitaan 4 ristiä');snap();S.tapes=L.map(t=>[cmNum(t.x_cm,S.cw),cmNum(t.y_cm,S.ch)]);cN='free';S.chkN='free';
+   $$('[data-cn]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cn==='free'));cTapesUI();cIntro();if(cImg&&cPts.length===4)cCompute();afterEdit();return'Teippiristit asetettu'}},
+ {name:'vaihda_valilehti',description:'Näyttää käyttäjälle välilehden: kuva, merkitse, mittaa, varit tai kysy.',
+  inputSchema:{type:'object',properties:{valilehti:{type:'string',enum:['kuva','merkitse','mittaa','varit','kysy']}},required:['valilehti']},
+  execute(a){const m={kuva:'kuva',merkitse:'merkitse',mittaa:'ohje',varit:'varit',kysy:'kysy'}[String(a.valilehti)];if(!m)throw new Error('Tuntematon välilehti');show(m);return'Näytetään '+a.valilehti}}];
+function askContext(){const W=S.cw,H=S.ch;
+ const pts=S.pts.slice(0,120).map((p,i)=>`${i+1}: x ${fmt(p.u*W)} cm, y ${fmt(p.v*H)} cm${p.t?' (naru)':''}${p.done?' (merkitty)':''}`).join('\n');
+ const gl=allGuides().map(g=>(g.c?'keskiviiva ':'apuviiva ')+(g.t==='v'?`pysty x ${fmt(g.p*W)} cm`:`vaaka y ${fmt(g.p*H)} cm`)).join('; ');
+ const bx=S.box?`Tarkennusalue: x ${fmt(S.box.u0*W)}–${fmt(S.box.u1*W)} cm, y ${fmt(S.box.v0*H)}–${fmt(S.box.v1*H)} cm.`:'Ei tarkennusaluetta.';
+ const tp=cN==='free'&&tapesOk()?'Teippiristit: '+S.tapes.map((t,i)=>`T${i+1} (${fmt(t[0])}, ${fmt(t[1])}) cm`).join(', ')+'.':'';
+ const paints=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>`${p.id} ${p.n}`).join(', ');
+ return `Olet maalausavustaja Pistemittari-ohjelmassa. Käyttäjä maalaa öljyväreillä kankaalle ja siirtää referenssikuvan käsin ilman projektoria tai tulostusta: apuviivat, numeroidut mittapisteet cm kankaan vasemmasta yläkulmasta (x oikealle, y alas), kolmiomittaus narulla kahdesta yläkulmasta, tarkennusalue kasvoille sekä burnt umber -pohjamaalaus, värialueet ja sekoitukset osina omista väreistä. Vastaa suomeksi, selkeästi ja lyhyesti, ja anna mitat senttimetreinä tai milleinä. Voit käyttää ohjelmaa työkaluilla (pisteet, apuviivat, tarkennusalue, kankaan koko ja rajaus, omat värit, värialueet, teippiristit, välilehdet), kun käyttäjä pyytää tai kun se selvästi auttaa; kerro aina lopuksi lyhyesti, mitä muutit (käyttäjä voi kumota muutokset napista). Pisteiden numerot ovat 1-alkuisia. Jos käyttäjä pyytää muutosta itse ohjelman toimintaan, kerro että sen voi pyytää Clauden projektikeskustelussa.
+
+Nykyinen työ: ${S.sample?'esimerkkikuva (purjevene)':(S.name||'nimetön')}. Kangas ${fmt(W)} × ${fmt(H)} cm. ${bx} ${tp}
+Apuviivat: ${gl}.
+Nyt mitattava piste: ${S.pts.length?S.cur+1:'-'}.
+Mittapisteet:
+${pts||'ei pisteitä'}
+Käyttäjän öljyvärit: ${paints}.${lastPal?'\nVärialueet ja ohjelman laskemat sekoitukset: '+lastPal:''}`}
+function refImage(){const k=Math.min(1,1400/Math.max(work.width,work.height)),c=document.createElement('canvas');c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);const g=c.getContext('2d');
+ g.drawImage(work,0,0,c.width,c.height);const fs=Math.max(12,c.width/55);g.font=`700 ${fs}px monospace`;g.textBaseline='middle';
+ if(S.box){g.strokeStyle='#b78cff';g.lineWidth=2;g.strokeRect(S.box.u0*c.width,S.box.v0*c.height,(S.box.u1-S.box.u0)*c.width,(S.box.v1-S.box.v0)*c.height)}
+ S.pts.forEach((p,i)=>{const x=p.u*c.width,y=p.v*c.height;g.fillStyle='#ff3d6e';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.lineWidth=3;g.strokeStyle='#000';g.strokeText(i+1,x+6,y-8);g.fillStyle='#fff';g.fillText(i+1,x+6,y-8)});
+ return new Promise(res=>c.toBlob(res,'image/jpeg',.85))}
+function addMsg(who,text){const d=document.createElement('div');d.className='msg '+(who==='me'?'me':'ai');const w=document.createElement('span');w.className='who';w.textContent=who==='me'?'Sinä':'Tekoäly';const t=document.createElement('span');t.textContent=text;d.append(w,t);$('#chat').appendChild(d);d.scrollIntoView({block:'nearest'});return t}
+$('#aFile').onchange=e=>{aFile=e.target.files[0]||null;$('#aFileName').textContent=aFile?aFile.name:''};
+$('#askClear').onclick=()=>{turns=[];$('#chat').innerHTML=''};
+$('#askStop').onclick=()=>aCtl&&aCtl.abort();
+$('#askUndo').onclick=()=>{if(!undoSnap)return;const o=JSON.parse(undoSnap);needWork=o.cw!==S.cw||o.ch!==S.ch||o.crop!==S.crop;needColors=true;Object.assign(S,o);undoSnap=null;sel=-1;afterEdit();addMsg('ai','Tekoälyn muutokset kumottu.')};
+$('#askSend').onclick=async()=>{const q=$('#askBox').value.trim();if(!q||!aiReady())return;
+ $('#askBox').value='';addMsg('me',q);const out=addMsg('ai','Mietitään…');
+ const imgs=[],desc=[];
+ try{if(!$('#askImgs').hidden){
+  if($('#aRef').checked&&work){imgs.push(await refImage());desc.push('referenssikuva rajattuna kankaan muotoon, numeroidut mittapisteet piirrettynä')}
+  if($('#aChk').checked&&cOut){imgs.push(await new Promise(r=>$('#chkOut').toBlob(r,'image/jpeg',.85)));desc.push('tarkistuskuva kankaasta oikaistuna, referenssi läpikuultavana päällä ja pisteet ristein')}
+  if(aFile){imgs.push(aFile);desc.push('käyttäjän oma kuva')}}}catch(e){}
+ const content=q+(imgs.length?`\n\n[Liitteenä kuvat järjestyksessä: ${desc.join('; ')}.]`:'');
+ turns.push({role:'user',content});if(turns.length>12)turns=turns.slice(-12);while(turns[0]&&turns[0].role!=='user')turns.shift();
+ aCtl=new AbortController();$('#askSend').disabled=true;$('#askStop').hidden=false;
+ try{const opt={signal:aCtl.signal,onText:({text})=>{out.textContent=text}};if(imgs.length)opt.images=imgs;
+  undoSnap=null;$('#askUndo').hidden=true;if(canTools)opt.tools=AI_TOOLS;else opt.cache=false;
+  let text,truncated=false;
+  if(AI.prov==='tili')({text,truncated}=await SMP([{role:'user',content:askContext()},...turns],opt));
+  else text=await askExternal(askContext(),turns,imgs,aCtl.signal,t=>{out.textContent=t});
+  out.textContent=text+(truncated?'\n\n(Vastaus katkesi. Kysy pienempi kokonaisuus kerrallaan.)':'');turns.push({role:'assistant',content:text});
+  aFile=null;$('#aFile').value='';$('#aFileName').textContent=''}
+ catch(e){const m={cancelled:'Pysäytetty.',not_granted:'Kysyminen on estetty tälle ohjelmalle.',sampling_disabled:'Tekoäly ei ole käytettävissä tällä tilillä.',rate_limited:'Liian monta kysymystä tai käyttöraja täynnä. Kokeile hetken päästä uudelleen.',image_rejected:'Kuvaa ei voitu lähettää. Kokeile toista kuvaa.',images_unavailable:'Kuvia ei voi lähettää tässä näkymässä. Poista kuvaruksit ja kysy uudelleen.',refused:'Tekoäly ei vastannut tähän. Muotoile kysymys toisin.',session_expired:'Kirjaudu Claudeen uudelleen.'};
+  out.textContent=(e&&e.text?e.text+'\n\n':'')+(m[e&&e.code]||(e&&e.message)||'Yhteysvirhe. Kokeile uudelleen.');turns.pop();
+  if(e&&(e.code==='not_granted'||e.code==='sampling_disabled')&&AI.prov==='tili'){SMP=null;aiUI()}}
+ finally{$('#askSend').disabled=false;$('#askStop').hidden=true}};
+
+/* ---------- tabs ---------- */
+let tab='kuva';
+function show(t){tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ ['kuva','merkitse','ohje','varit','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);
+ if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar()}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit')setTimeout(renderColors,30);}
+$$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+window.addEventListener('resize',()=>{if(tab==='merkitse')sizeEditor()});
+
+/* ---------- image edits ---------- */
+const EF={eAng:'ang',eBr:'br',eCt:'ct',eSat:'sat',eVl:'vl',eVr:'vr',eVt:'vt',eVb:'vb',eVw:'vw'};
+function edSync(){const e={...ED0,...(S.ed||{})};Object.entries(EF).forEach(([id,k])=>{const el=$('#'+id);if(el)el.value=e[k];const v=$('#'+id+'V');if(v)v.textContent=String(e[k]).replace('.',',')});$('#eFlip').setAttribute('aria-pressed',!!e.flip);
+ $('#editPanel').hidden=!!S.sample;}
+let edT;function edApply(msg){clearTimeout(edT);$('#eMsg').textContent='Lasketaan…';edT=setTimeout(()=>{src=applyEdits();buildWork();segCache.clear();try{S.thumb=thumbOf(src)}catch(e){}save();if(tab==='merkitse')sizeEditor();$('#eMsg').textContent=msg||'Muokkaus tehty. Kuvan muodot ja pisteet pysyvät paikallaan.'},30)}
+Object.entries(EF).forEach(([id,k])=>{const el=$('#'+id);el.oninput=()=>{const v=$('#'+id+'V');if(v)v.textContent=String(el.value).replace('.',',')};el.onchange=()=>{S.ed={...ED0,...(S.ed||{}),[k]:+el.value};edApply()}});
+$('#eRotL').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.rot=(S.ed.rot+3)%4;edApply('Käännetty. Tarkista kankaan koko ja rajaus.')};
+$('#eRotR').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.rot=(S.ed.rot+1)%4;edApply('Käännetty. Tarkista kankaan koko ja rajaus.')};
+$('#eFlip').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.flip=!S.ed.flip;edSync();edApply()};
+$('#eReset').onclick=()=>{S.ed={...ED0};edSync();edApply('Alkuperäinen kuva palautettu.')};
+$('#eVigAuto').onclick=()=>{vigAuto();edSync();const e=S.ed;edApply(`Usva tunnistettu: vasen ${fmt(e.vl*100,0)} %, oikea ${fmt(e.vr*100,0)} %, ylä ${fmt(e.vt*100,0)} %, ala ${fmt(e.vb*100,0)} %. Hienosäädä liukusäätimillä tarvittaessa.`)};
+
+/* ---------- kuva tab ---------- */
+function syncInputs(){if(typeof edSync==='function')edSync();$('#cw').value=S.cw;$('#ch').value=S.ch;$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample}
+const onSize=()=>{const w=+$('#cw').value,h=+$('#ch').value;if(w>=5&&h>=5){S.cw=w;S.ch=h;buildWork();save()}};
+$('#cw').onchange=onSize;$('#wName').onchange=e=>{if(!S.sample){S.name=e.target.value.trim()||'Nimetön';save()}};$('#ch').onchange=onSize;
+$('#crop').oninput=e=>{S.crop=+e.target.value;buildWork();save()};
+function loadRef(f){if(!f||!/^image\//.test(f.type))return;const im=new Image();im.onload=()=>{
+ S.ed={...ED0};setSrcFromImage(im);S.sample=false;S.crop=.5;S.guides=[];S.box=null;S.cur=0;S.chkImg=null;S.chkPts=null;
+ S.id='w'+Date.now();S.name=(f.name||'Kuva').replace(/\.[^.]+$/,'').slice(0,60)||'Kuva';S.created=Date.now();
+ try{S.img=src.toDataURL('image/jpeg',.9);S.thumb=thumbOf(src)}catch(er){S.img=null}
+ buildWork();S.pts=tour(suggest(35));syncInputs();save();URL.revokeObjectURL(im.src);
+ $('#resetMsg').textContent='Kuva ladattu ja 35 pistettä ehdotettu. Tarkista rajaus ja siirry välilehdelle 2.';};
+ im.onerror=()=>{$('#resetMsg').textContent='Tätä kuvatiedostoa ei voi avata. Kokeile JPG- tai PNG-kuvaa (iPhonella: Asetukset → Kamera → Muodot → Yhteensopivin).'};im.src=URL.createObjectURL(f)}
+$('#file').onchange=e=>loadRef(e.target.files[0]);
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){loadRef(it.getAsFile());show('kuva')}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer?.files?.[0];if(f){loadRef(f);show('kuva')}});
+let resetArmed=false;
+$('#resetBtn').onclick=()=>{S={...S,id:null,name:'',sample:true,img:null,chkImg:null,chkPts:null,crop:.5,cur:0};sel=-1;bootSample();syncInputs();restoreCheck();renderWorks();try{localStorage.removeItem(KEY+'-last')}catch(e){}};
+
+/* ---------- boot ---------- */
+function bootSample(){src=makeSample();S.sample=true;buildWork();S.pts=tour(suggest(35));S.guides=[{t:'h',p:.62}];
+ S.box={u0:.27,v0:.70,u1:.77,v1:.82};S.pts.forEach(p=>{if(p.u>S.box.u0&&p.u<S.box.u1&&p.v>S.box.v0&&p.v<S.box.v1)p.t=true})}
+renderPaints();
+(async()=>{await IDB.open();
+ const lastId=(()=>{try{return localStorage.getItem(KEY+'-last')}catch(e){return null}})(),saved=load();
+ if(saved&&saved.img&&!saved.id&&IDB.db){saved.id='w'+Date.now();saved.name='Aiempi työ';saved.sample=false;await IDB.put(saved);try{localStorage.setItem(KEY,JSON.stringify({cw:saved.cw,ch:saved.ch}));localStorage.setItem(KEY+'-last',saved.id)}catch(e){}openWork(saved.id);return}
+ if(lastId&&IDB.db){const w=await IDB.get(lastId);if(w&&w!==true){openWork(lastId);return}}
+ if(saved){S.cw=saved.cw||S.cw;S.ch=saved.ch||S.ch;if(saved.paints)S.paints=saved.paints}
+ bootSample();syncInputs();renderWorks();renderPaints()})();
+})();
+</script>
+
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
