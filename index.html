@@ -254,6 +254,7 @@ details summary{cursor:pointer;font-weight:600}
       <button class="btn" id="sugBoxBtn">Lisää 12 pistettä tarkennusalueelle</button>
       <button class="btn" id="orderBtn">Järjestä piirtojärjestykseen</button>
     </div>
+    <div class="row"><button class="btn" id="clrBtn">Tyhjennä kaikki pisteet ja apuviivat</button><button class="btn" id="clrUndo" hidden>Palauta tyhjennetyt</button></div>
     <p class="small muted">Ohjelma etsii kulmat ja selvät reunat. Tarkista ehdotukset ja siirrä pisteet ääriviivoille, joita haluat piirtää. Merkitse kasvojen, käsien ja jalkojen pisteet <b>naru</b>-merkillä, niin ne saavat kolmiomittauksen.</p>
   </div>
 </section>
@@ -660,6 +661,11 @@ function selbar(){
 $$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));stage.classList.toggle('pan',mode==='katso')});
 $$('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.zoom;$$('[data-zoom]').forEach(x=>x.setAttribute('aria-pressed',x===b));sizeEditor()});
 $('#nSug').oninput=e=>$('#nSugV').textContent=e.target.value;
+let resetArm=false,resetSnap=null;
+$('#clrBtn').onclick=()=>{if(!resetArm){resetArm=true;$('#clrBtn').textContent='Vahvista: tyhjennä kaikki';setTimeout(()=>{resetArm=false;$('#clrBtn').textContent='Tyhjennä kaikki pisteet ja apuviivat'},4000);return}
+ resetArm=false;$('#clrBtn').textContent='Tyhjennä kaikki pisteet ja apuviivat';resetSnap=JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cur:S.cur});
+ S.pts=[];S.guides=[];S.box=null;S.cur=0;sel=-1;draw();save();selbar();$('#clrUndo').hidden=false};
+$('#clrUndo').onclick=()=>{if(!resetSnap)return;Object.assign(S,JSON.parse(resetSnap));resetSnap=null;sel=-1;draw();save();selbar();$('#clrUndo').hidden=true};
 $('#sugBtn').onclick=()=>{S.pts=tour(suggest(+$('#nSug').value));sel=-1;S.cur=0;draw();save();selbar()};
 $('#sugBoxBtn').onclick=()=>{if(!S.box){$('#selbar').innerHTML='<span class="small">Piirrä ensin tarkennusalue työkalulla ▭ Tarkennusalue.</span>';return}
  S.pts=S.pts.filter(p=>!(p.u>S.box.u0&&p.u<S.box.u1&&p.v>S.box.v0&&p.v<S.box.v1&&p.t)).concat(tour(suggest(12,S.box)));draw();save();selbar()};
