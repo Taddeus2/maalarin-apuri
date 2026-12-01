@@ -257,9 +257,13 @@ body.drawerOpen{padding-bottom:58vh}
       <span class="small muted">Zoom</span>
       <div class="seg"><button class="btn" data-zoom="1" aria-pressed="true">1×</button><button class="btn" data-zoom="2" aria-pressed="false">2×</button><button class="btn" data-zoom="3" aria-pressed="false">3×</button><button class="btn" data-zoom="5" aria-pressed="false">5×</button></div>
       <button class="btn" id="diagBtn" aria-pressed="false">╳ Lävistäjät</button>
+      <button class="btn" id="laBtn" aria-pressed="false">✎ Ääriviivat</button>
       <button class="btn" id="arImgBtn" aria-pressed="false">◐ Alueet kuvan päällä</button>
       <button class="btn" id="edUndoBtn" disabled>↶ Kumoa</button>
     </div>
+    <details id="clrBox"><summary class="small"><b>🗑 Poista useita kerralla</b></summary>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn" data-clr="pts">Kaikki pisteet</button><button class="btn" data-clr="guides">Omat apuviivat</button><button class="btn" data-clr="kohteet">Kohteet ja piirretyt viivat</button><button class="btn" data-clr="box">Tarkennusalue</button><button class="btn" data-clr="all">Poista kaikki</button></div>
+      <p class="small muted" style="margin:4px 0 0">Kuva ja kankaan koko säilyvät. Vahingon sattuessa ↶ Kumoa palauttaa poistetut.</p></details>
     <div id="stage"><canvas id="ed"></canvas></div>
     <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
   </div>
@@ -303,6 +307,9 @@ body.drawerOpen{padding-bottom:58vh}
   <div class="focuscard" id="fcard"></div>
   <div class="panel"><h2>Mittapisteet</h2><p class="small muted">x = senttiä oikealle vasemmasta yläkulmasta yläreunaa pitkin, y = senttiä alas suorakulmalla. Naru: pituus vasemmasta ja oikeasta yläkulmasta, kaarten leikkaus on piste. Napauta pisteen kuvaa, niin näet sen suurena: yleiskuva koko kankaasta ja lähikuva.</p>
   <details open><summary><b>Mittaustavat</b> <span class="small muted">– valitse yksi tai useampi, valinta näkyy kaikissa pisteissä</span></summary><div class="meth" id="methBox"></div></details>
+  <details><summary><b>Viiva kahden pisteen kautta</b> <span class="small muted">– kaltevuus viivaimella ja jatke kankaan reunoihin</span></summary>
+   <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><label class="small">Pisteestä <input id="lnA" type="number" min="1" inputmode="numeric" style="width:5em"></label><label class="small">pisteeseen <input id="lnB" type="number" min="1" inputmode="numeric" style="width:5em"></label><button class="btn" id="lnGo">Laske</button></div>
+   <p class="note" id="lnRes">Esimerkiksi maston ala- ja yläpää. Ohjelma kertoo viivan kaltevuuden viivaimella mitattavana ja missä viivan jatke osuu kankaan reunoihin.</p></details>
   <div class="plist" id="plist"></div></div>
   <div class="panel" id="distPanel">
     <h2>Välimatkat harpille</h2>
@@ -339,7 +346,7 @@ body.drawerOpen{padding-bottom:58vh}
       <canvas id="chkOut" style="width:100%;display:block;border-radius:8px;touch-action:none;background:#111"></canvas>
       <p class="note" id="chkRes">Napauta numeroitua pistettä ja sitten kohtaa, johon olet sen piirtänyt. Ohjelma kertoo virheen milleinä.</p>
       <div class="row"><button class="btn primary" id="chkAdd">Lisää 15 tarkkaa pistettä tälle alueelle</button></div>
-      <div class="row"><button class="btn" id="chkAuto">Etsi kaikki pisteet automaattisesti (virhekartta)</button><button class="btn" id="chkTone" aria-pressed="false">Sävyvertailu</button></div>
+      <div class="row"><button class="btn" id="chkAuto">Korjauslista: etsi pisteet ja virheet</button><button class="btn" id="chkTone" aria-pressed="false">Sävyvertailu</button></div>
       <p class="small muted" id="chkAutoInfo">Virhekartta etsii jokaisen pisteen läheltä piirtämäsi lyijykynäpisteen ja näyttää nuolella, minne se on päätynyt. Toimii parhaiten piirrosvaiheessa vaalealla kankaalla. Sävyvertailu näyttää punaisella alueet, jotka ovat maalauksessa liian tummia, ja sinisellä liian vaaleat.</p>
       <div id="chkAutoTbl"></div>
       <div id="chkTbl"></div>
@@ -830,7 +837,7 @@ function sizeEditor(){
 }
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function draw(){
- if(!work||!cssW)return;ctx.clearRect(0,0,cssW,cssH);ctx.drawImage(work,0,0,cssW,cssH);
+ if(!work||!cssW)return;ctx.clearRect(0,0,cssW,cssH);ctx.drawImage(LA.lvl?lineArt():work,0,0,cssW,cssH);
  try{if(AR.onImg){if(AR.dirty||!AR.G){AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false}if(AR.G)arPaint(ctx,cssW,cssH,1.6)}}catch(e){}
  const cG=css('--ov-guide'),cC=css('--ov-center'),cP=css('--ov-point'),cS=css('--ov-sel'),cB=css('--ov-box');
  ctx.lineWidth=1.5;
@@ -839,6 +846,7 @@ function draw(){
   ctx.setLineDash([]);ctx.fillStyle=g.c?cC:cG;
   crossings(g).forEach(q=>{const x=g.t==='v'?g.p*cssW:q*cssW,y=g.t==='v'?q*cssH:g.p*cssH;ctx.fillRect(x-4,y-4,8,8)});});
  if(S.diag){ctx.strokeStyle=cC;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(cssW,cssH);ctx.moveTo(cssW,0);ctx.lineTo(0,cssH);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='700 14px system-ui,sans-serif';ctx.textBaseline='middle';[[4,10,'1'],[cssW-14,10,'2'],[cssW-14,cssH-10,'3'],[4,cssH-10,'4']].forEach(([x,y,t])=>{ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(t,x,y);ctx.fillStyle='#fff';ctx.fillText(t,x,y)});
   ctx.fillStyle=cC;[0,1].forEach(d=>diagCross(d).forEach(q=>{const [u,v]=diagUV(d,q);ctx.beginPath();ctx.arc(u*cssW,v*cssH,4,0,7);ctx.fill()}));
   ctx.strokeStyle=cG;ctx.lineWidth=2;diagGuideX().forEach(([u,v])=>{ctx.beginPath();ctx.arc(u*cssW,v*cssH,7,0,7);ctx.stroke()});ctx.lineWidth=1.5}
  (S.kohteet||[]).forEach(o=>{if(!o.poly||o.poly.length<2)return;ctx.beginPath();o.poly.forEach(([u,v],i)=>i?ctx.lineTo(u*cssW,v*cssH):ctx.moveTo(u*cssW,v*cssH));if(!o.open)ctx.closePath();
@@ -866,6 +874,10 @@ function hitPoint(p){let b=-1,bd=24*24;S.pts.forEach((q,i)=>{const d=(q.u*cssW-p
 function hitGuide(p){let b=-1;S.guides.forEach((g,i)=>{const d=g.t==='v'?Math.abs(g.p*cssW-p.x):Math.abs(g.p*cssH-p.y);if(d<14)b=i});return b}
 let edUndo=[],edNote='';const edState=()=>JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cur:S.cur,kohteet:S.kohteet||[]});
 function edPush(){edUndo.push(edState());if(edUndo.length>50)edUndo.shift();$('#edUndoBtn').disabled=false}
+document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const k=b.dataset.clr,n0=S.pts.length;edPush();
+ if(k==='pts'||k==='all'){S.pts=[];S.cur=0}if(k==='guides'||k==='all')S.guides=[];if(k==='kohteet'||k==='all')S.kohteet=[];if(k==='box'||k==='all')S.box=null;
+ sel=-1;drag=null;segCache.clear();edNote={pts:`Poistettu ${n0} pistettä.`,guides:'Omat apuviivat poistettu.',kohteet:'Kohteet ja piirretyt viivat poistettu.',box:'Tarkennusalue poistettu.',all:'Kaikki merkinnät poistettu.'}[k]+' Kumoa palauttaa ne.';
+ draw();save();selbar();if(typeof renderOhje==='function')renderOhje()});
 $('#edUndoBtn').onclick=()=>{const o=edUndo.pop();if(!o)return;Object.assign(S,JSON.parse(o));sel=-1;drag=null;edNote='Viimeisin muutos kumottu.';draw();save();selbar();$('#edUndoBtn').disabled=!edUndo.length};
 // lähin kahden peräkkäisen pisteen väli (px), jolle uusi piste lisätään
 function segHit(p){let best=-1,bd=12;for(let i=0;i<S.pts.length-1;i++){const a=S.pts[i],b=S.pts[i+1],ax=a.u*cssW,ay=a.v*cssH,bx=b.u*cssW,by=b.v*cssH,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;if(L2<400)continue;
@@ -906,6 +918,28 @@ function selbar(){
  $('#selT').onchange=e=>{p.t=e.target.checked;draw();save()};
  $('#selDel').onclick=()=>{S.pts.splice(sel,1);sel=-1;draw();save();selbar()};
 }
+// Ääriviivanäkymä: Canny-tyyppinen reunanhaku (sumennus, Sobel, ohennus, kaksoiskynnys), tummat viivat valkoisella
+const LA={lvl:0,src:null,lv:-1,c:null};
+function lineArt(){if(LA.c&&LA.src===work&&LA.lv===LA.lvl&&LA.w===work.width&&LA.h===work.height)return LA.c;
+ const k=Math.min(1,1400/Math.max(work.width,work.height)),W=Math.round(work.width*k),H=Math.round(work.height*k),n=W*H;
+ const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.filter=`blur(${LA.lvl===1?2.2:1.4}px)`;tg.drawImage(work,0,0,W,H);const d=tg.getImageData(0,0,W,H).data;
+ const G=new Float32Array(n);for(let i=0;i<n;i++)G[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+ const M=new Float32Array(n),A=new Uint8Array(n);
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=G[i-W+1]+2*G[i+1]+G[i+W+1]-G[i-W-1]-2*G[i-1]-G[i+W-1],gy=G[i+W-1]+2*G[i+W]+G[i+W+1]-G[i-W-1]-2*G[i-W]-G[i-W+1];
+  M[i]=Math.hypot(gx,gy);let a=Math.atan2(gy,gx)*180/Math.PI;if(a<0)a+=180;A[i]=a<22.5||a>=157.5?0:a<67.5?1:a<112.5?2:3}
+ const N=new Float32Array(n),off=[[1,0],[1,1],[0,1],[-1,1]];
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,[ox,oy]=off[A[i]],o=oy*W+ox;if(M[i]>=M[i+o]&&M[i]>=M[i-o])N[i]=M[i]}
+ const nz=[];for(let i=0;i<n;i+=3)if(N[i]>0)nz.push(N[i]);nz.sort((a,b)=>a-b);
+ const hi=nz.length?nz[Math.floor(nz.length*(LA.lvl===1?.88:.8))]:1e9,lo=hi*.45,E=new Uint8Array(n),st=[];
+ for(let i=0;i<n;i++)if(N[i]>=hi){E[i]=1;st.push(i)}
+ while(st.length){const i=st.pop(),x=i%W,y=(i/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!E[j]&&N[j]>=lo){E[j]=1;st.push(j)}}}
+ {const lab=new Int32Array(n),minL=LA.lvl===1?30:16;let id=0;for(let i=0;i<n;i++){if(!E[i]||lab[i])continue;id++;const q=[i],comp=[];lab[i]=id;
+  while(q.length){const j=q.pop();comp.push(j);const x=j%W,y=(j/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const m=yy*W+xx;if(E[m]&&!lab[m]){lab[m]=id;q.push(m)}}}
+  if(comp.length<minL)comp.forEach(j=>E[j]=0)}}
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=.12;g.drawImage(work,0,0,W,H);g.globalAlpha=1;
+ const im=g.getImageData(0,0,W,H),o=im.data;for(let i=0;i<n;i++)if(E[i]){const s2=Math.min(1,N[i]/(hi*2)),v=Math.round(90-70*s2);o[i*4]=o[i*4+1]=o[i*4+2]=v}g.putImageData(im,0,0);
+ Object.assign(LA,{c,src:work,lv:LA.lvl,w:work.width,h:work.height});return c}
+$('#laBtn').onclick=()=>{LA.lvl=(LA.lvl+1)%3;const b=$('#laBtn');b.setAttribute('aria-pressed',LA.lvl>0);b.textContent=['✎ Ääriviivat','✎ Ääriviivat: pääviivat','✎ Ääriviivat: tarkat'][LA.lvl];draw()};
 $('#diagBtn').onclick=()=>{S.diag=!S.diag;$('#diagBtn').setAttribute('aria-pressed',!!S.diag);save();draw();if(typeof renderOhje==='function')renderOhje()};
 $$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));stage.classList.toggle('pan',mode==='katso')});
 $$('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.zoom;$$('[data-zoom]').forEach(x=>x.setAttribute('aria-pressed',x===b));sizeEditor()});
@@ -925,10 +959,11 @@ $('#orderBtn').onclick=()=>{S.pts=tour(S.pts);sel=-1;draw();save();selbar()};
 /* ---------- mittaustavat, yleiskuva ja suurennos ---------- */
 const METH=[['kulma','Kulmasta x, y','senttiä vasemmasta yläkulmasta oikealle ja alas'],['naru','Naru yläkulmista','narun pituus kummastakin yläkulmasta, kaarten leikkaus'],
  ['narua','Naru alakulmista','sama alakulmista; tarkempi kankaan alaosassa'],['keski','Keskikohdasta','sivulle ja ylös/alas keskiviivojen risteyksestä'],
- ['lav','Lävistäjältä','matka lähintä lävistäjää pitkin kulmasta ja sivuttain siitä'],['apuv','Lähimmältä apuviivalta','etäisyys lähimmästä apu- tai keskiviivasta'],
+ ['lav','Lävistäjältä','matka lähintä lävistäjää pitkin kulmasta ja sivuttain siitä'],['lavv','Lävistäjien välistä','kaksi merkkiä lävistäjille samalla matkalla kulmista, viivain merkistä toiseen: ei suoraa kulmaa'],['apuv','Lähimmältä apuviivalta','etäisyys lähimmästä apu- tai keskiviivasta'],
  ['ruutu','Ruudukosta (5 cm)','ruudun tunnus ja millit ruudun vasemmasta yläkulmasta'],['vali','Väli seuraavaan pisteeseen','matka, suunta ja kaaren pullistuma']];
 let MS;try{MS=JSON.parse(localStorage.getItem('pm_meth')||'null')}catch(e){}if(!Array.isArray(MS))MS=['kulma','naru','vali'];
 const mOn=k=>MS.includes(k);
+$('#lnGo').onclick=lineTool;
 function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.done=1;b.innerHTML=METH.map(([k,t,d])=>`<label class="small"><input type="checkbox" data-m="${k}" ${mOn(k)?'checked':''}><span><b>${t}</b><br><span class="muted">${d}</span></span></label>`).join('');
  b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked);try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}renderOhje()})}
 const mmT=v=>fmt(Math.abs(v)*10,0)+' mm';
@@ -936,6 +971,12 @@ const colName=c=>c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floo
 function lavOf(x,y){const W=S.cw,H=S.ch,D=Math.hypot(W,H);
  const c=[[0,0,W/D,H/D,'vasemmasta yläkulmasta'],[W,0,-W/D,H/D,'oikeasta yläkulmasta']].map(([x0,y0,ux,uy,name])=>{const t=(x-x0)*ux+(y-y0)*uy,px=x0+ux*t,py=y0+uy*t,dist=Math.hypot(x-px,y-py);return{name,t,d:y<py?dist:-dist,px,py,x0,y0,ux,uy,D}});
  return Math.abs(c[0].d)<=Math.abs(c[1].d)?c[0]:c[1]}
+// Lävistäjien välistä: puolilävistäjät 1 vasen ylä, 2 oikea ylä, 3 oikea ala, 4 vasen ala. Piste on aina kahden lävistäjämerkin välisellä suoralla.
+function lavvOf(x,y){const W=S.cw,H=S.ch,D=Math.hypot(W,H);
+ if(Math.abs(y/H-.5)>=Math.abs(x/W-.5)){const top=y<H/2,xl=top?W*y/H:W*(1-y/H),xr=W-xl,t=(top?y/H:1-y/H)*D;
+  return{hz:true,a:top?1:4,b:top?2:3,t,A:[xl,y],B:[xr,y],seg:xr-xl,c:x-xl}}
+ const left=x<W/2,yt=left?H*x/W:H*(1-x/W),yb=H-yt,t=(left?x/W:1-x/W)*D;
+ return{hz:false,a:left?1:2,b:left?4:3,t,A:[left?x:x,yt],B:[x,yb],seg:yb-yt,c:y-yt}}
 function apuvOf(x,y){let b=null;allGuides().forEach(g=>{const v=g.t==='v',at=v?g.p*S.cw:g.p*S.ch,d=v?x-at:y-at;if(!b||Math.abs(d)<Math.abs(b.d))b={g,v,at,d}});return b}
 function methData(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
  if(mOn('kulma'))o.push(['Kulmasta',`<b>x ${fmt(x)}</b> cm oikealle, <b>y ${fmt(y)}</b> cm alas vasemmasta yläkulmasta`]);
@@ -943,6 +984,7 @@ function methData(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
  if(mOn('narua'))o.push(['Naru alakulmista',`vasemmasta <b>${fmt(Math.hypot(x,H-y))}</b> cm, oikeasta <b>${fmt(Math.hypot(W-x,H-y))}</b> cm`]);
  if(mOn('keski')){const dx=x-W/2,dy=y-H/2;o.push(['Keskikohdasta',`<b>${fmt(Math.abs(dx))}</b> cm ${dx<0?'vasemmalle':'oikealle'} ja <b>${fmt(Math.abs(dy))}</b> cm ${dy<0?'ylös':'alas'}`])}
  if(mOn('lav')){const L=lavOf(x,y);o.push(['Lävistäjältä',`lävistäjää ${L.name} <b>${fmt(L.t)}</b> cm, siitä kohtisuoraan <b>${mmT(L.d)}</b> ${L.d>=0?'yläpuolelle':'alapuolelle'}`])}
+ if(mOn('lavv')){const L=lavvOf(x,y);o.push(['Lävistäjien välistä',`merkitse lävistäjille ${L.a} ja ${L.b} kohta <b>${fmt(L.t)}</b> cm kulmista (kulmat ${L.a} ja ${L.b}). Viivain ${L.hz?'vasemmasta merkistä oikeaan':'ylemmästä merkistä alempaan'} (${fmt(L.seg)} cm, ${L.hz?'vaakasuora':'pystysuora'}): piste on <b>${fmt(L.c)}</b> cm ${L.hz?'vasemmasta':'ylemmästä'} merkistä`])}
  if(mOn('apuv')){const a=apuvOf(x,y);if(a){const nm=a.g.c?(a.v?'pystykeskiviivasta':'vaakakeskiviivasta'):(a.v?'pysty-apuviivasta':'vaaka-apuviivasta');
   o.push(['Apuviivalta',a.v?`${nm} (x ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'vasemmalle':'oikealle'}, kohdassa y ${fmt(y)} cm`:`${nm} (y ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'ylös':'alas'}, kohdassa x ${fmt(x)} cm`])}}
  if(mOn('ruutu')){const G=5,c=Math.floor(x/G),rr=Math.floor(y/G);o.push(['Ruudukosta',`ruutu <b>${colName(c)}${rr+1}</b>: ${mmT(x-c*G)} oikealle ja ${mmT(y-rr*G)} alas ruudun vasemmasta yläkulmasta`])}
@@ -956,6 +998,10 @@ function ovDraw(cv,i,big,k){k=k||1;const p=S.pts[i],W=S.cw,H=S.ch,w=cv.width,h=M
   const c=Math.floor(p.u*W/5),rr=Math.floor(p.v*H/5);g.strokeStyle='#ffe28a';g.lineWidth=2;g.strokeRect(c*5*s,rr*5*s,5*s,5*s);lab(colName(c)+(rr+1),c*5*s+3,rr*5*s-5,'#ffe28a')}
  if(mOn('keski')){line(w/2,0,w/2,h,'rgba(255,255,255,.45)',[3,4]);line(0,h/2,w,h/2,'rgba(255,255,255,.45)',[3,4]);line(w/2,h/2,X,h/2,'#ff9d5c');line(X,h/2,X,Y,'#ff9d5c')}
  if(mOn('lav')){const L=lavOf(p.u*W,p.v*H);line(L.x0*s,L.y0*s,(L.x0+L.ux*L.D)*s,(L.y0+L.uy*L.D)*s,'rgba(255,255,255,.55)',[6,4]);line(L.x0*s,L.y0*s,L.px*s,L.py*s,'#e39bff');line(L.px*s,L.py*s,X,Y,'#e39bff');lab(fmt(L.t)+' cm',(L.x0*s+L.px*s)/2+6,(L.y0*s+L.py*s)/2,'#e39bff')}
+ if(mOn('lavv')){const L=lavvOf(p.u*W,p.v*H);line(0,0,w,h,'rgba(255,255,255,.5)',[6,4]);line(w,0,0,h,'rgba(255,255,255,.5)',[6,4]);
+  [[0,0,'1',6,18],[w,0,'2',-18,18],[w,h,'3',-18,-8],[0,h,'4',6,-8]].forEach(([cx,cy,t,ox,oy])=>lab(t,cx+ox*k,cy+oy*k,'#ffb3e6'));
+  const [ax,ay]=L.A,[bx,by]=L.B;line(ax*s,ay*s,bx*s,by*s,'#ff7ad9');g.fillStyle='#ff7ad9';[[ax,ay],[bx,by]].forEach(([qx,qy])=>{g.beginPath();g.arc(qx*s,qy*s,(big?5:3)*k,0,7);g.fill()});
+  lab(fmt(L.t)+' cm',ax*s+8*k,ay*s+(L.hz?-8:16)*k,'#ff7ad9');lab(fmt(L.c),(ax*s+X)/2+(L.hz?-10:8)*k,(ay*s+Y)/2+(L.hz?18:0)*k,'#ff7ad9')}
  if(mOn('apuv')){const a=apuvOf(p.u*W,p.v*H);if(a){if(a.v){line(a.at*s,0,a.at*s,h,'rgba(120,255,200,.6)',[6,4]);line(a.at*s,Y,X,Y,'#78ffc8')}else{line(0,a.at*s,w,a.at*s,'rgba(120,255,200,.6)',[6,4]);line(X,a.at*s,X,Y,'#78ffc8')}}}
  if(mOn('naru')){line(0,0,X,Y,'#7fd1ff');line(w,0,X,Y,'#7fd1ff');const [a,b]=tri(p);lab(fmt(a),X/2-30,Y/2,'#7fd1ff');lab(fmt(b),(w+X)/2+6,Y/2+18*k,'#7fd1ff')}
  if(mOn('narua')){line(0,h,X,Y,'#b6f27a');line(w,h,X,Y,'#b6f27a')}
@@ -983,11 +1029,24 @@ const mmPx=()=>S.cw*10/work.width;
 function dirWords(dx,dy){const p=[];if(Math.abs(dx)>=.05)p.push(`${fmt(Math.abs(dx)*10,0)} mm ${dx>0?'oikealle':'vasemmalle'}`);if(Math.abs(dy)>=.05)p.push(`${fmt(Math.abs(dy)*10,0)} mm ${dy>0?'alas':'ylös'}`);return p.join(' ja ')}
 function gradAt(G,W,H,x,y){x=Math.round(x);y=Math.round(y);if(x<2||y<2||x>=W-2||y>=H-2)return 0;return Math.hypot(G[y*W+x+2]-G[y*W+x-2],G[(y+2)*W+x]-G[(y-2)*W+x])}
 const segCache=new Map();
+// kaltevuus viivaimella: 10 cm yhteen suuntaan, x cm toiseen (ei astelevyä)
+function slopeTxt(dx,dy){const sx=dx>0?'oikealle':'vasemmalle',sy=dy>0?'alas':'ylös';return Math.abs(dx)>=Math.abs(dy)?`10 cm ${sx} kohti ${fmt(Math.abs(dy/dx)*10)} cm ${sy}`:`10 cm ${sy} kohti ${fmt(Math.abs(dx/dy)*10)} cm ${sx}`}
+// pisteiden A,B kautta kulkevan suoran leikkaukset kankaan reunoihin
+function edgeHits(ax,ay,bx,by){const W=S.cw,H=S.ch,dx=bx-ax,dy=by-ay,h=[];
+ const add=(t,nm,v)=>{if(isFinite(t)&&!h.some(q=>Math.abs(q.t-t)<1e-6))h.push({t,nm,v})};
+ if(Math.abs(dx)>1e-9){[[0,'vasemmassa reunassa'],[W,'oikeassa reunassa']].forEach(([X,nm])=>{const t=(X-ax)/dx,y=ay+t*dy;if(y>=-1e-6&&y<=H+1e-6)add(t,nm,`${fmt(y)} cm yläkulmasta alas`)})}
+ if(Math.abs(dy)>1e-9){[[0,'yläreunassa'],[H,'alareunassa']].forEach(([Y,nm])=>{const t=(Y-ay)/dy,x=ax+t*dx;if(x>=-1e-6&&x<=W+1e-6)add(t,nm,`${fmt(x)} cm vasemmasta kulmasta oikealle`)})}
+ return h.sort((a,b)=>a.t-b.t)}
+function lineTool(){const a=+$('#lnA').value-1,b=+$('#lnB').value-1,R=$('#lnRes');const P=S.pts[a],Q=S.pts[b];
+ if(!P||!Q||a===b){R.textContent=S.pts.length<2?'Lisää ensin pisteitä.':`Anna kaksi eri pistettä väliltä 1–${S.pts.length}.`;return}
+ const ax=P.u*S.cw,ay=P.v*S.ch,bx=Q.u*S.cw,by=Q.v*S.ch,dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),deg=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI,e=edgeHits(ax,ay,bx,by);
+ R.innerHTML=`<b>Pisteestä ${a+1} pisteeseen ${b+1}:</b> ${fmt(L)} cm. ${deg<.5?'Viiva on vaakasuora.':deg>89.5?'Viiva on pystysuora.':`Kaltevuus ${fmt(deg,0)}° vaakatasosta, viivaimella <b>${slopeTxt(dx,dy)}</b>.`}`+
+  (e.length>=2?`<br><b>Viivan jatke kankaan reunoihin:</b> ${e[0].nm} ${e[0].v} ja ${e[e.length-1].nm} ${e[e.length-1].v}. Merkitse nämä kaksi kohtaa reunoille mittanauhalla kulmista, niin pitkä suora (esim. masto tai horisontti) syntyy viivaimella tai kireällä narulla reunamerkistä toiseen ilman kulmamittausta. Pisteiden ${a+1} ja ${b+1} pitää osua samalle viivalle: se on samalla tarkistus.`:'')}
 function segInfo(i){const a=S.pts[i],b=S.pts[i+1];if(!a||!b)return null;
  const ax=a.u*S.cw,ay=a.v*S.ch,bx=b.u*S.cw,by=b.v*S.ch,dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);if(L<.05)return null;
  const key=[ax,ay,bx,by,S.cw,S.ch].map(v=>v.toFixed(3)).join();if(segCache.has(key))return segCache.get(key);
  const deg=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI;
- let dir=deg<1?`vaakasuoraan ${dx>0?'oikealle':'vasemmalle'}`:deg>89?`pystysuoraan ${dy>0?'alas':'ylös'}`:`${fmt(deg,0)}° vaakatasosta ${dy>0?'alas':'ylös'} ${dx>0?'oikealle':'vasemmalle'}`;
+ let dir=deg<1?`vaakasuoraan ${dx>0?'oikealle':'vasemmalle'}`:deg>89?`pystysuoraan ${dy>0?'alas':'ylös'}`:`${fmt(deg,0)}° vaakatasosta ${dy>0?'alas':'ylös'} ${dx>0?'oikealle':'vasemmalle'} (${slopeTxt(dx,dy)})`;
  let mid=null;
  if(L>=1.5&&L<=25){if(!analysisCache)analysisCache=grayOf(null,400);const {G,W,H}=analysisCache;
   const mx=(ax+bx)/2,my=(ay+by)/2,nx=-dy/L,ny=dx/L,R=Math.min(L*.4,5);let best=0,bo=0;
@@ -1006,7 +1065,7 @@ function renderOhje(){
   return`<tr><td><b>${name}</b><br><span class="num">${at}</span></td><td class="num small">${cr}</td></tr>`}).join('');
  if(S.diag){const D=fmt(Math.hypot(W,H));
   const dr=[0,1].map(d=>{const xs=diagCross(d).map(q=>{const [u,v]=diagUV(d,q);return`<b>${fmt(q*Math.hypot(W,H))}</b> (${fmt(u*W)}; ${fmt(v*H)})`});
-   return`<tr><td><b>Lävistäjä ${d?'oikeasta yläkulmasta vasempaan alakulmaan':'vasemmasta yläkulmasta oikeaan alakulmaan'}</b><br><span class="num">pituus ${D} cm</span></td><td class="num small">${xs.length?'<b>Matka kulmasta viivaa pitkin</b>, suluissa x; y:<br>'+xs.join(' · ')+' cm':'ei selviä reunoja'}</td></tr>`}).join('');
+   return`<tr><td><b>Lävistäjä ${d?'2 → 4 (oikea ylä → vasen ala)':'1 → 3 (vasen ylä → oikea ala)'}</b><br><span class="num">pituus ${D} cm</span></td><td class="num small">${xs.length?'<b>Matka kulmasta viivaa pitkin</b>, suluissa x; y:<br>'+xs.join(' · ')+' cm':'ei selviä reunoja'}</td></tr>`}).join('');
   const gx=diagGuideX().map(([u,v])=>`(${fmt(u*W)}; ${fmt(v*H)})`);
   gl+=dr+(gx.length?`<tr><td><b>Lävistäjät × omat apuviivat</b></td><td class="num small">${gx.join(' · ')} cm (x; y)</td></tr>`:'')}
  $('#ohjeTop').innerHTML=`<h2>Kangas ${fmt(W)} × ${fmt(H)} cm</h2>
@@ -1226,8 +1285,10 @@ function cFindAll(){const c=cOut,W=c.width,H=c.height,d=c.getContext('2d').getIm
   const found=cnt&&sum/cnt-box(fx,fy)>30;return{i,ex,ey,fx,fy,found,dx:(fx-ex)/pmm,dy:(fy-ey)/pmm}});
  cAuto.sort((a,b)=>(b.found?Math.hypot(b.dx,b.dy):-1)-(a.found?Math.hypot(a.dx,a.dy):-1));
  const ok=cAuto.filter(a=>a.found),bad=ok.filter(a=>Math.hypot(a.dx,a.dy)>=2);
- $('#chkAutoTbl').innerHTML=`<p class="note">Löytyi ${ok.length}/${cAuto.length} pistettä. ${bad.length?`${bad.length===1?'1 piste on':bad.length+' pistettä on'} yli 2 mm pielessä, pahin ensin.`:'Kaikki löydetyt ovat alle 2 mm:n päässä.'} Alle 1 mm:n pisteet eivät näy listassa. Varmista epäselvät napauttamalla pistettä ja sitten piirrostasi.</p>`+
- `<div class="tbl"><table><thead><tr><th>#</th><th>Ero</th><th>Korjaa siirtämällä</th></tr></thead><tbody>${cAuto.filter(a=>!a.found||Math.hypot(a.dx,a.dy)>=1).map(a=>a.found?`<tr><td class="num"><b>${a.i+1}</b></td><td class="num">${fmt(Math.hypot(a.dx,a.dy),0)} mm</td><td>${Math.hypot(a.dx,a.dy)<1?'kohdallaan':dirWords(-a.dx/10,-a.dy/10)}</td></tr>`:`<tr><td class="num"><b>${a.i+1}</b></td><td>–</td><td class="muted">ei löytynyt 15 mm:n säteeltä</td></tr>`).join('')}</tbody></table></div>`;
+ $('#chkAutoTbl').innerHTML=`<p class="note">Löytyi ${ok.length}/${cAuto.length} pistettä. ${bad.length?`${bad.length===1?'1 piste on':bad.length+' pistettä on'} yli 2 mm pielessä, pahin ensin.`:'Kaikki löydetyt ovat alle 2 mm:n päässä.'} Alle 1 mm:n pisteet eivät näy listassa. Korjaa ylhäältä alas ja ruksaa korjatut. Numeroa napauttamalla näet pisteen mitat ja kuvat.</p>`+
+ `<div class="tbl"><table><thead><tr><th>✓</th><th>#</th><th>Ero</th><th>Korjaa siirtämällä</th><th>Oikea paikka kulmasta</th></tr></thead><tbody>${cAuto.filter(a=>!a.found||Math.hypot(a.dx,a.dy)>=1).map(a=>a.found?`<tr><td><input type="checkbox" data-fx aria-label="Korjattu"></td><td class="num"><a href="#" data-op="${a.i}"><b>${a.i+1}</b></a></td><td class="num">${fmt(Math.hypot(a.dx,a.dy),0)} mm</td><td>${Math.hypot(a.dx,a.dy)<1?'kohdallaan':dirWords(-a.dx/10,-a.dy/10)}</td><td class="num small">x ${fmt(S.pts[a.i].u*S.cw)}, y ${fmt(S.pts[a.i].v*S.ch)} cm</td></tr>`:`<tr><td><input type="checkbox" data-fx aria-label="Korjattu"></td><td class="num"><a href="#" data-op="${a.i}"><b>${a.i+1}</b></a></td><td>–</td><td class="muted">ei löytynyt 15 mm:n säteeltä</td><td class="num small">x ${fmt(S.pts[a.i].u*S.cw)}, y ${fmt(S.pts[a.i].v*S.ch)} cm</td></tr>`).join('')}</tbody></table></div>`;
+ $$('#chkAutoTbl [data-op]').forEach(a=>a.onclick=e=>{e.preventDefault();openPoint(+a.dataset.op)});
+ $$('#chkAutoTbl [data-fx]').forEach(c=>c.onchange=()=>{c.closest('tr').style.opacity=c.checked?.4:1});
  cDrawOut()}
 function cToneCompute(){const c=cOut,W=c.width,H=c.height,b=cRegion(),cell=Math.max(6,Math.round(cScale*.6)),
  ph=c.getContext('2d').getImageData(0,0,W,H).data,rc=document.createElement('canvas');rc.width=W;rc.height=H;const rg=rc.getContext('2d');
