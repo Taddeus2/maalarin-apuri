@@ -149,6 +149,8 @@ body.drawerOpen{padding-bottom:58vh}
       <label class="field">Kankaan leveys (cm)<input type="number" id="cw" min="5" max="400" step="0.1"></label>
       <label class="field">Kankaan korkeus (cm)<input type="number" id="ch" min="5" max="400" step="0.1"></label>
     </div>
+    <div class="row"><button class="btn" id="fitH">Laske korkeus kuvan mukaan</button><button class="btn" id="fitW">Laske leveys kuvan mukaan</button></div>
+    <p class="small muted" id="fitMsg" hidden></p>
     <p class="note" id="midInfo"></p>
     <p class="note" id="shapeMsg"></p>
     <div id="cropBox" class="row" hidden>
@@ -1524,6 +1526,10 @@ $('#eVigAuto').onclick=()=>{vigAuto();edSync();const e=S.ed;edApply(`Usva tunnis
 function midTxt(){const c=v=>String(Math.round(v*100)/100).replace('.',','),W=S.cw,H=S.ch,d=Math.hypot(W/2,H);
  return`<b>Keskikohta:</b> ${c(W/2)} cm vasemmasta reunasta (${c(W*5)} mm) ja ${c(H/2)} cm yläreunasta (${c(H*5)} mm). Pystykeskiviiva kulkee kohdassa x ${c(W/2)} cm ja vaakakeskiviiva kohdassa y ${c(H/2)} cm. Narulla: ${c(Math.hypot(W/2,H/2))} cm kummastakin yläkulmasta.`}
 function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=S.cw;$('#ch').value=S.ch;$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample}
+function fitSize(which){if(!src)return;const r=src.height/src.width,w=+$('#cw').value,h=+$('#ch').value,m=$('#fitMsg');
+ if(which==='h'){if(!(w>=5))return;$('#ch').value=Math.round(w*r*10)/10}else{if(!(h>=5))return;$('#cw').value=Math.round(h/r*10)/10}
+ onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;m.textContent=`Kangas ${String(S.cw).replace('.',',')} × ${String(S.ch).replace('.',',')} cm vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
+$('#fitH').onclick=()=>fitSize('h');$('#fitW').onclick=()=>fitSize('w');
 const onSize=()=>{const w=+$('#cw').value,h=+$('#ch').value;if(w>=5&&h>=5){S.cw=w;S.ch=h;buildWork();save();$('#midInfo').innerHTML=midTxt()}};
 $('#cw').onchange=onSize;$('#wName').onchange=e=>{if(!S.sample){S.name=e.target.value.trim()||'Nimetön';save()}};$('#ch').onchange=onSize;
 $('#crop').oninput=e=>{S.crop=+e.target.value;buildWork();save()};
