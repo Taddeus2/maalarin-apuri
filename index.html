@@ -263,13 +263,14 @@ body.drawerOpen{padding-bottom:58vh}
     <div class="row">
       <span class="small muted">Zoom</span>
       <div class="seg"><button class="btn" data-zoom="1" aria-pressed="true">1×</button><button class="btn" data-zoom="2" aria-pressed="false">2×</button><button class="btn" data-zoom="3" aria-pressed="false">3×</button><button class="btn" data-zoom="5" aria-pressed="false">5×</button></div>
+      <button class="btn" id="ctrBtn" aria-pressed="true">┼ Keskiviivat</button>
       <button class="btn" id="diagBtn" aria-pressed="false">╳ Lävistäjät</button>
       <button class="btn" id="laBtn" aria-pressed="false">✎ Ääriviivat</button>
       <button class="btn" id="arImgBtn" aria-pressed="false">◐ Alueet kuvan päällä</button>
       <button class="btn" id="edUndoBtn" disabled>↶ Kumoa</button>
     </div>
     <details id="clrBox"><summary class="small"><b>🗑 Poista useita kerralla</b></summary>
-      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn" data-clr="pts">Kaikki pisteet</button><button class="btn" data-clr="guides">Omat apuviivat</button><button class="btn" data-clr="kohteet">Kohteet ja piirretyt viivat</button><button class="btn" data-clr="box">Tarkennusalue</button><button class="btn" data-clr="all">Poista kaikki</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn" data-clr="pts">Kaikki pisteet</button><button class="btn" data-clr="guides">Omat apuviivat</button><button class="btn" data-clr="kohteet">Kohteet ja piirretyt viivat</button><button class="btn" data-clr="box">Tarkennusalue</button><button class="btn" data-clr="cl">Keskiviivat ja lävistäjät</button><button class="btn" data-clr="all">Poista kaikki</button></div>
       <p class="small muted" style="margin:4px 0 0">Kuva ja kankaan koko säilyvät. Vahingon sattuessa ↶ Kumoa palauttaa poistetut.</p></details>
     <div id="stage"><canvas id="ed"></canvas></div>
     <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
@@ -846,7 +847,7 @@ function edgeNear(u,v,rmm){const F=fineG(),{G,W,H}=F,x0=Math.round(u*W),y0=Math.
  let bx=x0,by=y0,bm=-1;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(i*i+j*j>r*r)continue;const m=mag(x0+i,y0+j)-.6*Math.hypot(i,j);if(m>bm){bm=m;bx=x0+i;by=y0+j}}
  return{here:mag(x0,y0),best:mag(bx,by),u:(bx+.5)/W,v:(by+.5)/H,dmm:Math.hypot(bx-x0,by-y0)/W*S.cw*10}}
 
-const allGuides=()=>[{t:'v',p:.5,c:1},{t:'h',p:.5,c:1},...S.guides];
+const allGuides=()=>[...(S.noCenter?[]:[{t:'v',p:.5,c:1},{t:'h',p:.5,c:1}]),...S.guides];
 
 /* ---------- editor ---------- */
 const ed=$('#ed'),ctx=ed.getContext('2d'),stage=$('#stage');
@@ -893,13 +894,13 @@ function pos(e){const r=ed.getBoundingClientRect();return{x:e.clientX-r.left,y:e
 const clamp=v=>Math.max(0,Math.min(1,v));
 function hitPoint(p){let b=-1,bd=24*24;S.pts.forEach((q,i)=>{const d=(q.u*cssW-p.x)**2+(q.v*cssH-p.y)**2;if(d<bd){bd=d;b=i}});return b}
 function hitGuide(p){let b=-1;S.guides.forEach((g,i)=>{const d=g.t==='v'?Math.abs(g.p*cssW-p.x):Math.abs(g.p*cssH-p.y);if(d<14)b=i});return b}
-let edUndo=[],edNote='';const edState=()=>JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cur:S.cur,kohteet:S.kohteet||[]});
+let edUndo=[],edNote='';const edState=()=>JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cur:S.cur,kohteet:S.kohteet||[],noCenter:!!S.noCenter,diag:!!S.diag});
 function edPush(){edUndo.push(edState());if(edUndo.length>50)edUndo.shift();$('#edUndoBtn').disabled=false}
 document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const k=b.dataset.clr,n0=S.pts.length;edPush();
- if(k==='pts'||k==='all'){S.pts=[];S.cur=0}if(k==='guides'||k==='all')S.guides=[];if(k==='kohteet'||k==='all')S.kohteet=[];if(k==='box'||k==='all')S.box=null;
- sel=-1;drag=null;segCache.clear();edNote={pts:`Poistettu ${n0} pistettä.`,guides:'Omat apuviivat poistettu.',kohteet:'Kohteet ja piirretyt viivat poistettu.',box:'Tarkennusalue poistettu.',all:'Kaikki merkinnät poistettu.'}[k]+' Kumoa palauttaa ne.';
+ if(k==='pts'||k==='all'){S.pts=[];S.cur=0}if(k==='guides'||k==='all')S.guides=[];if(k==='kohteet'||k==='all')S.kohteet=[];if(k==='box'||k==='all')S.box=null;if(k==='cl'||k==='all'){S.noCenter=true;S.diag=false;$('#diagBtn').setAttribute('aria-pressed','false');$('#ctrBtn').setAttribute('aria-pressed','false')}
+ sel=-1;drag=null;segCache.clear();edNote={pts:`Poistettu ${n0} pistettä.`,guides:'Omat apuviivat poistettu.',kohteet:'Kohteet ja piirretyt viivat poistettu.',box:'Tarkennusalue poistettu.',cl:'Keskiviivat ja lävistäjät piilotettu (saat ne takaisin napeista ┼ ja ╳).',all:'Kaikki merkinnät poistettu.'}[k]+' Kumoa palauttaa ne.';
  draw();save();selbar();if(typeof renderOhje==='function')renderOhje()});
-$('#edUndoBtn').onclick=()=>{const o=edUndo.pop();if(!o)return;Object.assign(S,JSON.parse(o));sel=-1;drag=null;edNote='Viimeisin muutos kumottu.';draw();save();selbar();$('#edUndoBtn').disabled=!edUndo.length};
+$('#edUndoBtn').onclick=()=>{const o=edUndo.pop();if(!o)return;Object.assign(S,JSON.parse(o));$('#diagBtn').setAttribute('aria-pressed',!!S.diag);$('#ctrBtn').setAttribute('aria-pressed',!S.noCenter);sel=-1;drag=null;edNote='Viimeisin muutos kumottu.';draw();save();selbar();$('#edUndoBtn').disabled=!edUndo.length};
 // lähin kahden peräkkäisen pisteen väli (px), jolle uusi piste lisätään
 function segHit(p){let best=-1,bd=12;for(let i=0;i<S.pts.length-1;i++){const a=S.pts[i],b=S.pts[i+1],ax=a.u*cssW,ay=a.v*cssH,bx=b.u*cssW,by=b.v*cssH,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;if(L2<400)continue;
  const t=((p.x-ax)*dx+(p.y-ay)*dy)/L2;if(t<.08||t>.92)continue;const d=Math.hypot(ax+dx*t-p.x,ay+dy*t-p.y);if(d<bd){bd=d;best=i}}return best}
@@ -961,6 +962,7 @@ function lineArt(){if(LA.c&&LA.src===work&&LA.lv===LA.lvl&&LA.w===work.width&&LA
  const im=g.getImageData(0,0,W,H),o=im.data;for(let i=0;i<n;i++)if(E[i]){const s2=Math.min(1,N[i]/(hi*2)),v=Math.round(90-70*s2);o[i*4]=o[i*4+1]=o[i*4+2]=v}g.putImageData(im,0,0);
  Object.assign(LA,{c,src:work,lv:LA.lvl,w:work.width,h:work.height});return c}
 $('#laBtn').onclick=()=>{LA.lvl=(LA.lvl+1)%3;const b=$('#laBtn');b.setAttribute('aria-pressed',LA.lvl>0);b.textContent=['✎ Ääriviivat','✎ Ääriviivat: pääviivat','✎ Ääriviivat: tarkat'][LA.lvl];draw()};
+$('#ctrBtn').onclick=()=>{S.noCenter=!S.noCenter;$('#ctrBtn').setAttribute('aria-pressed',!S.noCenter);save();draw();if(typeof renderOhje==='function')renderOhje()};
 $('#diagBtn').onclick=()=>{S.diag=!S.diag;$('#diagBtn').setAttribute('aria-pressed',!!S.diag);save();draw();if(typeof renderOhje==='function')renderOhje()};
 $$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));stage.classList.toggle('pan',mode==='katso')});
 $$('[data-zoom]').forEach(b=>b.onclick=()=>{zoom=+b.dataset.zoom;$$('[data-zoom]').forEach(x=>x.setAttribute('aria-pressed',x===b));sizeEditor()});
@@ -2096,7 +2098,7 @@ function unitUI(){$$('.uL').forEach(e=>e.textContent=SU);$$('[data-unit]').forEa
  ['#cw','#ch'].forEach(id=>{const i=$(id);i.min=SU==='mm'?50:5;i.max=SU==='mm'?4000:400;i.step=SU==='mm'?1:.1})}
 $$('[data-unit]').forEach(b=>b.onclick=()=>{SU=b.dataset.unit;try{localStorage.setItem('pm_unit',SU)}catch(e){}unitUI();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch)});
 unitUI();
-function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag)}
+function syncInputs(){$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag);$('#ctrBtn').setAttribute('aria-pressed',!S.noCenter)}
 function fitSize(which){if(!src)return;S.phys=null;const r=src.height/src.width,w=fromU(+$('#cw').value),h=fromU(+$('#ch').value),m=$('#fitMsg');
  if(which==='h'){if(!(w>=5))return;$('#ch').value=toU(Math.round(w*r*100)/100)}else{if(!(h>=5))return;$('#cw').value=toU(Math.round(h/r*100)/100)}
  onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;const f=v=>String(toU(v)).replace('.',',');m.textContent=`Kangas ${f(S.cw)} × ${f(S.ch)} ${SU} vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
