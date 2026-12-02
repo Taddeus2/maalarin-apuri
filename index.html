@@ -150,6 +150,14 @@ body.drawerOpen{padding-bottom:58vh}
     <div class="row"><button class="btn" id="wExport">Vie työ tiedostoksi</button><button class="btn" id="wImport">Tuo työ tiedostosta</button><input type="file" id="wFile" accept=".json,application/json" multiple hidden></div>
     <p class="small muted" id="wMsg">Siirrä työ puhelimen ja tietokoneen välillä: vie se tiedostoksi (esim. Google Driveen tai sähköpostiin) ja tuo toisella laitteella. Mukana kuva, pisteet, apuviivat, ruksit ja tarkistuskuva.</p>
     <div class="plist" id="works"></div>
+    <div id="drvBox" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+     <div class="row" style="justify-content:space-between"><h3 style="margin:0">Drive-kirjasto</h3><span class="small muted" id="drvState"></span></div>
+     <p class="small muted">Työt tallentuvat Google Driveesi kansioon <b>Pistemittari-kirjasto</b>, joten ne näkyvät puhelimessa ja tietokoneella. Ohjelma näkee Drivessa vain itse tallentamansa tiedostot.</p>
+     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn primary" id="drvConn">Yhdistä Google Driveen</button><button class="btn" id="drvSave" hidden>Tallenna tämä työ kirjastoon</button><button class="btn" id="drvSaveAll" hidden>Tallenna kaikki työt</button><button class="btn" id="drvRefresh" hidden>Päivitä lista</button></div>
+     <label class="small" id="drvAutoL" hidden style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="drvAuto"> Tallenna muutokset kirjastoon automaattisesti, kun yhteys on auki</label>
+     <p class="small" id="drvMsg"></p>
+     <div class="plist" id="drvList"></div>
+    </div>
   </div>
   <div class="panel">
     <div class="row" style="justify-content:space-between"><h2>Referenssikuva ja kangas</h2><span class="sample" id="sampleTag">Esimerkkikuva</span></div>
@@ -520,7 +528,7 @@ function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
  S.updated=Date.now();const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
  try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
  if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
- renderWorks()},300)}
+ renderWorks();try{drvAutoSave()}catch(e){}},300)}
 function thumbOf(c){const t=document.createElement('canvas'),k=160/Math.max(c.width,c.height);t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
 const fmtDate=t=>{try{return new Date(t).toLocaleDateString('fi-FI',{day:'numeric',month:'numeric',year:'numeric'})+' '+new Date(t).toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 let delArmed=null;
@@ -535,7 +543,7 @@ async function renderWorks(){const L=$('#works');if(!L)return;const all=(await I
   const o=d.querySelector('[data-open]');if(o)o.onclick=()=>openWork(w.id);
   d.querySelector('[data-del]').onclick=async()=>{if(delArmed!==w.id){delArmed=w.id;renderWorks();setTimeout(()=>{if(delArmed===w.id){delArmed=null;renderWorks()}},4000);return}
    delArmed=null;await IDB.del(w.id);if(w.id===S.id){S.id=null;S.sample=true;bootSample();syncInputs();try{localStorage.removeItem(KEY+'-last')}catch(e){}}renderWorks()};
-  L.appendChild(d)})}
+  L.appendChild(d)});try{if(DRV.files)drvUI()}catch(e){}}
 $('#wExport').onclick=async()=>{if(S.sample||!S.id){$('#wMsg').textContent='Valitse ensin oma kuva, esimerkkikuvaa ei viedä.';return}
  const data=JSON.stringify({pistemittari:1,tyo:JSON.parse(JSON.stringify(S))}),nm=(S.name||'tyo').replace(/[^\wåäöÅÄÖ -]/g,'').trim().replace(/ +/g,'_')||'tyo',fn=nm+'.pistemittari.json';
  const file=new File([data],fn,{type:'application/json'});
@@ -553,6 +561,67 @@ $('#wFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
 async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
  S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:false,img:null,...w};sel=-1;
  const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
+/* ---------- Google Drive -kirjasto ---------- */
+const DRIVE_CLIENT_ID='';
+const DRV={tok:null,exp:0,folder:null,files:null,tc:null,busy:false,armed:null,t:null,
+ avail(){return!!DRIVE_CLIENT_ID&&(location.hostname==='taddeus2.github.io'||location.hostname==='localhost'||location.hostname==='127.0.0.1')},
+ ok(){return!!this.tok&&Date.now()<this.exp-60000}};
+try{const o=JSON.parse(localStorage.getItem(KEY+'-drv')||'{}');if(o.tok&&o.exp>Date.now()){DRV.tok=o.tok;DRV.exp=o.exp}DRV.auto=o.auto!==false;DRV.used=!!o.used}catch(e){DRV.auto=true}
+function drvKeep(){try{localStorage.setItem(KEY+'-drv',JSON.stringify({tok:DRV.tok,exp:DRV.exp,auto:DRV.auto,used:DRV.used}))}catch(e){}}
+function drvMsg(t){const m=$('#drvMsg');if(m)m.innerHTML=t}
+function drvLoadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return;if(document.getElementById('gisJs'))return;const sc=document.createElement('script');sc.id='gisJs';sc.src='https://accounts.google.com/gsi/client';sc.async=true;document.head.appendChild(sc)}
+function drvAuth(){return new Promise((res,rej)=>{if(!(window.google&&google.accounts&&google.accounts.oauth2)){drvLoadGIS();rej(new Error('Googlen kirjautuminen latautuu vielä. Paina nappia uudelleen hetken päästä.'));return}
+ const tc=google.accounts.oauth2.initTokenClient({client_id:DRIVE_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',
+  callback:r=>{if(r&&r.access_token){DRV.tok=r.access_token;DRV.exp=Date.now()+(+r.expires_in||3600)*1000;DRV.used=true;drvKeep();res()}else rej(new Error('Kirjautuminen ei onnistunut.'))},
+  error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Kirjautumisikkuna suljettiin.':'Kirjautumisikkuna estettiin tai se suljettiin. Salli ponnahdusikkunat tälle sivulle.'))});
+ tc.requestAccessToken({prompt:DRV.used?'':'consent'})})}
+// run fn with a valid token; call directly from a click so the sign-in popup is allowed
+function drvRun(fn){if(DRV.busy)return;const go=async()=>{DRV.busy=true;try{await fn()}catch(e){if(e&&e.auth){DRV.tok=null;drvKeep();drvMsg('Yhteys vanheni. Paina nappia uudelleen, niin kirjaudut uudelleen.')}else drvMsg('⚠ '+escH(e&&e.message||String(e)))}finally{DRV.busy=false;drvUI()}};
+ if(DRV.ok())go();else drvAuth().then(go,e=>drvMsg('⚠ '+escH(e.message)))}
+async function drvApi(path,opt){opt=opt||{};const h=Object.assign({Authorization:'Bearer '+DRV.tok},opt.headers||{});
+ const r=await fetch((opt.upload?'https://www.googleapis.com/upload/drive/v3/':'https://www.googleapis.com/drive/v3/')+path,Object.assign({},opt,{headers:h}));
+ if(r.status===401){const e=new Error('auth');e.auth=true;throw e}
+ if(!r.ok){let t='';try{t=(await r.json()).error.message}catch(_){}throw new Error('Drive vastasi '+r.status+(t?': '+t:''))}
+ return opt.raw?r:r.status===204?null:r.json()}
+async function drvFolder(){if(DRV.folder)return DRV.folder;
+ const q=encodeURIComponent("name='Pistemittari-kirjasto' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+ const l=await drvApi(`files?q=${q}&fields=files(id)&spaces=drive`);if(l.files&&l.files.length)return DRV.folder=l.files[0].id;
+ const c=await drvApi('files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Pistemittari-kirjasto',mimeType:'application/vnd.google-apps.folder'})});return DRV.folder=c.id}
+async function drvList(){const fo=await drvFolder(),q=encodeURIComponent(`'${fo}' in parents and trashed=false`);
+ const l=await drvApi(`files?q=${q}&orderBy=modifiedTime desc&pageSize=200&fields=files(id,name,modifiedTime,size,appProperties)`);DRV.files=l.files||[];return DRV.files}
+function drvFileName(w){return((w.name||'Nimetön').replace(/[\\/:*?"<>|]/g,'').trim()||'Nimetön')+'.pistemittari.json'}
+async function drvPut(w){const fo=await drvFolder();if(!DRV.files)await drvList();const ex=DRV.files.find(x=>x.appProperties&&x.appProperties.wid===w.id);
+ const meta={name:drvFileName(w),appProperties:{wid:w.id,upd:String(w.updated||Date.now()),cw:String(w.cw),ch:String(w.ch),np:String((w.pts||[]).length),nd:String((w.pts||[]).filter(p=>p.done).length)}};if(!ex)meta.parents=[fo];
+ const B='pm'+Math.random().toString(36).slice(2),body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({pistemittari:1,tyo:w})}\r\n--${B}--`;
+ const res=await drvApi((ex?`files/${ex.id}`:'files')+'?uploadType=multipart&fields=id,name,modifiedTime,size,appProperties',{upload:true,method:ex?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
+ DRV.files=[res,...DRV.files.filter(x=>x.id!==res.id)];return res}
+async function drvOpen(fid){const r=await drvApi(`files/${fid}?alt=media`,{raw:true}),o=await r.json(),w=o&&o.tyo;if(!w||!w.img||!Array.isArray(w.pts))throw new Error('Tiedosto ei ole Pistemittarin työ.');
+ if(!w.id)w.id='w'+Date.now()+Math.random().toString(36).slice(2,6);const old=await IDB.get(w.id);
+ if(old&&old!==true&&(old.updated||0)>(w.updated||0)){await openWork(w.id);return'Tällä laitteella oli uudempi versio, joten avasin sen. Tallenna se kirjastoon, niin Drive päivittyy.'}
+ w.sample=false;if(!(await IDB.put(w)))throw new Error('Tallennus tähän selaimeen ei onnistunut.');await openWork(w.id);return`Avattu kirjastosta: ${escH(w.name||'Nimetön')}.`}
+async function drvUI(){const b=$('#drvBox');if(!b)return;if(!DRV.avail()){b.hidden=true;return}b.hidden=false;
+ const on=DRV.ok();$('#drvConn').hidden=on;['#drvSave','#drvSaveAll','#drvRefresh','#drvAutoL'].forEach(id=>$(id).hidden=!on);$('#drvAuto').checked=!!DRV.auto;
+ $('#drvState').textContent=on?'yhdistetty':DRV.used?'ei yhteyttä (paina Yhdistä)':'';$('#drvConn').textContent=DRV.used?'Yhdistä uudelleen':'Yhdistä Google Driveen';
+ const L=$('#drvList');if(!on||!DRV.files){L.innerHTML='';return}
+ const loc=new Map(((await IDB.all())||[]).map(w=>[w.id,w]));
+ L.innerHTML=DRV.files.length?'':'<p class="small muted">Kirjasto on tyhjä. Tallenna työ napilla yllä.</p>';
+ DRV.files.forEach(x=>{const a=x.appProperties||{},lw=loc.get(a.wid),du=+a.upd||0,d=document.createElement('div');d.className='wcard'+(a.wid&&a.wid===S.id?' on':'');
+  const st=!lw?'vain Drivessa':(lw.updated||0)>du+1000?'uudempi tällä laitteella':du>(lw.updated||0)+1000?'uudempi Drivessa':'sama kuin laitteella';
+  d.innerHTML=`<img alt="" src="${lw&&lw.thumb||''}" ${lw&&lw.thumb?'':'style="visibility:hidden"'}><div class="m"><b>${escH(x.name.replace(/\.pistemittari\.json$/,''))}</b><span class="small muted num">${a.cw?fmt(+a.cw)+' × '+fmt(+a.ch)+' cm · ':''}${a.np?`${a.nd||0}/${a.np} pistettä · `:''}${x.size?Math.round(x.size/1024)+' kt':''}</span><span class="small muted">${fmtDate(Date.parse(x.modifiedTime))} · ${st}</span></div>
+  <div class="act"><button class="btn" data-o>Avaa</button><button class="btn" data-d>${DRV.armed===x.id?'Vahvista':'Poista'}</button></div>`;
+  d.querySelector('[data-o]').onclick=()=>drvRun(async()=>{drvMsg('Avataan…');drvMsg(await drvOpen(x.id))});
+  d.querySelector('[data-d]').onclick=()=>{if(DRV.armed!==x.id){DRV.armed=x.id;drvUI();setTimeout(()=>{if(DRV.armed===x.id){DRV.armed=null;drvUI()}},4000);return}DRV.armed=null;
+   drvRun(async()=>{await drvApi(`files/${x.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});DRV.files=DRV.files.filter(y=>y.id!==x.id);drvMsg('Siirretty Driven roskakoriin (palautettavissa sieltä 30 päivän ajan). Työ on yhä tällä laitteella.')})};
+  L.appendChild(d)})}
+$('#drvConn').onclick=()=>drvRun(async()=>{drvMsg('Haetaan kirjastoa…');const l=await drvList();drvMsg(`Yhdistetty. Kirjastossa on ${l.length} työtä.`)});
+$('#drvRefresh').onclick=()=>drvRun(async()=>{await drvList();drvMsg('Lista päivitetty.')});
+$('#drvSave').onclick=()=>{if(S.sample||!S.id){drvMsg('Valitse ensin oma kuva. Esimerkkikuvaa ei tallenneta.');return}drvRun(async()=>{drvMsg('Tallennetaan…');S.updated=S.updated||Date.now();await IDB.put(JSON.parse(JSON.stringify(S)));const r=await drvPut(JSON.parse(JSON.stringify(S)));drvMsg(`Tallennettu kirjastoon: ${escH(r.name)}.`)})};
+$('#drvSaveAll').onclick=()=>drvRun(async()=>{const all=((await IDB.all())||[]).filter(w=>w&&w!==true&&w.img);if(!DRV.files)await drvList();let n=0,k=0;
+ for(const w of all){const ex=DRV.files.find(x=>x.appProperties&&x.appProperties.wid===w.id);if(ex&&(+ex.appProperties.upd||0)>=(w.updated||0)){k++;continue}drvMsg(`Tallennetaan ${n+1}/${all.length}: ${escH(w.name||'Nimetön')}…`);await drvPut(w);n++}
+ drvMsg(`Valmis: ${n} työtä tallennettu${k?`, ${k} oli jo ajan tasalla`:''}.`)});
+$('#drvAuto').onchange=()=>{DRV.auto=$('#drvAuto').checked;drvKeep()};
+function drvAutoSave(){if(!DRV.avail()||!DRV.auto||!DRV.ok()||S.sample||!S.id)return;clearTimeout(DRV.t);DRV.t=setTimeout(async()=>{if(!DRV.ok()||DRV.busy)return;DRV.busy=true;try{await drvPut(JSON.parse(JSON.stringify(S)));$('#drvState').textContent='tallennettu '+new Date().toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'})}catch(e){$('#drvState').textContent=e&&e.auth?'yhteys vanheni':'automaattinen tallennus ei onnistunut'}finally{DRV.busy=false}},5000)}
+if(DRV.avail()){drvLoadGIS();setTimeout(()=>{drvUI();if(DRV.ok())drvRun(async()=>{await drvList()})},0)}
 function load(){try{const t=localStorage.getItem(KEY);if(t)return JSON.parse(t)}catch(e){}return null}
 
 /* ---------- colour math ---------- */
