@@ -580,7 +580,7 @@ const IDB={db:null,
  all(){return this.req('readonly',st=>st.getAll())},del(id){return this.req('readwrite',st=>st.delete(id))}};
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
- if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints}))}catch(e){}return}
+ if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints,sq:S.sq||null,sides:S.sides||null,sqUnit:S.sqUnit||null}))}catch(e){}return}
  S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
  try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
  if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -2510,7 +2510,7 @@ renderPaints();
  const lastId=(()=>{try{return localStorage.getItem(KEY+'-last')}catch(e){return null}})(),saved=load();
  if(saved&&saved.img&&!saved.id&&IDB.db){saved.id='w'+Date.now();saved.name='Aiempi työ';saved.sample=false;await IDB.put(saved);try{localStorage.setItem(KEY,JSON.stringify({cw:saved.cw,ch:saved.ch}));localStorage.setItem(KEY+'-last',saved.id)}catch(e){}openWork(saved.id);return}
  if(lastId&&IDB.db){const w=await IDB.get(lastId);if(w&&w!==true){openWork(lastId);return}}
- if(saved){S.cw=saved.cw||S.cw;S.ch=saved.ch||S.ch;if(saved.paints)S.paints=saved.paints}
+ if(saved){S.cw=saved.cw||S.cw;S.ch=saved.ch||S.ch;if(saved.paints)S.paints=saved.paints;if(saved.sq)S.sq=saved.sq;if(saved.sides)S.sides=saved.sides;if(saved.sqUnit)S.sqUnit=saved.sqUnit}
  bootSample();syncInputs();renderWorks();renderPaints()})();
 })();
 </script>
