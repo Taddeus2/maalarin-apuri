@@ -456,8 +456,32 @@ body.drawerOpen{padding-bottom:58vh}
   </div>
   <div class="panel">
     <h3>Omat värini</h3>
-    <p class="small muted">Poista ruksi väreistä, joita sinulla ei ole. Sekoitukset lasketaan uudelleen.</p>
+    <p class="small muted">Värit on koottu värisarjoiksi (esim. öljyvärit, akryylit, toisen merkin värit). Valitse käytettävä sarja ja poista ruksi väreistä, joita sinulla ei ole. Sekoitukset lasketaan vain ruksatuista väreistä.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+      <label class="field" style="flex:1 1 180px">Värisarja<select id="vsSel"></select></label>
+      <label class="field" style="flex:1 1 140px">Sarjan nimi<input id="vsName" placeholder="esim. Akryylit"></label><button class="btn" id="vsNew">+ Uusi sarja</button><button class="btn" id="vsRen">Nimeä</button><button class="btn" id="vsCopy">Kopioi</button><button class="btn" id="vsDel">Poista sarja</button>
+    </div>
     <div class="paints" id="paints"></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
+      <label class="btn primary" for="vtFile" style="display:inline-flex;align-items:center">📷 Lisää värit tuubikuvasta (tekoäly)</label><input type="file" id="vtFile" accept="image/*" hidden>
+      <button class="btn" id="vAddBtn">+ Lisää väri käsin</button>
+    </div>
+    <div id="vMsg" class="small" style="margin-top:6px"></div>
+    <div id="vForm" class="panel" style="background:var(--bg);margin-top:8px" hidden>
+      <b id="vFormT">Lisää väri</b>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
+        <label class="field" style="flex:2 1 160px">Nimi<input id="vfN" placeholder="esim. Vermilion"></label>
+        <label class="field" style="flex:0 1 80px">Lyhenne<input id="vfI" maxlength="4" placeholder="auto"></label>
+        <label class="field" style="flex:0 1 70px">Väri<input type="color" id="vfC" value="#888888" style="height:36px;padding:2px"></label>
+        <label class="field" style="flex:1 1 120px">Pigmentti (valinn.)<input id="vfP" placeholder="esim. PR108"></label>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+        <label class="btn" for="vfFile" style="display:inline-flex;align-items:center">Poimi väri kuvasta</label><input type="file" id="vfFile" accept="image/*" hidden>
+        <button class="btn primary" id="vfOk">Lisää</button><button class="btn" id="vfDel" hidden>Poista väri sarjasta</button><button class="btn" id="vfCancel">Peruuta</button>
+      </div>
+      <p class="small muted" id="vfHint" hidden>Napauta kuvassa kohtaa, jossa väri näkyy puhtaana (esim. tuubin värinäyte tai maalitäplä paperilla). Valaistus vaikuttaa sävyyn, joten tarkista lopuksi värivalitsimella.</p>
+      <canvas id="vfCv" class="mapimg" style="touch-action:none;max-width:100%" hidden></canvas>
+    </div>
   </div>
 </section>
 
@@ -526,7 +550,25 @@ const PAINTS=[
  {id:'KS',n:'Koboltinsininen',c:'#0b4aa8'},{id:'FS',n:'Ftalosininen',c:'#0c3a8c'},
  {id:'FV',n:'Ftalovihreä',c:'#00634f'}];
 
-let S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:true,img:null};
+/* värisarjat: kaikki omat värit koottuina sarjoiksi, tallessa laitteella ja jokaisen työn mukana */
+let LIB=null;
+function libDefault(){return{act:'oljy',sets:[{id:'oljy',name:'Öljyvärit',paints:PAINTS.map(p=>({...p}))}]}}
+function libLoad(){try{const t=JSON.parse(localStorage.getItem('pm-varit')||'null');if(t&&Array.isArray(t.sets)&&t.sets.length)return t}catch(e){}return libDefault()}
+function libSave(){try{localStorage.setItem('pm-varit',JSON.stringify(LIB))}catch(e){}}
+LIB=libLoad();
+function curSet(){return LIB.sets.find(x=>x.id===LIB.act)||LIB.sets[0]}
+function curPaints(){return curSet().paints}
+function allPaintsAny(){const m=new Map();LIB.sets.forEach(x=>x.paints.forEach(p=>{if(!m.has(p.id))m.set(p.id,p)}));return[...m.values()]}
+function libMerge(o){if(!o||!Array.isArray(o.sets))return;let ch=false;o.sets.forEach(x=>{if(!x||!x.id||!Array.isArray(x.paints))return;const ex=LIB.sets.find(y=>y.id===x.id);
+ if(!ex){LIB.sets.push(JSON.parse(JSON.stringify(x)));ch=true}else x.paints.forEach(p=>{if(p&&p.id&&!ex.paints.some(q=>q.id===p.id)){ex.paints.push({...p});ch=true}})});if(ch)libSave()}
+function paintId(name,want){let b=String(want||'').toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g,'').slice(0,4);
+ if(!b){const w=String(name).trim().split(/\s+/).filter(Boolean);b=(w.length>1?w.map(x=>x[0]).join(''):String(name).slice(0,2)).toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g,'').slice(0,3)||'V'}
+ const all=allPaintsAny(),same=all.find(p=>p.id===b);if(!same||same.n.toLowerCase()===String(name).toLowerCase())return b;
+ for(let i=2;i<100;i++){const c=b.slice(0,3)+i;const q=all.find(p=>p.id===c);if(!q||q.n.toLowerCase()===String(name).toLowerCase())return c}return b+Date.now()%1000}
+function addPaintTo(set,name,hex,want,pig){name=String(name||'').trim();if(!name)return null;if(!/^#[0-9a-f]{6}$/i.test(hex||''))hex='#888888';
+ const ex=set.paints.find(p=>p.n.toLowerCase()===name.toLowerCase());if(ex){ex.c=hex.toLowerCase();if(pig)ex.pig=pig;return ex}
+ const p={id:paintId(name,want),n:name,c:hex.toLowerCase()};if(pig)p.pig=String(pig).slice(0,30);set.paints.push(p);return p}
+let S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:curPaints().map(p=>p.id),sample:true,img:null};
 let src=null, work=null, mode='piste', zoom=1, sel=-1, drag=null, loupe=null;
 
 /* ---------- storage ---------- */
@@ -538,7 +580,7 @@ const IDB={db:null,
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
  if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints}))}catch(e){}return}
- S.updated=Date.now();const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
+ S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
  try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
  if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  renderWorks();try{drvAutoSave()}catch(e){}},300)}
@@ -572,7 +614,7 @@ $('#wFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
  if(lastId)await openWork(lastId);renderWorks();
  $('#wMsg').textContent=ok?`Tuotu ${ok} työtä: ${names.join(', ')}.${bad?` ${bad} tiedostoa ei kelvannut.`:''} Avaa muut Omat työt -listasta.`:'Tiedosto ei ole Pistemittarin työ, tai tallennus ei onnistu tässä selaimessa.'};
 async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
- S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:false,img:null,...w};sel=-1;
+ S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:curPaints().map(p=>p.id),sample:false,img:null,...w};sel=-1;libMerge(w.vlib);if(w.vset&&LIB.sets.some(x=>x.id===w.vset)){LIB.act=w.vset;libSave()}
  const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
 /* ---------- Google Drive -kirjasto ---------- */
 const DRIVE_CLIENT_ID='680358915903-iqam8v0b8b5eifngvq5chcj7lsba8l1k.apps.googleusercontent.com';
@@ -1581,7 +1623,7 @@ function renderColors(){
   for(let y=r;y<H-r;y+=2)for(let x=r;x<W-r;x+=2){if(as2[y*W+x]!==c.k)continue;let s=0;for(let j=-r;j<=r;j+=2)for(let i=-r;i<=r;i+=2)if(as2[(y+j)*W+x+i]===c.k)s++;if(s>best){best=s;bx=x;by=y}}
   if(best<0)return;const X=bx*SC,Y=by*SC;rg.fillStyle='rgba(255,255,255,.9)';rg.beginPath();rg.arc(X,Y,fsz*.85,0,7);rg.fill();rg.fillStyle='#111';rg.fillText(ci+1,X,Y+1)});
  // mixes
- const pal=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>{const s=hex2rgb(p.c).map(s2l);return{...p,lg:s.map(v=>Math.log(Math.max(v,.002)))}});
+ const pal=usePaints().map(p=>{const s=hex2rgb(p.c).map(s2l);return{...p,lg:s.map(v=>Math.log(Math.max(v,.002)))}});
  lastPal='';$('#mixes').innerHTML=cl.map((c,ci)=>{const m=bestMix(c.lab,pal);c.mix=m;
   const rec=m?m.parts.map(([p,q])=>`${p.id} ${q}`).join(' + '):'–';
   const names=m?m.parts.map(([p])=>p.n.toLowerCase()).join(', '):'';
@@ -1601,10 +1643,39 @@ function bestMix(target,pal){
  for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++)for(let k=j+1;k<pal.length;k++)for(let a=1;a<=8;a++)for(let b=1;b<=8;b++)for(let c=1;c<=8;c++)if(gcd(gcd(a,b),c)===1)tryM([[pal[i],a],[pal[j],b],[pal[k],c]]);
  best.parts.sort((x,y)=>y[1]-x[1]);return best;
 }
+function usePaints(){const cp=curPaints();let u=cp.filter(p=>S.paints.includes(p.id));if(!u.length&&cp.length&&!S.paints.some(id=>cp.some(p=>p.id===id)))u=cp;return u}
 function renderPaints(){
- $('#paints').innerHTML=PAINTS.map(p=>`<label><input type="checkbox" data-p="${p.id}" ${S.paints.includes(p.id)?'checked':''}><span class="sw" style="background:${p.c}"></span><span><b class="num">${p.id}</b> ${p.n}</span></label>`).join('');
+ $('#vsSel').innerHTML=LIB.sets.map(x=>`<option value="${x.id}" ${x.id===LIB.act?'selected':''}>${escH(x.name)} (${x.paints.length})</option>`).join('');
+ const use=usePaints().map(p=>p.id);
+ $('#paints').innerHTML=curPaints().map(p=>`<label><input type="checkbox" data-p="${p.id}" ${use.includes(p.id)?'checked':''}><span class="sw" style="background:${p.c}"></span><span style="flex:1"><b class="num">${escH(p.id)}</b> ${escH(p.n)}${p.pig?` <span class="small muted">${escH(p.pig)}</span>`:''}</span><button class="btn" data-pe="${p.id}" style="min-height:28px;padding:2px 8px" title="Muokkaa">✎</button></label>`).join('')||'<p class="small muted">Sarjassa ei ole vielä värejä. Lisää ne käsin tai tuubikuvasta.</p>';
  $$('[data-p]').forEach(b=>b.onchange=()=>{S.paints=$$('[data-p]').filter(x=>x.checked).map(x=>x.dataset.p);save();colorDirty=true;renderColors()});
+ $$('[data-pe]').forEach(b=>b.onclick=e=>{e.preventDefault();vfOpen(b.dataset.pe)});
 }
+let vfEdit=null,vfImg=null;
+function vfOpen(id){const p=id?curPaints().find(x=>x.id===id):null;vfEdit=p?p.id:null;$('#vForm').hidden=false;$('#vFormT').textContent=p?'Muokkaa väriä':`Lisää väri sarjaan ${curSet().name}`;
+ $('#vfN').value=p?p.n:'';$('#vfI').value=p?p.id:'';$('#vfI').disabled=!!p;$('#vfC').value=p?p.c:'#888888';$('#vfP').value=p&&p.pig||'';$('#vfOk').textContent=p?'Tallenna':'Lisää';$('#vfDel').hidden=!p;$('#vfCv').hidden=true;$('#vfHint').hidden=true;$('#vfN').focus()}
+$('#vAddBtn').onclick=()=>vfOpen(null);
+$('#vfCancel').onclick=()=>{$('#vForm').hidden=true};
+$('#vfOk').onclick=()=>{const n=$('#vfN').value.trim();if(!n){$('#vMsg').textContent='Anna värille nimi.';return}const set=curSet();
+ if(vfEdit){const p=set.paints.find(x=>x.id===vfEdit);if(p){p.n=n;p.c=$('#vfC').value;p.pig=$('#vfP').value.trim()||undefined}$('#vMsg').textContent='Väri päivitetty.'}
+ else{const p=addPaintTo(set,n,$('#vfC').value,$('#vfI').value,$('#vfP').value.trim());if(p&&!S.paints.includes(p.id))S.paints.push(p.id);$('#vMsg').textContent=`Lisätty ${p.id} ${p.n} sarjaan ${set.name}.`}
+ libSave();$('#vForm').hidden=true;save();colorDirty=true;renderPaints();renderColors()};
+$('#vfDel').onclick=()=>{const set=curSet();set.paints=set.paints.filter(x=>x.id!==vfEdit);S.paints=S.paints.filter(x=>x!==vfEdit);libSave();$('#vForm').hidden=true;save();colorDirty=true;renderPaints();renderColors();$('#vMsg').textContent='Väri poistettu sarjasta.'};
+$('#vfFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{vfImg=im;const c=$('#vfCv'),k=Math.min(1,1000/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.hidden=false;$('#vfHint').hidden=false;URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f);e.target.value=''};
+$('#vfCv').onclick=e=>{const c=$('#vfCv'),r=c.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*c.width),y=Math.round((e.clientY-r.top)/r.height*c.height),R=4;
+ const d=c.getContext('2d').getImageData(Math.max(0,x-R),Math.max(0,y-R),R*2+1,R*2+1).data;let a=[0,0,0],k=0;for(let i=0;i<d.length;i+=4){for(let j=0;j<3;j++)a[j]+=s2l(d[i+j]);k++}
+ const hx='#'+a.map(v=>Math.round(l2s(v/k))).map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('');$('#vfC').value=hx;
+ const g=c.getContext('2d');g.drawImage(vfImg,0,0,c.width,c.height);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(x-8,y-8,16,16);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x-8,y-8,16,16)};
+$('#vsSel').onchange=e=>{LIB.act=e.target.value;libSave();S.paints=curPaints().map(p=>p.id);save();colorDirty=true;renderPaints();renderColors();$('#vForm').hidden=true};
+$('#vsNew').onclick=()=>{const n=$('#vsName').value.trim()||('Värisarja '+(LIB.sets.length+1));$('#vsName').value='';const x={id:'s'+Date.now().toString(36),name:n,paints:[]};LIB.sets.push(x);LIB.act=x.id;S.paints=[];libSave();save();colorDirty=true;renderPaints();renderColors();$('#vMsg').textContent=`Sarja ${n} luotu. Lisää siihen värejä käsin tai tuubikuvasta.`};
+$('#vsRen').onclick=()=>{const x=curSet(),n=$('#vsName').value.trim();if(!n){$('#vMsg').textContent='Kirjoita uusi nimi Sarjan nimi -kenttään ja paina Nimeä.';return}$('#vsName').value='';x.name=n;libSave();renderPaints()};
+$('#vsCopy').onclick=()=>{const x=curSet(),y={id:'s'+Date.now().toString(36),name:x.name+' (kopio)',paints:x.paints.map(p=>({...p}))};LIB.sets.push(y);LIB.act=y.id;libSave();renderPaints();$('#vMsg').textContent='Sarja kopioitu. Voit nimetä sen ja muokata värejä.'};
+$('#vsDel').onclick=()=>{if(LIB.sets.length<2){$('#vMsg').textContent='Viimeistä sarjaa ei voi poistaa.';return}const x=curSet(),b=$('#vsDel');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Vahvista: poista '+x.name;setTimeout(()=>{delete b.dataset.arm;b.textContent='Poista sarja'},4000);return}delete b.dataset.arm;b.textContent='Poista sarja';LIB.sets=LIB.sets.filter(y=>y!==x);LIB.act=LIB.sets[0].id;S.paints=curPaints().map(p=>p.id);libSave();save();colorDirty=true;renderPaints();renderColors()};
+$('#vtFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!aiReady()){$('#vMsg').innerHTML='Tekoälyä ei ole valittu tässä ohjelmassa. Valitse se Kysy-välilehden asetuksista tai käytä ohjelmaa claude.ai:ssa. Chromen Claude-paneelille voit näyttää tuubikuvan ja pyytää: <i>"lisää nämä maalit Pistemittarin värisarjaan Öljyvärit (työkalu lisaa_varit)"</i>. Voit myös lisätä värit käsin ja poimia sävyn kuvasta.';return}
+ aFile=f;$('#aFileName').textContent='tuubikuva';const ref=$('#aRef').checked;$('#aRef').checked=false;const set=curSet();
+ $('#askBox').value=`Liitekuvassa on maaliputkia. Tunnista jokaisen tuubin värin nimi ja pigmenttikoodi (jos näkyy) etiketistä. Lisää ne työkalulla lisaa_varit värisarjaan "${set.name}", ellei kuvasta selvästi näy, että ne kuuluvat toiseen sarjaan (esim. akryylit, jolloin anna sarjan nimeksi se). Jos väri on jo sarjassa samalla nimellä, käytä samaa nimeä. Arvioi hex-väri maalin puhtaan sävyn mukaan (pigmentti ja värinimi), ei valokuvan valaistuksen mukaan. Kerro lopuksi lyhyesti, mitkä värit lisäsit ja mistä et ollut varma.`;
+ aiwShow='Lisää värit tuubikuvasta (kuva liitteenä)';drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500)};
 $('#kN').oninput=e=>{$('#kNV').textContent=e.target.value};
 $('#kN').onchange=()=>{colorDirty=true;renderColors()};
 
@@ -1839,7 +1910,7 @@ function dabEval(){const R=$('#dabRes');if(!dabW||!dabD){R.innerHTML='';return}i
  // sample from the photo itself, not the markers
  const g=c.getContext('2d');g.drawImage(dabImg,0,0);const Wl=dabAvg(dabW),Dl=dabAvg(dabD);dabDraw();
  const WH=s2l(245),cor=Dl.map((v,k)=>Math.min(1,v/Math.max(.02,Wl[k])*WH)),T=lastCl[+$('#dabReg').value||0],lab=lin2lab(...cor),de=Math.hypot(lab[0]-T.lab[0],lab[1]-T.lab[1],lab[2]-T.lab[2]);
- const pal=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>({...p,lin:hex2rgb(p.c).map(s2l)}));let best=null;
+ const pal=usePaints().map(p=>({...p,lin:hex2rgb(p.c).map(s2l)}));let best=null;
  pal.forEach(p=>[.05,.12,.25].forEach(w=>{const m=cor.map((v,k)=>Math.exp((1-w)*Math.log(Math.max(v,.002))+w*Math.log(Math.max(p.lin[k],.002)))),lb=lin2lab(...m),e=Math.hypot(lb[0]-T.lab[0],lb[1]-T.lab[1],lb[2]-T.lab[2]);if(!best||e<best.e)best={p,w,e,m}}));
  const dL=lab[0]-T.lab[0],amt=w=>w<=.05?'ripaus':w<=.12?'pieni määrä':'reilusti';
  let adv=de<4?'<b>Väri on hyvä.</b> Ero kuvaan on niin pieni, ettei silmä juuri erota sitä.':
@@ -1854,7 +1925,7 @@ function aiStat(state,txt){const e=$('#aiStat');clearInterval(aiTimer);if(state=
 const TOOL_FI={kohteen_pisteet:'rajaa kohdetta',lisaa_viiva:'etsii viivaa',tarkista_pisteet:'tarkistaa pisteitä',siirra_piste:'siirtää pistettä',poista_piste:'poistaa pistettä',lisaa_piste:'lisää pisteen',nayta_alue:'tekee alueita'};
 function wrapTool(t){return{...t,execute:async(a,ctx)=>{aiTool=TOOL_FI[t.name]||t.name;return t.execute(a,ctx)}}}
 function pickTools(q){const t=String(q||'').toLowerCase();const out=['kohteen_pisteet','lisaa_viiva','tarkista_pisteet','siirra_piste','poista_piste','lisaa_piste','nayta_piste','lisaa_apuviiva'];
- const G=[[/alue|vesi|vede|sävy|savy|valo|varjo|väri|vari/,['korjaa_savyalue','nayta_alue','lisaa_aluerajan_pisteet','aseta_varialueiden_maara','aseta_omat_varit']],
+ const G=[[/tuubi|putki|sarja|lisää vär|lisaa var|väre|vare/,['lisaa_varit','aseta_omat_varit']],[/alue|vesi|vede|sävy|savy|valo|varjo|väri|vari/,['korjaa_savyalue','nayta_alue','lisaa_aluerajan_pisteet','aseta_varialueiden_maara','aseta_omat_varit']],
   [/kangas|kankaan|koko|rajau|kirkka|kontrast|käännä|kaanna|suorist|peila/,['aseta_kankaan_koko','aseta_rajaus','muokkaa_kuvaa']],
   [/kierro|kierto|ryhm|järjest/,['tee_mittauskierros']],[/teippi|risti|rasti|ruksi|merki|merkk|kohdista/,['kohdista_merkit','aseta_teippiristit']],[/tarkennus|kasvo/,['aseta_tarkennusalue','poista_tarkennusalue','lisaa_tarkat_pisteet_alueelle']],
   [/naru/,['aseta_naru']],[/järjest|jarjest/,['jarjesta_pisteet']],[/tehty|tehdyksi|merkitty/,['merkitse_tehdyksi']],[/ehdota|automaat/,['ehdota_pisteet']],
@@ -2049,9 +2120,16 @@ const AI_TOOLS=[
  {name:'aseta_rajaus',description:'Siirtää kuvan rajausta, kun kuvan ja kankaan muoto eroavat: 0 = vasen/ylä reuna, 0.5 = keskellä, 1 = oikea/ala reuna.',
   inputSchema:{type:'object',properties:{kohta:{type:'number'}},required:['kohta']},
   execute(a){snap();S.crop=clamp(Number(a.kohta));needWork=true;needColors=true;afterEdit();return'Rajaus '+S.crop}},
- {name:'aseta_omat_varit',description:'Asettaa käyttäjän käytössä olevat öljyvärit lyhenteillä: TV LM BU KO KK SK KP CR UM PS KS FS FV. Sekoitukset lasketaan uudelleen.',
+ {name:'aseta_omat_varit',description:'Asettaa, mitkä nykyisen värisarjan väreistä ovat käytössä (lyhenteillä, ks. Käyttäjän värit). Sekoitukset lasketaan uudelleen.',
   inputSchema:{type:'object',properties:{lyhenteet:{type:'array',items:{type:'string'}}},required:['lyhenteet']},
-  execute(a){const ids=(Array.isArray(a.lyhenteet)?a.lyhenteet:[]).map(x=>String(x).toUpperCase()).filter(x=>PAINTS.some(p=>p.id===x));if(!ids.length)throw new Error('Ei tunnettuja värejä');snap();S.paints=ids;needColors=true;afterEdit();return'Värit: '+ids.join(' ')}},
+  execute(a){const ids=(Array.isArray(a.lyhenteet)?a.lyhenteet:[]).map(x=>String(x).toUpperCase()).filter(x=>curPaints().some(p=>p.id===x));if(!ids.length)throw new Error('Ei tunnettuja värejä');snap();S.paints=ids;needColors=true;afterEdit();return'Värit: '+ids.join(' ')}},
+ {name:'lisaa_varit',description:'Lisää värejä käyttäjän värisarjaan (esim. kuvasta tunnistetut maaliputket). Jos sarjaa ei ole, se luodaan. Anna jokaiselle värille nimi tuubin mukaan, hex-väri sävyn mukaan (arvioi pigmentin ja värinimen perusteella, miltä maali näyttää puhtaana; älä käytä valokuvan valaistuksen vääristämää sävyä) ja pigmenttikoodi jos se näkyy. Sarja muuttuu käytössä olevaksi, ja lisätyt värit ruksataan.',
+  inputSchema:{type:'object',properties:{sarja:{type:'string',description:'Sarjan nimi, esim. Öljyvärit tai Akryylit'},varit:{type:'array',items:{type:'object',properties:{nimi:{type:'string'},hex:{type:'string'},lyhenne:{type:'string'},pigmentti:{type:'string'}},required:['nimi','hex']}}},required:['sarja','varit']},
+  execute(a){const nm=String(a.sarja||'').trim()||curSet().name;const L=Array.isArray(a.varit)?a.varit:[];if(!L.length)throw new Error('Ei värejä');
+   let set=LIB.sets.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!set){set={id:'s'+Date.now().toString(36),name:nm,paints:[]};LIB.sets.push(set)}
+   const added=[];L.forEach(v=>{const p=addPaintTo(set,v.nimi,String(v.hex||'').trim(),v.lyhenne,v.pigmentti);if(p)added.push(p)});
+   if(LIB.act!==set.id){LIB.act=set.id;S.paints=set.paints.map(p=>p.id)}else added.forEach(p=>{if(!S.paints.includes(p.id))S.paints.push(p.id)});
+   libSave();needColors=true;afterEdit();return`Sarjaan ${set.name} lisätty tai päivitetty ${added.length} väriä: ${added.map(p=>p.id+' '+p.n).join(', ')}`}},
  {name:'aseta_varialueiden_maara',description:'Asettaa värialueiden määrän (5–18) Värit-välilehdellä ja laskee alueet ja sekoitukset uudelleen.',
   inputSchema:{type:'object',properties:{maara:{type:'integer'}},required:['maara']},
   execute(a){const n=Math.max(5,Math.min(18,Math.round(Number(a.maara)||10)));$('#kN').value=n;$('#kNV').textContent=n;needColors=true;afterEdit();return'Alueita '+n}},
@@ -2071,7 +2149,7 @@ function askContext(){const W=S.cw,H=S.ch;
  const gl=allGuides().map(g=>(g.c?'keskiviiva ':'apuviiva ')+(g.t==='v'?`pysty x ${fmt(g.p*W)} cm`:`vaaka y ${fmt(g.p*H)} cm`)).join('; ');
  const mid=`Kankaan keskikohta: x ${String(Math.round(W*50)/100).replace('.',',')} cm, y ${String(Math.round(H*50)/100).replace('.',',')} cm (keskiviivojen risteys).`;const bx=S.box?`Tarkennusalue: x ${fmt(S.box.u0*W)}–${fmt(S.box.u1*W)} cm, y ${fmt(S.box.v0*H)}–${fmt(S.box.v1*H)} cm.`:'Ei tarkennusaluetta.';
  const tp=cN==='free'&&tapesOk()?'Teippiristit: '+S.tapes.map((t,i)=>`T${i+1} (${fmt(t[0])}, ${fmt(t[1])}) cm`).join(', ')+'.':'';
- const paints=PAINTS.filter(p=>S.paints.includes(p.id)).map(p=>`${p.id} ${p.n}`).join(', ');
+ const paints=usePaints().map(p=>`${p.id} ${p.n}${p.pig?' ('+p.pig+')':''}`).join(', ')+`. Värisarja: ${curSet().name}. Muut sarjat: ${LIB.sets.filter(x=>x!==curSet()).map(x=>x.name).join(', ')||'ei'}`;
  return `Olet maalausavustaja Pistemittari-ohjelmassa. Käyttäjä maalaa öljyväreillä kankaalle ja siirtää referenssikuvan käsin ilman projektoria tai tulostusta: apuviivat, numeroidut mittapisteet cm kankaan vasemmasta yläkulmasta (x oikealle, y alas), kolmiomittaus narulla kahdesta yläkulmasta, tarkennusalue kasvoille sekä burnt umber -pohjamaalaus, värialueet ja sekoitukset osina omista väreistä. Vastaa suomeksi, selkeästi ja lyhyesti, ja anna mitat senttimetreinä tai milleinä. Voit käyttää ohjelmaa työkaluilla (pisteet, apuviivat, tarkennusalue, kankaan koko ja rajaus, omat värit, värialueet, teippiristit, välilehdet), kun käyttäjä pyytää tai kun se selvästi auttaa; kerro aina lopuksi lyhyesti, mitä muutit (käyttäjä voi kumota muutokset napista). Pisteiden numerot ovat 1-alkuisia. Kun käyttäjä pyytää pisteitä tietystä kohteesta (esim. "anna pisteet etualan kivestä" tai "palmusta"), katso liitekuvaa ja sen senttiruudukkoa ja kutsu kohteen_pisteet: väljä laatikko, sisäpisteet kohteen eri osista ja ulkopisteet aivan kohteen vierestä; lue palaute ja yritä uudelleen korvaa=true, jos rajaus vuoti tai jäi vajaaksi. Viivoille ja rajoille (rantaviiva, horisontti, harjanne) käytä lisaa_viiva: anna viiva kuvan mukaan tiheästi mutkissa, ohjelma kiinnittää sen reunaan. Liitekuvassa näkyvät aiemmin tehdyt viivat ja ääriviivat sinisinä: kun käyttäjä pyytää tarkistamaan viivan, vertaa sinistä viivaa kuvan reunaan ja tee viiva uudelleen (korvaa) tarkemmilla pisteillä kohdista, joissa se on väärin. Mittaa-välilehden Tarkista kuvalla -kohdan vihreät numeroidut tähtäimet ovat käyttäjän valokuvaan kankaasta napauttamia teippiristien merkkejä: niiden kohdistamiseen mustiin risteihin käytä kohdista_merkit, älä tarkista_pisteet. Kun käyttäjä pyytää tarkistamaan pisteet, kutsu tarkista_pisteet ja vertaa liitekuvaan; siirrä tai poista pisteet, jotka eivät ole merkityksellisessä kohdassa (kahden alueen raja, kulma, kohteen ääriviiva). Älä keksi koordinaatteja arvaamalla ilman kuvaa. Jos käyttäjä pyytää muutosta itse ohjelman toimintaan, kerro että sen voi pyytää Clauden projektikeskustelussa.
 
 Nykyinen työ: ${S.sample?'esimerkkikuva (purjevene)':(S.name||'nimetön')}. Kangas ${fmt(W)} × ${fmt(H)} cm. ${mid} ${bx} ${tp}
@@ -2079,7 +2157,7 @@ Apuviivat: ${gl}.
 Nyt mitattava piste: ${S.pts.length?S.cur+1:'-'}.
 Mittapisteet:
 ${pts||'ei pisteitä'}
-Käyttäjän öljyvärit: ${paints}.${lastPal?'\nVärialueet ja ohjelman laskemat sekoitukset: '+lastPal:''}`}
+Käyttäjän värit: ${paints}.${lastPal?'\nVärialueet ja ohjelman laskemat sekoitukset: '+lastPal:''}`}
 function refImage(){const k=Math.min(1,1400/Math.max(work.width,work.height)),c=document.createElement('canvas');c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);const g=c.getContext('2d');
  g.drawImage(work,0,0,c.width,c.height);const fs=Math.max(12,c.width/55);g.font=`700 ${fs}px monospace`;g.textBaseline='middle';
  {const st=Math.max(S.cw,S.ch)>90?10:5;g.save();g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.35)';g.fillStyle='rgba(255,255,255,.9)';g.font=`600 ${fs*.8}px monospace`;
