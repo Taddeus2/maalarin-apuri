@@ -411,9 +411,22 @@ body.drawerOpen{padding-bottom:58vh}
     <div class="row">
       <label class="field" id="arLvW">Sävytasoja <span class="num" id="arLvV">3</span><input type="range" id="arLv" min="2" max="5" step="1" value="3"></label>
       <label class="field">Yksinkertaisuus <span class="num" id="arSmV">3</span><input type="range" id="arSm" min="1" max="8" step="1" value="3"></label>
+      <label class="field" id="arKW" hidden>Alueiden määrä <span class="num" id="arKV">10</span><input type="range" id="arK" min="3" max="18" step="1" value="10"></label>
     </div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+     <button class="btn" id="arRoiBtn" aria-pressed="false">🔍 Tarkenna osa-alueeseen</button><button class="btn" id="arRoiClr" hidden>Koko kuva</button>
+     <span style="flex:1"></span><button class="btn" id="arZo" aria-label="Loitonna">−</button><span class="num small" id="arZv">100 %</span><button class="btn" id="arZi" aria-label="Lähennä">+</button>
+    </div>
+    <p class="small muted" id="arRoiMsg" hidden></p>
     <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="arFill"> Väritä alueet läpikuultavasti</label>
-    <canvas id="arCv" class="mapimg" style="touch-action:manipulation;cursor:crosshair"></canvas>
+    <div id="arFixBox" class="note" style="margin:6px 0">
+     <b>Korjaa sävyjä</b> <span class="small muted">– jos valokohta on jäänyt varjoalueeseen tai päinvastoin</span>
+     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="small">Kohta on <select id="arFixL"></select></label><label class="small">Laajuus <select id="arFixT"><option value="4">Pieni</option><option value="6" selected>Normaali</option><option value="9">Laaja</option></select></label>
+      <button class="btn" id="arFixBtn" aria-pressed="false">✎ Napauta korjattavaa kohtaa</button><button class="btn" id="arFixUndo" hidden>Kumoa viimeisin</button><button class="btn" id="arFixClr" hidden>Poista korjaukset</button></div>
+     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn primary" id="arAiChk">🤖 Tarkista tekoälyllä</button></div>
+     <p class="small muted" id="arFixMsg" style="margin:4px 0 0">Tekoäly katsoo kuvan ja rajat ja korjaa väärälle alueelle jääneet kohdat. Voit kumota sen muutokset. Pienet valokohdat saat näkyviin myös pienentämällä Yksinkertaisuutta.</p>
+    </div>
+    <div id="arWrap" style="overflow:auto;max-height:80vh;border-radius:10px;-webkit-overflow-scrolling:touch"><canvas id="arCv" class="mapimg" style="touch-action:manipulation;cursor:crosshair;display:block"></canvas></div>
     <div class="legend" id="arLg"></div>
     <div id="arSel" class="small"></div>
   </div>
@@ -944,7 +957,7 @@ function sizeEditor(){
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function draw(){
  if(!work||!cssW)return;ctx.clearRect(0,0,cssW,cssH);ctx.drawImage(LA.lvl?lineArt():work,0,0,cssW,cssH);
- try{if(AR.onImg){if(AR.dirty||!AR.G){AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false}if(AR.G)arPaint(ctx,cssW,cssH,1.6)}}catch(e){}
+ try{if(AR.onImg){if(AR.dirty||!AR.G){AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false}if(AR.G)arPaint(ctx,cssW,cssH,1.6,true)}}catch(e){}
  const cG=css('--ov-guide'),cC=css('--ov-center'),cP=css('--ov-point'),cS=css('--ov-sel'),cB=css('--ov-box');
  ctx.lineWidth=1.5;
  allGuides().forEach(g=>{ctx.strokeStyle=g.c?cC:cG;ctx.setLineDash(g.c?[8,6]:[]);ctx.beginPath();
@@ -1841,7 +1854,7 @@ function aiStat(state,txt){const e=$('#aiStat');clearInterval(aiTimer);if(state=
 const TOOL_FI={kohteen_pisteet:'rajaa kohdetta',lisaa_viiva:'etsii viivaa',tarkista_pisteet:'tarkistaa pisteitä',siirra_piste:'siirtää pistettä',poista_piste:'poistaa pistettä',lisaa_piste:'lisää pisteen',nayta_alue:'tekee alueita'};
 function wrapTool(t){return{...t,execute:async(a,ctx)=>{aiTool=TOOL_FI[t.name]||t.name;return t.execute(a,ctx)}}}
 function pickTools(q){const t=String(q||'').toLowerCase();const out=['kohteen_pisteet','lisaa_viiva','tarkista_pisteet','siirra_piste','poista_piste','lisaa_piste','nayta_piste','lisaa_apuviiva'];
- const G=[[/alue|vesi|vede|sävy|savy|valo|varjo|väri|vari/,['nayta_alue','lisaa_aluerajan_pisteet','aseta_varialueiden_maara','aseta_omat_varit']],
+ const G=[[/alue|vesi|vede|sävy|savy|valo|varjo|väri|vari/,['korjaa_savyalue','nayta_alue','lisaa_aluerajan_pisteet','aseta_varialueiden_maara','aseta_omat_varit']],
   [/kangas|kankaan|koko|rajau|kirkka|kontrast|käännä|kaanna|suorist|peila/,['aseta_kankaan_koko','aseta_rajaus','muokkaa_kuvaa']],
   [/kierro|kierto|ryhm|järjest/,['tee_mittauskierros']],[/teippi|risti|rasti|ruksi|merki|merkk|kohdista/,['kohdista_merkit','aseta_teippiristit']],[/tarkennus|kasvo/,['aseta_tarkennusalue','poista_tarkennusalue','lisaa_tarkat_pisteet_alueelle']],
   [/naru/,['aseta_naru']],[/järjest|jarjest/,['jarjesta_pisteet']],[/tehty|tehdyksi|merkitty/,['merkitse_tehdyksi']],[/ehdota|automaat/,['ehdota_pisteet']],
@@ -1917,7 +1930,7 @@ async function askExternal(system,hist,imgs,signal,show){const prov=AI.prov,key=
  if(!log)throw{code:'empty',message:'Tekoäly ei vastannut. Kokeile uudelleen.'};return log}
 const ptN=n=>{const i=Math.round(Number(n))-1;if(!(i>=0&&i<S.pts.length))throw new Error('Pistettä '+n+' ei ole. Pisteitä on '+S.pts.length+'.');return i};
 const cmNum=(v,max)=>{const x=Number(v);if(!isFinite(x)||x<0||x>max)throw new Error('Mitta '+v+' ei ole kankaalla (0–'+max+' cm).');return x};
-function snap(){if(!undoSnap)undoSnap=JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,kohteet:S.kohteet||[],cw:S.cw,ch:S.ch,crop:S.crop,paints:S.paints,cur:S.cur,tapes:S.tapes||null,ed:S.ed||null})}
+function snap(){if(!undoSnap)undoSnap=JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,kohteet:S.kohteet||[],cw:S.cw,ch:S.ch,crop:S.crop,paints:S.paints,cur:S.cur,tapes:S.tapes||null,ed:S.ed||null,arFix:S.arFix||[]})}
 function edRebuild(){src=applyEdits();buildWork();segCache.clear();try{S.thumb=thumbOf(src)}catch(e){}if(typeof edSync==='function')edSync();colorDirty=true;if(tab==='merkitse'&&typeof sizeEditor==='function')sizeEditor()}
 let needWork=false,needColors=false;
 function afterEdit(){if(needWork){needWork=false;buildWork();syncInputs()}save();if(work&&cssW){draw()}selbar();if(needColors){needColors=false;colorDirty=true;if(tab==='varit')renderColors()}if(tab==='ohje')renderOhje();renderPaints();$('#askUndo').hidden=!undoSnap}
@@ -1975,6 +1988,11 @@ const AI_TOOLS=[
    if(a.usva){const u=a.usva,c=v=>Math.max(0,Math.min(.85,Number(v)||0));if(u.vasen!=null)e.vl=c(u.vasen);if(u.oikea!=null)e.vr=c(u.oikea);if(u.yla!=null)e.vt=c(u.yla);if(u.ala!=null)e.vb=c(u.ala);S.ed=e}
    edRebuild();needColors=true;afterEdit();
    return`Kuva muokattu: kääntö ${e.rot*90}°, suoristus ${e.ang}°, peilaus ${e.flip?'päällä':'pois'}, kirkkaus ${e.br}, kontrasti ${e.ct}, kylläisyys ${e.sat}, usva V${Math.round(e.vl*100)} O${Math.round(e.vr*100)} Y${Math.round(e.vt*100)} A${Math.round(e.vb*100)} %`}},
+ {name:'korjaa_savyalue',description:'Korjaa Värit-välilehden valo ja varjo -aluerajauksen kohtia, jotka ovat väärällä sävyalueella (esim. valokohta jäänyt varjoalueen sisään). Anna kohdat kankaan cm:inä kohdan keskeltä ja oikea sävy numerona 1 = tummin … tasoja = vaalein. Kohta ja sen samansävyiset viereiset pikselit siirtyvät sävyyn. laajuus: pieni, normaali tai laaja. Käyttäjä voi kumota.',
+  inputSchema:{type:'object',properties:{kohdat:{type:'array',items:{type:'object',properties:{x_cm:{type:'number'},y_cm:{type:'number'},savy:{type:'integer'}},required:['x_cm','y_cm','savy']}},laajuus:{type:'string',enum:['pieni','normaali','laaja']}},required:['kohdat']},
+  execute(a){if(!work)throw new Error('ei kuvaa');const L=Array.isArray(a.kohdat)?a.kohdat:[];if(!L.length)throw new Error('anna kohdat');snap();if(AR.mode!=='valo'){AR.mode='valo';$$('[data-ar]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.ar==='valo')))}
+   const t={pieni:4,normaali:6,laaja:9}[a.laajuus]||6;let n=0;L.slice(0,40).forEach(k=>{const sv=Math.round(Number(k.savy))-1;if(!(sv>=0&&sv<AR.lv))return;arAddFix(cmNum(k.x_cm,S.cw)/S.cw,cmNum(k.y_cm,S.ch)/S.ch,sv,t,'ai');n++});
+   AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false;const bad=arFixList().slice(-n).filter(fx=>fx.fail).length;return`Korjattu ${n-bad} kohtaa (sävytasoja ${AR.lv}).`+(bad?` ${bad} kohtaa jätettiin korjaamatta, koska ne olivat osa isoa yhtenäistä aluetta: kokeile pienempää laajuutta tai tarkempaa kohtaa.`:'')}},
  {name:'lisaa_aluerajan_pisteet',description:'Tunnistaa kuvasta valo- ja varjoalueet (tapa "valo", tasoja 2–5) tai värialueet (tapa "vari") ja lisää annetussa kohdassa (x_cm, y_cm) olevan alueen ulkorajan mittapisteiksi järjestyksessä rajaa pitkin. tiheys: karkea, normaali tai tarkka. yksinkertaisuus 1–8 (suurempi = isommat, sileämmät alueet). Näyttää rajat myös Värit-välilehden Aluerajat-kuvassa.',
   inputSchema:{type:'object',properties:{tapa:{type:'string',enum:['valo','vari']},tasoja:{type:'integer'},yksinkertaisuus:{type:'integer'},x_cm:{type:'number'},y_cm:{type:'number'},tiheys:{type:'string',enum:['karkea','normaali','tarkka']}},required:['x_cm','y_cm']},
   execute(a){if(!work)throw new Error('ei kuvaa');snap();const m=a.tapa==='vari'?'vari':'valo';let dirty=m!==AR.mode;AR.mode=m;
@@ -2129,7 +2147,7 @@ $('#aiwApply').onclick=async()=>{const t=$('#aiwAns').value,R=$('#aiwRes');const
  R.textContent=out.join('\n');$('#aiwUndo').hidden=!undoSnap;$('#aiwAns').value='';aiwPreview()};
 $('#aiwUndo').onclick=()=>{$('#askUndo').onclick();$('#aiwUndo').hidden=true;$('#aiwRes').textContent='Kumottu.';aiwPreview()};
 $('#askStop').onclick=()=>aCtl&&aCtl.abort();
-$('#askUndo').onclick=()=>{if(!undoSnap)return;const o=JSON.parse(undoSnap);needWork=o.cw!==S.cw||o.ch!==S.ch||o.crop!==S.crop;needColors=true;const edCh=JSON.stringify(o.ed)!==JSON.stringify(S.ed||null);Object.assign(S,o);if(edCh&&!S.sample)edRebuild();undoSnap=null;sel=-1;afterEdit();addMsg('ai','Tekoälyn muutokset kumottu.')};
+$('#askUndo').onclick=()=>{if(!undoSnap)return;const o=JSON.parse(undoSnap);needWork=o.cw!==S.cw||o.ch!==S.ch||o.crop!==S.crop;needColors=true;const edCh=JSON.stringify(o.ed)!==JSON.stringify(S.ed||null);Object.assign(S,o);AR.dirty=true;if(edCh&&!S.sample)edRebuild();undoSnap=null;sel=-1;afterEdit();addMsg('ai','Tekoälyn muutokset kumottu.')};
 $('#askSend').onclick=async()=>{const q=$('#askBox').value.trim();if(!q)return;if(!aiReady()){const m=$('#askNo');m.hidden=false;m.innerHTML=AI.prov==='tili'?'<b>Viesti ei lähtenyt:</b> oma Claude-tili toimii vain, kun ohjelma on auki claude.ai:ssa. Täällä voit: 1) tietokoneella kirjoittaa pyynnön selaimen tekoälylle (esim. Chromen Claude-sivupaneeli), joka voi muokata ohjelmaa suoraan, 2) avata alta <b>Käytä puhelimen tekoälysovellusta</b> ja painaa <b>Jaa tekoälylle</b> tai <b>Kopioi</b> – kysymyksesi kulkee mukana, tai 3) valita asetuksista API-avaimen.':'<b>Viesti ei lähtenyt:</b> anna API-avain tekoälyasetuksissa, tai käytä Jaa tekoälylle / Kopioi -nappeja.';m.scrollIntoView({block:'nearest'});return}$('#askNo').hidden=true;
  $('#askBox').value='';addMsg('me',aiwShow||q);aiwShow=null;const out=addMsg('ai','Tekoäly miettii…');aiT0=0;aiTool='';aiStat('run');
  const imgs=[],desc=[];
@@ -2166,8 +2184,9 @@ window.addEventListener('resize',()=>{if(tab==='merkitse')sizeEditor()});
 /* ---------- aluerajat ---------- */
 const AR={res:800,mode:'valo',lv:3,sm:3,fill:false,dirty:true,G:null,sel:-1,last:null};
 const AR_COL=['#1f5fd6','#d63a2a','#1a9e55','#e0a100','#8a3bd1','#e05fa8','#12a3b5','#7a5a1c','#5c6b00','#c46a00','#3a4ad1','#b5123a','#2a7f6e','#9c6bd8','#d1b100','#555','#0b7a3a','#a33'];
-function arCompute(o){o=o||AR;if(!work)return null;const W=Math.min(o.res||400,work.width),H=Math.max(2,Math.round(W*work.height/work.width)),n=W*H;
- const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(work,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
+function arRoi(){const q=AR.roi;return q&&q.u1-q.u0>.02&&q.v1-q.v0>.02?q:{u0:0,v0:0,u1:1,v1:1}}
+function arCompute(o){o=o||AR;if(!work)return null;const RO=o===AR?arRoi():{u0:0,v0:0,u1:1,v1:1},cw0=(RO.u1-RO.u0)*work.width,ch0=(RO.v1-RO.v0)*work.height,W=Math.max(2,Math.round(Math.min(o.res||400,cw0*2))),H=Math.max(2,Math.round(W*ch0/cw0)),n=W*H;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(work,RO.u0*work.width,RO.v0*work.height,cw0,ch0,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
  const rad=o.sm,ch=o.mode==='valo'?1:3,F=[];for(let k=0;k<ch;k++)F.push(new Float32Array(n));
  for(let i=0;i<n;i++){const L=lin2lab(s2l(d[i*4]),s2l(d[i*4+1]),s2l(d[i*4+2]));for(let k=0;k<ch;k++)F[k][i]=L[k]}
  const blur=a=>{const t=new Float32Array(n);for(let y=0;y<H;y++){let acc=0,cnt=0;for(let x=-rad;x<W+rad;x++){const xa=x+rad;if(xa<W){acc+=a[y*W+xa];cnt++}const xr=x-rad-1;if(xr>=0){acc-=a[y*W+xr];cnt--}if(x>=0&&x<W)t[y*W+x]=acc/cnt}}
@@ -2178,7 +2197,7 @@ function arCompute(o){o=o||AR;if(!work)return null;const W=Math.min(o.res||400,w
   for(let i=0;i<n;i++)lab[i]=Math.max(0,Math.min(K-1,Math.floor((F[0][i]-lo)/(hi-lo+1e-6)*K)));
   const nm={2:['Varjo','Valo'],3:['Varjo','Keskisävy','Valo'],4:['Syvä varjo','Varjo','Keskisävy','Valo'],5:['Syvä varjo','Varjo','Keskisävy','Valo','Kirkkain valo']}[K];
   info=nm.map((t,k)=>({name:t,col:['#1f5fd6','#1a9e55','#e0a100','#d63a2a','#e05fa8'][K===2?(k?3:0):K===3?[0,2,3][k]:k]}))}
- else{K=o.K||+$('#kN').value||10;const C=[Math.floor(n/2)];
+ else{K=o.K||(o===AR&&AR.K)||+$('#kN').value||10;const C=[Math.floor(n/2)];
   for(let k=1;k<K;k++){let bi=0,bd=-1;for(let i=0;i<n;i+=5){let m=1e9;for(const j of C){const e=(F[0][i]-F[0][j])**2+(F[1][i]-F[1][j])**2+(F[2][i]-F[2][j])**2;if(e<m)m=e}if(m>bd){bd=m;bi=i}}C.push(bi)}
   let cen=C.map(j=>[F[0][j],F[1][j],F[2][j]]);
   for(let it=0;it<10;it++){const sm=cen.map(()=>[0,0,0,0]);for(let i=0;i<n;i++){let b=0,m=1e9;for(let k=0;k<K;k++){const e=(F[0][i]-cen[k][0])**2+(F[1][i]-cen[k][1])**2+(F[2][i]-cen[k][2])**2;if(e<m){m=e;b=k}}lab[i]=b;const q=sm[b];q[0]+=F[0][i];q[1]+=F[1][i];q[2]+=F[2][i];q[3]++}
@@ -2193,19 +2212,25 @@ function arCompute(o){o=o||AR;if(!work)return null;const W=Math.min(o.res||400,w
   else{const C=AR._cen;for(let i=0;i<n;i++)if(band[i]){let b=0,m=1e18;for(let k=0;k<C.length;k++){const e=(FS[0][i]-C[k][0])**2+(FS[1][i]-C[k][1])**2+(FS[2][i]-C[k][2])**2;if(e<m){m=e;b=k}}lab[i]=b}}}
  // mode filter passes
  for(let p=0;p<2;p++){const t=new Uint8Array(n);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const h=new Uint16Array(K);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const xx=Math.max(0,Math.min(W-1,x+i)),yy=Math.max(0,Math.min(H-1,y+j));h[lab[yy*W+xx]]++}let b=lab[y*W+x];for(let k=0;k<K;k++)if(h[k]>h[b])b=k;t[y*W+x]=b}lab.set(t)}
+ // käyttäjän / tekoälyn sävykorjaukset (valo ja varjo)
+ const fixed=new Uint8Array(n),lab0=lab.slice();if(o.mode==='valo'&&o===AR)arFixList().forEach(fx=>{if(fx.lv!==K||!(fx.L>=0&&fx.L<K))return;const fu=(fx.u-RO.u0)/(RO.u1-RO.u0),fv=(fx.v-RO.v0)/(RO.v1-RO.v0);if(fu<0||fu>1||fv<0||fv>1)return;const sx=Math.max(0,Math.min(W-1,Math.round(fu*W))),sy=Math.max(0,Math.min(H-1,Math.round(fv*H)));
+  let ref=0,c0=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const xx=Math.max(0,Math.min(W-1,sx+i)),yy=Math.max(0,Math.min(H-1,sy+j));ref+=FS[0][yy*W+xx];c0++}ref/=c0;
+  const tol=fx.t||6,cap=Math.round(n*(tol>=9?.06:.03)),seen=new Uint8Array(n),s0=sy*W+sx,L0=lab0[s0],q=new Int32Array(cap+4);let qh=0,qt=0;q[qt++]=s0;seen[s0]=1;
+  while(qh<qt&&qt<cap){const i=q[qh++];const x=i%W,y=(i/W)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!seen[j]&&lab0[j]===L0&&Math.abs(FS[0][j]-ref)<=tol){seen[j]=1;if(qt<cap)q[qt++]=j}}}
+  if(qt>=cap){fx.fail=1;return}fx.fail=0;for(let k=0;k<qt;k++){lab[q[k]]=fx.L;fixed[q[k]]=1}});
  // components
  const comp=new Int32Array(n).fill(-1),comps=[],minA=Math.max(12,n*.0008*o.sm);
  for(let i0=0;i0<n;i0++){if(comp[i0]>=0)continue;const id=comps.length,L=lab[i0],st=[i0];comp[i0]=id;let cnt=0,sx=0,sy=0;
   while(st.length){const i=st.pop();cnt++;const x=i%W,y=(i/W)|0;sx+=x;sy+=y;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(comp[j]<0&&lab[j]===L){comp[j]=id;st.push(j)}}}
   comps.push({id,L,n:cnt,cx:sx/cnt,cy:sy/cnt,start:i0})}
  // merge tiny comps into neighbour label
- let changed=false;for(const cp of comps){if(cp.n>=minA)continue;const h=new Map();for(let i=0;i<n;i++)if(comp[i]===cp.id){const x=i%W,y=(i/W)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(comp[j]!==cp.id)h.set(lab[j],(h.get(lab[j])||0)+1)}}
+ let changed=false;for(const cp of comps){if(cp.n>=minA||fixed[cp.start])continue;const h=new Map();for(let i=0;i<n;i++)if(comp[i]===cp.id){const x=i%W,y=(i/W)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(comp[j]!==cp.id)h.set(lab[j],(h.get(lab[j])||0)+1)}}
   let b=-1,bv=0;h.forEach((v,k)=>{if(v>bv){bv=v;b=k}});if(b>=0){for(let i=0;i<n;i++)if(comp[i]===cp.id)lab[i]=b;changed=true}}
  if(changed){comp.fill(-1);comps.length=0;for(let i0=0;i0<n;i0++){if(comp[i0]>=0)continue;const id=comps.length,L=lab[i0],st=[i0];comp[i0]=id;let cnt=0,sx=0,sy=0;
   while(st.length){const i=st.pop();cnt++;const x=i%W,y=(i/W)|0;sx+=x;sy+=y;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(comp[j]<0&&lab[j]===L){comp[j]=id;st.push(j)}}}
   comps.push({id,L,n:cnt,cx:sx/cnt,cy:sy/cnt,start:i0})}}
  comps.forEach(cp=>cp.poly=arTrace(comp,W,H,cp));
- return{W,H,K,lab,comp,comps,info}}
+ return{W,H,K,lab,comp,comps,info,roi:RO}}
 function arTrace(comp,W,H,cp){// outer boundary (pixel corners) by edge following
  const id=cp.id,inC=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&comp[y*W+x]===id;
  const sx=cp.start%W,sy=(cp.start/W)|0;// start pixel is top-most-left-most -> its top edge is outer boundary
@@ -2230,13 +2255,15 @@ function arRender(){const panel=$('#arPanel');if(!panel||!work)return;if(tab!=='
  if(AR.mode==='oma'){if(AR.dirty||!AR.G||!AR.G.oma){AR.G=arOma();AR.dirty=false;AR.sel=-1}}
  else if(AR.dirty||!AR.G||AR.G.oma){AR.G=arCompute();AR.dirty=false;AR.sel=-1}const G=AR.G;if(!G)return;
  $('#arLvW').hidden=AR.mode!=='valo';$('#arSm').closest('label').hidden=AR.mode==='oma';
- const cv=$('#arCv'),SC=Math.max(1,Math.round(900/G.W));cv.width=G.W*SC;cv.height=G.H*SC;const g=cv.getContext('2d');g.drawImage(work,0,0,cv.width,cv.height);
+ $('#arKW').hidden=AR.mode!=='vari';const isR=!!(G.roi&&(G.roi.u1-G.roi.u0<1||G.roi.v1-G.roi.v0<1));$('#arRoiClr').hidden=!isR;$('#arRoiBtn').setAttribute('aria-pressed',String(!!AR.roiMode));
+ const cv=$('#arCv'),SC=Math.max(1,Math.round(900/G.W));cv.width=G.W*SC;cv.height=G.H*SC;cv.style.width=Math.round((AR.zoom||1)*100)+'%';cv.style.maxWidth='none';$('#arZv').textContent=Math.round((AR.zoom||1)*100)+' %';const g=cv.getContext('2d');
+ {const q=G.roi||{u0:0,v0:0,u1:1,v1:1};g.drawImage(work,q.u0*work.width,q.v0*work.height,(q.u1-q.u0)*work.width,(q.v1-q.v0)*work.height,0,0,cv.width,cv.height)}
  arPaint(g,cv.width,cv.height,SC);
  const cnt=new Array(G.info.length).fill(0);G.lab.forEach(l=>cnt[l]++);
  $('#arLg').innerHTML=G.info.map((t,k)=>cnt[k]&&!t.out?`<div class="lg"><span class="sw" style="background:transparent;border:3px solid ${t.col}"></span><span><b>${t.name}</b> <span class="muted num small">${fmt(cnt[k]/G.lab.length*100,0)} %</span></span></div>`:'').join('');
- arSelUI();if(AR.onImg&&!AR.noDraw)draw()}
+ arSelUI();arFixUI();if(AR.onImg&&!AR.noDraw)draw()}
 // Piirtää alueet (täyttö, rajat, valinta, siemenet) mihin tahansa kankaaseen: w×h, lw = viivan perusleveys
-function arPaint(g,w,h,lw){const G=AR.G;if(!G)return;const sx=w/G.W,sy=h/G.H,SC=lw;g.save();
+function arPaint(g,w,h,lw,full){const G=AR.G;if(!G)return;g.save();if(full&&G.roi&&G.oma!==true){const q=G.roi;g.translate(q.u0*w,q.v0*h);w*=q.u1-q.u0;h*=q.v1-q.v0;if(q.u1-q.u0<1||q.v1-q.v0<1){g.strokeStyle='rgba(255,255,255,.8)';g.setLineDash([6,4]);g.lineWidth=lw;g.strokeRect(0,0,w,h);g.setLineDash([])}}const sx=w/G.W,sy=h/G.H,SC=lw;
  if(AR.fill||G.oma){const id=g.createImageData(G.W,G.H);for(let i=0;i<G.W*G.H;i++){const t=G.info[G.lab[i]],h=t.col;id.data.set(t.out?[0,0,0,G.seeds&&G.seeds.length?120:0]:[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16),G.oma?95:70],i*4)}
   const t=document.createElement('canvas');t.width=G.W;t.height=G.H;t.getContext('2d').putImageData(id,0,0);g.imageSmoothingEnabled=true;g.drawImage(t,0,0,w,h)}
  g.lineJoin='round';
@@ -2245,12 +2272,13 @@ function arPaint(g,w,h,lw){const G=AR.G;if(!G)return;const sx=w/G.W,sy=h/G.H,SC=
  if(AR.sel>=0){const cp=G.comps[AR.sel];if(cp){const P=arPts(cp,AR.tol||'normaali');g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;P.forEach(([x,y])=>{g.beginPath();g.arc(x*sx,y*sy,SC*1.3+2,0,7);g.fill();g.stroke()})}}
  if(G.seeds)G.seeds.forEach(([x,y])=>{g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(x*sx,y*sy,SC*2+3,0,7);g.fill();g.stroke()});
  g.restore()}
+function arUV(x,y){const G=AR.G,q=(G&&G.roi)||{u0:0,v0:0,u1:1,v1:1};return[q.u0+x/G.W*(q.u1-q.u0),q.v0+y/G.H*(q.v1-q.v0)]}
 function arPts(cp,tol){const G=AR.G,t={karkea:2.2,normaali:1.2,tarkka:.6}[tol]||1.2;let P=arSimplify(cp.poly,t*G.W/400*2);
  // cap & ensure spacing not too dense
  return P}
 function arSelUI(){const box=$('#arSel'),G=AR.G;if(!G||AR.sel<0){box.innerHTML=G?'<p class="muted">Napauta aluetta kuvassa valitaksesi sen.</p>':'';return}
- const cp=G.comps[AR.sel],P=arPts(cp,AR.tol||'normaali'),cmW=S.cw/G.W,cmH=S.ch/G.H;
- box.innerHTML=`<p><b style="color:${G.info[cp.L].col}">${G.info[cp.L].name}</b> · koko ${fmt(cp.n/(G.W*G.H)*100,1)} % kuvasta · rajalle ${P.length} mittapistettä</p>
+ const cp=G.comps[AR.sel],P=arPts(cp,AR.tol||'normaali'),cmW=S.cw/G.W,cmH=S.ch/G.H,isR=!!(G.roi&&G.roi.u1-G.roi.u0<1);
+ box.innerHTML=`<p><b style="color:${G.info[cp.L].col}">${G.info[cp.L].name}</b> · koko ${fmt(cp.n/(G.W*G.H)*100,1)} % ${isR?'tarkennetusta osasta':'kuvasta'} · rajalle ${P.length} mittapistettä</p>
  <div class="seg" role="group" aria-label="Pisteiden tiheys"><button class="btn" data-art="karkea" aria-pressed="${AR.tol==='karkea'}">Harva</button><button class="btn" data-art="normaali" aria-pressed="${(AR.tol||'normaali')==='normaali'}">Normaali</button><button class="btn" data-art="tarkka" aria-pressed="${AR.tol==='tarkka'}">Tiheä</button></div>
  <div class="row" style="margin-top:6px"><button class="btn primary" id="arAdd">Lisää rajan pisteet mittapisteiksi</button>${AR.last?'<button class="btn" id="arUndo">Poista viimeksi lisätyt</button>':''}</div>
  <p class="muted">Pisteet tulevat Mittaa-välilehdelle järjestyksessä rajaa pitkin, joten ne voi yhdistää viivalla. Reiät alueen sisällä ovat omia alueitaan: napauta niitä erikseen.</p>`;
@@ -2258,18 +2286,50 @@ function arSelUI(){const box=$('#arSel'),G=AR.G;if(!G||AR.sel<0){box.innerHTML=G
  $('#arAdd').onclick=()=>{const k=arAddPts(cp,AR.tol||'normaali');box.insertAdjacentHTML('beforeend',`<p><b>Lisätty ${k.n} pistettä (${k.a}–${k.b}).</b> Ne näkyvät Merkitse- ja Mittaa-välilehdillä.</p>`)};
  const u=$('#arUndo');if(u)u.onclick=()=>{const L=AR.last;if(L&&S.pts.length>=L.end){S.pts.splice(L.start,L.end-L.start);AR.last=null;sel=-1;save();if(work&&cssW)draw();arSelUI()}}}
 function arAddPts(cp,tol){const G=AR.G,P=arPts(cp,tol),start=S.pts.length;
- P.forEach(([x,y])=>S.pts.push({u:clamp(x/G.W),v:clamp(y/G.H),t:false,done:false}));AR.last={start,end:S.pts.length};save();if(work&&cssW)draw();
+ P.forEach(([x,y])=>{const [u,v]=arUV(x,y);S.pts.push({u:clamp(u),v:clamp(v),t:false,done:false})});AR.last={start,end:S.pts.length};save();if(work&&cssW)draw();
  return{n:P.length,a:start+1,b:S.pts.length}}
 $$('[data-ar]').forEach(b=>b.onclick=()=>{AR.mode=b.dataset.ar;$$('[data-ar]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));AR.dirty=true;arRender()});
 $('#arLv').oninput=()=>$('#arLvV').textContent=$('#arLv').value;$('#arLv').onchange=()=>{AR.lv=+$('#arLv').value;AR.dirty=true;arRender()};
 $('#arSm').oninput=()=>$('#arSmV').textContent=$('#arSm').value;$('#arSm').onchange=()=>{AR.sm=+$('#arSm').value;AR.dirty=true;arRender()};
 $('#arFill').onchange=()=>{AR.fill=$('#arFill').checked;arRender()};
-$('#arCv').onclick=e=>{const G=AR.G;if(!G)return;const r=e.target.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*G.W),y=Math.floor((e.clientY-r.top)/r.height*G.H);
+$('#arK').oninput=()=>$('#arKV').textContent=$('#arK').value;$('#arK').onchange=()=>{AR.K=+$('#arK').value;AR.dirty=true;arRender()};
+const arZoom=z=>{const w=$('#arWrap'),old=AR.zoom||1,cx=(w.scrollLeft+w.clientWidth/2)/w.scrollWidth,cy=(w.scrollTop+w.clientHeight/2)/w.scrollHeight;AR.zoom=Math.max(1,Math.min(6,z));const cv=$('#arCv');cv.style.width=Math.round(AR.zoom*100)+'%';$('#arZv').textContent=Math.round(AR.zoom*100)+' %';requestAnimationFrame(()=>{w.scrollLeft=cx*w.scrollWidth-w.clientWidth/2;w.scrollTop=cy*w.scrollHeight-w.clientHeight/2})};
+$('#arZi').onclick=()=>arZoom((AR.zoom||1)*1.5);$('#arZo').onclick=()=>arZoom((AR.zoom||1)/1.5);
+$('#arRoiBtn').onclick=()=>{AR.roiMode=!AR.roiMode;AR.fixMode=false;$('#arRoiBtn').setAttribute('aria-pressed',String(AR.roiMode));const m=$('#arRoiMsg');m.hidden=!AR.roiMode;m.textContent='Vedä kuvaan suorakulmio sen osan ympärille, jonka haluat eritellä tarkemmin. Ohjelma laskee alueet uudelleen vain siitä osasta ja suuremmalla tarkkuudella.';arFixUI()};
+$('#arRoiClr').onclick=()=>{AR.roi=null;AR.zoom=1;AR.dirty=true;$('#arRoiMsg').hidden=true;arRender();if(AR.onImg)draw()};
+{let rd=null;const cv=$('#arCv'),pt=e=>{const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
+ cv.addEventListener('pointerdown',e=>{if(!AR.roiMode)return;e.preventDefault();cv.setPointerCapture(e.pointerId);rd={a:pt(e),b:pt(e)}});
+ cv.addEventListener('pointermove',e=>{if(!rd)return;rd.b=pt(e);const g=cv.getContext('2d');arRender();g.save();g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([8,5]);g.strokeRect(rd.a[0]*cv.width,rd.a[1]*cv.height,(rd.b[0]-rd.a[0])*cv.width,(rd.b[1]-rd.a[1])*cv.height);g.restore()});
+ cv.addEventListener('pointerup',e=>{if(!rd)return;const q=AR.G&&AR.G.roi||{u0:0,v0:0,u1:1,v1:1},A=rd.a,B=rd.b;rd=null;AR.roiMode=false;AR.skipClick=true;setTimeout(()=>AR.skipClick=false,50);
+  if(Math.abs(B[0]-A[0])<.03||Math.abs(B[1]-A[1])<.03){$('#arRoiMsg').textContent='Alue oli liian pieni. Paina Tarkenna ja vedä isompi suorakulmio.';arRender();return}
+  const iu=t=>q.u0+t*(q.u1-q.u0),iv=t=>q.v0+t*(q.v1-q.v0);AR.roi={u0:iu(Math.min(A[0],B[0])),u1:iu(Math.max(A[0],B[0])),v0:iv(Math.min(A[1],B[1])),v1:iv(Math.max(A[1],B[1]))};AR.zoom=1;AR.dirty=true;
+  const w=AR.roi.u1-AR.roi.u0,h=AR.roi.v1-AR.roi.v0;$('#arRoiMsg').textContent=`Tarkennettu osa: ${fmt(w*S.cw)} × ${fmt(h*S.ch)} cm kankaalla (x ${fmt(AR.roi.u0*S.cw)}–${fmt(AR.roi.u1*S.cw)}, y ${fmt(AR.roi.v0*S.ch)}–${fmt(AR.roi.v1*S.ch)} cm). Rajapisteet tulevat oikeille paikoilleen koko kankaalla. Koko kuva palauttaa näkymän.`;arRender();if(AR.onImg)draw()})}
+$('#arCv').onclick=e=>{if(AR.roiMode||AR.skipClick)return;const G=AR.G;if(!G)return;const r=e.target.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*G.W),y=Math.floor((e.clientY-r.top)/r.height*G.H);
  if(x<0||y<0||x>=G.W||y>=G.H)return;
+ if(AR.fixMode&&AR.mode==='valo'){const L=+$('#arFixL').value,uv=arUV(x+.5,y+.5);arAddFix(uv[0],uv[1],L,+$('#arFixT').value,'oma');arRender();const lf=arFixList()[arFixList().length-1];if(lf&&lf.fail){S.arFix=arFixList().slice(0,-1);save();AR.dirty=true;arRender();$('#arFixMsg').textContent='Kohta on osa isoa yhtenäistä aluetta, joten sitä ei korjattu. Valitse Laajuus: Pieni tai napauta tarkemmin pelkkää valokohtaa.';return}$('#arFixMsg').textContent=`Kohta siirretty sävyyn ${G.info[L]?G.info[L].name:L+1}. Napauta lisää kohtia tai kumoa.`;return}
  if(AR.mode==='oma'&&G.comp[y*G.W+x]<0){AR.seeds=(AR.seeds||[]).concat([[x/G.W,y/G.H]]);AR.dirty=true;arRender();return}
  AR.sel=G.comp[y*G.W+x];arRender()};
 $('#arOK').onchange=()=>{AR.dirty=true;arRender()};$('#arOT').onchange=()=>{AR.dirty=true;arRender()};
 $('#arOClr').onclick=()=>{AR.seeds=[];AR.dirty=true;arRender()};
+function arFixList(){return Array.isArray(S.arFix)?S.arFix:[]}
+function arFixUI(){const b=$('#arFixBox');if(!b)return;b.hidden=AR.mode!=='valo';const G=AR.G;if(G&&!G.oma&&AR.mode==='valo'){const sel=$('#arFixL'),cur=sel.value;sel.innerHTML=G.info.map((t,k)=>`<option value="${k}">${t.name}</option>`).join('');if(cur!==''&&+cur<G.info.length)sel.value=cur;else sel.value=String(G.info.length-1)}
+ const n=arFixList().filter(fx=>fx.lv===AR.lv).length;$('#arFixUndo').hidden=!n;$('#arFixClr').hidden=!n;$('#arFixClr').textContent=`Poista korjaukset (${n})`;$('#arFixBtn').setAttribute('aria-pressed',String(!!AR.fixMode));$('#arCv').style.cursor=AR.fixMode?'cell':'crosshair'}
+function arAddFix(u,v,L,t,by){S.arFix=arFixList().concat([{u:clamp(u),v:clamp(v),L,lv:AR.lv,t:t||8,by:by||'oma'}]);AR.dirty=true;save()}
+$('#arFixBtn').onclick=()=>{AR.fixMode=!AR.fixMode;arFixUI();$('#arFixMsg').textContent=AR.fixMode?'Napauta kuvassa kohtaa, joka on väärällä alueella. Se ja samansävyiset viereiset kohdat siirtyvät valitulle sävylle.':'Korjaustila pois päältä.'};
+$('#arFixUndo').onclick=()=>{const L=arFixList();let k=-1;for(let i=L.length-1;i>=0;i--)if(L[i].lv===AR.lv){k=i;break}if(k<0)return;L.splice(k,1);S.arFix=L;AR.dirty=true;save();arRender()};
+$('#arFixClr').onclick=()=>{S.arFix=arFixList().filter(fx=>fx.lv!==AR.lv);AR.dirty=true;save();arRender()};
+function arCheckImage(){const G=AR.G;if(!G||!work)return null;const k=Math.min(1,1400/Math.max(work.width,work.height)),c=document.createElement('canvas');c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);const g=c.getContext('2d');
+ g.drawImage(work,0,0,c.width,c.height);const keep=AR.sel;AR.sel=-1;arPaint(g,c.width,c.height,Math.max(1,c.width/600),true);AR.sel=keep;
+ const fs=Math.max(12,c.width/55),st=Math.max(S.cw,S.ch)>90?10:5;g.save();g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.35)';g.fillStyle='rgba(255,255,255,.95)';g.font=`600 ${fs*.8}px monospace`;g.textBaseline='middle';
+ for(let x=st;x<S.cw;x+=st){const X=x/S.cw*c.width;g.beginPath();g.moveTo(X,0);g.lineTo(X,c.height);g.stroke();g.textAlign='center';g.fillText(x,X,fs*.6)}
+ for(let y=st;y<S.ch;y+=st){const Y=y/S.ch*c.height;g.beginPath();g.moveTo(0,Y);g.lineTo(c.width,Y);g.stroke();g.textAlign='left';g.fillText(y,3,Y)}g.restore();
+ return new Promise(res=>c.toBlob(res,'image/jpeg',.9))}
+$('#arAiChk').onclick=async()=>{if(!work)return;AR.force=true;arRender();AR.force=false;
+ if(!aiReady()){$('#arFixMsg').innerHTML='Tekoälyä ei ole valittu tässä ohjelmassa. Valitse se Kysy-välilehden asetuksista, käytä ohjelmaa claude.ai:ssa, tai pyydä Chromen Claude-sivupaneelia: <i>"tarkista Pistemittarin valo- ja varjoalueet ja korjaa väärät kohdat"</i>.';return}
+ const bl=await arCheckImage();if(!bl)return;aFile=new File([bl],'aluerajat.jpg',{type:'image/jpeg'});$('#aFileName').textContent='aluerajakuva';const ref=$('#aRef').checked;$('#aRef').checked=false;
+ const names=AR.G.info.map((t,k)=>`${k+1} = ${t.name} (${t.col==='#1f5fd6'?'sininen':t.col==='#1a9e55'?'vihreä':t.col==='#e0a100'?'keltainen':t.col==='#d63a2a'?'punainen':'pinkki'} raja)`).join(', ');
+ $('#askBox').value=`Tarkista valo- ja varjoalueiden rajaus liitekuvasta. Kuvassa on referenssikuva, sen päällä sävyalueiden rajat väreittäin ja senttiruudukko kankaan cm:inä (numerot reunoilla). Sävyt: ${names}. Etsi selvät virheet: valokohdat, jotka ovat jääneet tummemman alueen sisään, ja tummat kohdat, jotka ovat jääneet valoalueeseen. Korjaa ne työkalulla korjaa_savyalue (anna jokaisesta kohdasta x_cm ja y_cm kohdan keskeltä ja oikea sävy numerona). Älä korjaa pieniä tai epäselviä kohtia. Kerro lopuksi lyhyesti, mitä korjasit.`;
+ aiwShow='Tarkista valo- ja varjoalueet tekoälyllä (aluerajakuva liitteenä)';drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500)};
 function arImg(on){AR.onImg=on;$('#arImgBtn').setAttribute('aria-pressed',String(on));if(on&&(AR.dirty||!AR.G)){AR.force=true;AR.noDraw=true;arRender();AR.noDraw=false;AR.force=false}draw()}
 $('#arImgBtn').onclick=()=>arImg(!AR.onImg);
 // Valittu alue: kasvatus napautetuista kohdista samankaltaisiin väreihin + sävyjako alueen sisällä
@@ -2300,7 +2360,7 @@ function arOma(){if(!work)return null;const W=Math.min(800,work.width),H=Math.ma
  const cols=['#1f5fd6','#e0a100','#d63a2a','#1a9e55','#8a3bd1'];
  const info=tn.map((t,k)=>({name:nm+': '+t,col:cols[k]})).concat([{name:'muu kuva',col:'#000000',out:true}]);
  return{W,H,K:K+1,lab,comp,comps,info,oma:true,seeds:seeds.map(([x,y])=>[x+.5,y+.5]),area:idx.length/n}}
-function arAt(xcm,ycm){const G=AR.G;const x=Math.max(0,Math.min(G.W-1,Math.floor(xcm/S.cw*G.W))),y=Math.max(0,Math.min(G.H-1,Math.floor(ycm/S.ch*G.H)));return G.comps[G.comp[y*G.W+x]]}
+function arAt(xcm,ycm){const G=AR.G,q=G.roi||{u0:0,v0:0,u1:1,v1:1};const x=Math.max(0,Math.min(G.W-1,Math.floor((xcm/S.cw-q.u0)/(q.u1-q.u0)*G.W))),y=Math.max(0,Math.min(G.H-1,Math.floor((ycm/S.ch-q.v0)/(q.v1-q.v0)*G.H)));return G.comps[G.comp[y*G.W+x]]}
 
 /* ---------- image edits ---------- */
 const EF={eAng:'ang',eBr:'br',eCt:'ct',eSat:'sat',eVl:'vl',eVr:'vr',eVt:'vt',eVb:'vb',eVw:'vw'};
