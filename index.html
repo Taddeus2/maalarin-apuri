@@ -562,7 +562,7 @@ async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
  S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:PAINTS.map(p=>p.id),sample:false,img:null,...w};sel=-1;
  const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
 /* ---------- Google Drive -kirjasto ---------- */
-const DRIVE_CLIENT_ID='';
+const DRIVE_CLIENT_ID='680358915903-iqam8v0b8b5eifngvq5chcj7lsba8l1k.apps.googleusercontent.com';
 const DRV={tok:null,exp:0,folder:null,files:null,tc:null,busy:false,armed:null,t:null,
  avail(){return!!DRIVE_CLIENT_ID&&(location.hostname==='taddeus2.github.io'||location.hostname==='localhost'||location.hostname==='127.0.0.1')},
  ok(){return!!this.tok&&Date.now()<this.exp-60000}};
