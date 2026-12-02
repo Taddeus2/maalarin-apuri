@@ -324,9 +324,11 @@ body.drawerOpen{padding-bottom:58vh}
   <div class="panel" id="roundPanel"></div>
   <div class="focuscard" id="fcard"></div>
   <div class="panel"><h2>Mittapisteet</h2><p class="small muted">x = senttiä oikealle vasemmasta yläkulmasta yläreunaa pitkin, y = senttiä alas suorakulmalla. Naru: pituus vasemmasta ja oikeasta yläkulmasta, kaarten leikkaus on piste. Napauta pisteen kuvaa, niin näet sen suurena: yleiskuva koko kankaasta ja lähikuva.</p>
+  <label class="small" style="display:flex;gap:6px;align-items:flex-start;margin:4px 0 8px"><input type="checkbox" id="precChk" style="margin-top:3px"><span><b>Tarkemmat mitat (0,1 mm)</b> – valinnainen: näyttää cm-mitat kahdella desimaalilla, esim. 23,34 cm = 233,4 mm. Silloin näet, onko kohta tasan millin kohdalla vai hieman sen yli tai alle, ja voit laittaa merkin sen mukaan. Tavallisesti millin tarkkuus riittää.</span></label>
   <details open><summary><b>Mittaustavat</b> <span class="small muted">– valitse yksi tai useampi, valinta näkyy kaikissa pisteissä</span></summary><div class="meth" id="methBox"></div></details>
   <details id="sqBox"><summary><b>Kankaan suoruus</b> <span class="small muted">– valinnainen: mittaa lävistäjät ja sivut mittanauhalla, ei kuvaa</span></summary>
    <p class="small muted">Mittaa mittanauhalla kankaan (tai rajatun maalausalueen) lävistäjät kulmasta kulmaan. Jos ne ovat eri pitkät, kehys on vino. Ohjelma korjaa silloin naru-, lävistäjä- ja reunamitat sekä kulmamitan x:n vinoon kankaaseen sopiviksi. <button class="btn anb" data-anim="sq">▶ Näytä animaationa</button></p>
+   <p class="note small"><b>Lukeminen:</b> kirjoita mitta kokonaisina milleinä. Jos nauhan lukema on lähempänä puolikasta kuin kokonaista milliä, kirjoita puolikas, esim. 763,5 mm (tai 76,35 cm). Pidä nauha kireällä ja katso lukema suoraan yläpuolelta.</p>
    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><label class="small">Mittayksikkö <select id="sqUnit"><option value="cm">cm</option><option value="mm">mm</option></select></label><label class="small">Lävistäjä 1 → 4 (<span class="squ">cm</span>) <input id="sq14" type="number" step="0.1" inputmode="decimal" style="width:6em"></label><label class="small">Lävistäjä 2 → 3 (<span class="squ">cm</span>) <input id="sq23" type="number" step="0.1" inputmode="decimal" style="width:6em"></label></div>
    <p class="small muted" style="margin:8px 0 4px"><b>Sivujen pituudet</b> (valinnainen): mittaa jokainen reuna kulmasta kulmaan. Jos vasen ja oikea reuna, tai ylä- ja alareuna, ovat eri pitkät, ohjelma laskee apuviivojen ja keskiviivojen merkit kummallekin reunalle erikseen. Tyhjä kenttä = nimellismitta.</p>
    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><label class="small">Yläreuna (<span class="squ">cm</span>) <input id="sdT" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label><label class="small">Alareuna (<span class="squ">cm</span>) <input id="sdB" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label><label class="small">Vasen reuna (<span class="squ">cm</span>) <input id="sdL" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label><label class="small">Oikea reuna (<span class="squ">cm</span>) <input id="sdR" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label></div>
@@ -539,7 +541,8 @@ body.drawerOpen{padding-bottom:58vh}
 <script>
 (()=>{
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const fmt=(n,d=1)=>(Math.round(n*10**d)/10**d).toFixed(d).replace('.',',');
+let PREC=false;try{PREC=localStorage.getItem('pm-prec')==='1'}catch(e){}
+const fmt=(n,d)=>{if(d===undefined)d=PREC?2:1;return(Math.round(n*10**d)/10**d).toFixed(d).replace('.',',')};
 const KEY='pistemittari-v1';
 
 const PAINTS=[
@@ -2506,6 +2509,7 @@ $('#resetBtn').onclick=()=>{S={...S,id:null,name:'',sample:true,img:null,chkImg:
 function bootSample(){src=makeSample();S.sample=true;buildWork();S.pts=tour(suggest(35));S.guides=[{t:'h',p:.62}];
  S.box={u0:.27,v0:.70,u1:.77,v1:.82};S.pts.forEach(p=>{if(p.u>S.box.u0&&p.u<S.box.u1&&p.v>S.box.v0&&p.v<S.box.v1)p.t=true})}
 renderPaints();
+$('#precChk').checked=PREC;$('#precChk').onchange=e=>{PREC=e.target.checked;try{localStorage.setItem('pm-prec',PREC?'1':'0')}catch(er){}renderOhje();if(work&&cssW)draw()};
 (async()=>{await IDB.open();
  const lastId=(()=>{try{return localStorage.getItem(KEY+'-last')}catch(e){return null}})(),saved=load();
  if(saved&&saved.img&&!saved.id&&IDB.db){saved.id='w'+Date.now();saved.name='Aiempi työ';saved.sample=false;await IDB.put(saved);try{localStorage.setItem(KEY,JSON.stringify({cw:saved.cw,ch:saved.ch}));localStorage.setItem(KEY+'-last',saved.id)}catch(e){}openWork(saved.id);return}
