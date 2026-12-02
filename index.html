@@ -669,7 +669,7 @@ async function drvOpen(fid){const r=await drvApi(`files/${fid}?alt=media`,{raw:t
  if(!w.id)w.id='w'+Date.now()+Math.random().toString(36).slice(2,6);const old=await IDB.get(w.id);
  if(old&&old!==true&&(old.updated||0)>(w.updated||0)){await openWork(w.id);return'Tällä laitteella oli uudempi versio, joten avasin sen. Tallenna se kirjastoon, niin Drive päivittyy.'}
  w.sample=false;if(!(await IDB.put(w)))throw new Error('Tallennus tähän selaimeen ei onnistunut.');await openWork(w.id);return`Avattu kirjastosta: ${escH(w.name||'Nimetön')}.`}
-async function drvUI(){const b=$('#drvBox');if(!b)return;if(!DRV.avail()){b.hidden=true;return}b.hidden=false;
+async function drvUI(){if(DRV.avail())drvLoadGIS();const b=$('#drvBox');if(!b)return;if(!DRV.avail()){b.hidden=true;return}b.hidden=false;
  const on=DRV.ok();$('#drvConn').hidden=on;['#drvSave','#drvSaveAll','#drvRefresh','#drvAutoL'].forEach(id=>$(id).hidden=!on);$('#drvAuto').checked=!!DRV.auto;
  $('#drvState').textContent=on?'yhdistetty':DRV.used?'ei yhteyttä (paina Yhdistä)':'';$('#drvConn').textContent=DRV.used?'Yhdistä uudelleen':'Yhdistä Google Driveen';
  const L=$('#drvList');if(!on||!DRV.files){L.innerHTML='';return}
