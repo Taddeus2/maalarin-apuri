@@ -595,7 +595,7 @@ const IDB={db:null,
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
  if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints,sq:S.sq||null,sides:S.sides||null,sqUnit:S.sqUnit||null}))}catch(e){}return}
- S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;S.opt={meth:MS,tools:TS,prec:PREC};const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
+ S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;S.opt={meth:MS,tools:TS,prec:PREC,tv:TV};const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
  try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
  if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  renderWorks();try{drvAutoSave()}catch(e){}},300)}
@@ -1156,15 +1156,24 @@ $('#orderBtn').onclick=()=>{S.pts=tour(S.pts);sel=-1;draw();save();selbar()};
 const METH=[['paras','★ Paras tapa pisteelle','näyttää joka pisteelle vain parhaan niistä tavoista, jotka olet valinnut alla: valitse ne, joihin sinulla on välineet'],['kulma','Kulmasta x, y','senttiä vasemmasta yläkulmasta oikealle ja alas'],['naru','Naru yläkulmista','narun pituus kummastakin yläkulmasta, kaarten leikkaus'],
  ['narua','Naru alakulmista','sama alakulmista; tarkempi kankaan alaosassa'],['keski','Keskikohdasta','sivulle ja ylös/alas keskiviivojen risteyksestä'],
  ['lav','Lävistäjältä','matka lähintä lävistäjää pitkin kulmasta ja sivuttain siitä'],['reuna','Lähimmästä reunasta','reunaa pitkin lähimmästä kulmasta, sitten suoraan sisään reunasta: paras lähellä reunaa'],['lavv','Lävistäjien välistä','kaksi merkkiä lävistäjille samalla matkalla kulmista, viivain merkistä toiseen: ei suoraa kulmaa'],['leik','Kahden viivan leikkaus','kaksi merkkiä reunoille, viivat kahdesta kulmasta merkkeihin: piste on viivojen risteyksessä, ei suoraa kulmaa eikä narua'],['apuv','Lähimmältä apuviivalta','etäisyys lähimmästä apu- tai keskiviivasta'],
- ['ruutu','Ruudukosta (5 cm)','ruudun tunnus ja millit ruudun vasemmasta yläkulmasta'],['vali','Väli seuraavaan pisteeseen','matka, suunta ja kaaren pullistuma']];
+ ['tv','T-viivaimella','pää liukuu valittua reunaa pitkin: lue matka reunan asteikolta ja toinen terästä, kaksi lukemaa ilman muuta mittaamista'],['ruutu','Ruudukosta (5 cm)','ruudun tunnus ja millit ruudun vasemmasta yläkulmasta'],['vali','Väli seuraavaan pisteeseen','matka, suunta ja kaaren pullistuma']];
 let MS;try{MS=JSON.parse(localStorage.getItem('pm_meth')||'null')}catch(e){}if(!Array.isArray(MS))MS=['kulma','naru','vali'];
-const TOOLS=[['nauha','Mittanauha'],['viivain','Pitkä viivain tai suora lista'],['naru','Naru'],['suora','Suorakulma (kolmioviivain)'],['harppi','Harppi']];
-const MNEED={kulma:['nauha','suora'],naru:['nauha','naru'],narua:['nauha','naru'],keski:['nauha','suora'],lav:['nauha','suora'],reuna:['nauha','suora'],lavv:['nauha','viivain'],leik:['nauha','viivain'],apuv:['nauha','suora'],ruutu:['nauha','viivain'],vali:['nauha']};
-let TS;try{TS=JSON.parse(localStorage.getItem('pm_tools')||'null')}catch(e){}if(!Array.isArray(TS))TS=TOOLS.map(t=>t[0]);
+const TOOLS=[['tviiv','T-viivain tai liukuviivain'],['nauha','Mittanauha'],['viivain','Pitkä viivain tai suora lista'],['naru','Naru'],['suora','Suorakulma (kolmioviivain)'],['harppi','Harppi']];
+const MNEED={kulma:['nauha','suora'],naru:['nauha','naru'],narua:['nauha','naru'],keski:['nauha','suora'],lav:['nauha','suora'],reuna:['nauha','suora'],lavv:['nauha','viivain'],leik:['nauha','viivain'],apuv:['nauha','suora'],tv:['tviiv'],ruutu:['nauha','viivain'],vali:['nauha']};
+let TS;try{TS=JSON.parse(localStorage.getItem('pm_tools')||'null')}catch(e){}if(!Array.isArray(TS))TS=TOOLS.map(t=>t[0]).filter(t=>t!=='tviiv');
+let TV={e:'auto',z:'a',L:60};try{TV={...TV,...JSON.parse(localStorage.getItem('pm_tv')||'{}')}}catch(e){}
+function tvSave(){try{localStorage.setItem('pm_tv',JSON.stringify(TV))}catch(e){}}
+const TVE={auto:'Lähempi: ylä- tai alareuna',t:'Yläreuna',b:'Alareuna',l:'Vasen reuna',r:'Oikea reuna'};
+// T-viivain: pää liukuu reunaa pitkin, terä kohtisuoraan reunasta. Lasketaan kankaan todellisesta muodosta.
+function tvOf(x,y){const W=S.cw,H=S.ch;let e=TV.e;if(e==='auto')e=y<=H/2?'t':'b';
+ const K=[[0,0],[W,0],[0,H],[W,H]].map(c=>RXY(...c)),P=RXY(x,y);
+ const ed={t:[0,1],b:[2,3],l:[0,2],r:[1,3]}[e];let c0=ed[0],c1=ed[1];if(TV.z==='b'){c0=ed[1];c1=ed[0]}
+ const A=K[c0],B=K[c1],len=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/len,uy=(B[1]-A[1])/len,along=(P[0]-A[0])*ux+(P[1]-A[1])*uy,d=Math.abs((P[0]-A[0])*uy-(P[1]-A[1])*ux);
+ return{e,c0:c0+1,c1:c1+1,along,d,over:d>TV.L,fx:[0,W,0,W][c0]+(([0,W,0,W][c1]-[0,W,0,W][c0])*(along/len)),fy:[0,0,H,H][c0]+(([0,0,H,H][c1]-[0,0,H,H][c0])*(along/len))}}
 const methOk=k=>(MNEED[k]||[]).every(t=>TS.includes(t));
 const methMiss=k=>(MNEED[k]||[]).filter(t=>!TS.includes(t)).map(t=>TOOLS.find(x=>x[0]===t)[1].split(' (')[0].toLowerCase());
 const mOn=k=>MS.includes(k)&&methOk(k);
-function optApply(o){try{if(Array.isArray(o.meth)){MS=o.meth;localStorage.setItem('pm_meth',JSON.stringify(MS))}if(Array.isArray(o.tools)){TS=o.tools;localStorage.setItem('pm_tools',JSON.stringify(TS))}if(typeof o.prec==='boolean'){PREC=o.prec;localStorage.setItem('pm-prec',PREC?'1':'0');const c=$('#precChk');if(c)c.checked=PREC}}catch(e){}const b=$('#methBox');if(b)b.dataset.done=''}
+function optApply(o){try{if(Array.isArray(o.meth)){MS=o.meth;localStorage.setItem('pm_meth',JSON.stringify(MS))}if(Array.isArray(o.tools)){TS=o.tools;localStorage.setItem('pm_tools',JSON.stringify(TS))}if(o.tv&&typeof o.tv==='object'){TV={...TV,...o.tv};tvSave()}if(typeof o.prec==='boolean'){PREC=o.prec;localStorage.setItem('pm-prec',PREC?'1':'0');const c=$('#precChk');if(c)c.checked=PREC}}catch(e){}const b=$('#methBox');if(b)b.dataset.done=''}
 $('#lnGo').onclick=lineTool;
 function sqMM(){return S.sqUnit==='mm'}
 function numIn(id){const v=parseFloat(String($(id).value).replace(',','.'));return v>0?(sqMM()?v/10:v):0}
@@ -1176,7 +1185,12 @@ $('#sqGo').onclick=()=>{if(!sqMM()){const big=['#sq14','#sq23','#sdT','#sdB','#s
  S.sq=a&&b?{d14:a,d23:b}:null;S.sides=anyS?sd:null;segCache.clear();save();renderOhje()};
 $('#sqClr').onclick=()=>{S.sq=null;S.sides=null;save();renderOhje()};
 function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.done=1;
- const tb=$('#toolBox');if(tb){tb.innerHTML='<div class="small" style="margin-bottom:4px"><b>Välineet, jotka sinulla on käytössä</b> <span class="muted">– tavat, joihin väline puuttuu, poistuvat käytöstä, eikä ★ Paras tapa ehdota niitä</span></div><div class="row" style="gap:4px 14px;flex-wrap:wrap">'+TOOLS.map(([k,t])=>`<label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-tool="${k}" ${TS.includes(k)?'checked':''}>${t}</label>`).join('')+'</div>';
+ const tb=$('#toolBox');if(tb){tb.innerHTML='<div class="small" style="margin-bottom:4px"><b>Välineet, jotka sinulla on käytössä</b> <span class="muted">– tavat, joihin väline puuttuu, poistuvat käytöstä, eikä ★ Paras tapa ehdota niitä</span></div><div class="row" style="gap:4px 14px;flex-wrap:wrap">'+TOOLS.map(([k,t])=>`<label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-tool="${k}" ${TS.includes(k)?'checked':''}>${t}</label>`).join('')+'</div>'+
+  (TS.includes('tviiv')?`<div class="row small" style="gap:6px 12px;flex-wrap:wrap;align-items:flex-end;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)"><b style="flex-basis:100%">T-viivaimen asetukset</b>
+   <label class="field" style="flex:1 1 170px">Pää liukuu reunaa<select id="tvE">${Object.entries(TVE).map(([k,t])=>`<option value="${k}" ${TV.e===k?'selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="field" style="flex:1 1 170px">Reunan asteikon nolla<select id="tvZ"><option value="a" ${TV.z==='a'?'selected':''}>vasen tai ylä kulma</option><option value="b" ${TV.z==='b'?'selected':''}>oikea tai ala kulma</option></select></label>
+   <label class="field" style="flex:0 1 120px">Terän pituus (cm)<input id="tvL" type="number" inputmode="decimal" value="${TV.L}" style="width:6em"></label></div>`:'');
+  const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=parseFloat(String($('#tvL').value).replace(',','.'))||60;tvSave();renderOhje()};if($('#tvE')){$('#tvE').onchange=tvC;$('#tvZ').onchange=tvC;$('#tvL').onchange=tvC}
   tb.querySelectorAll('[data-tool]').forEach(c=>c.onchange=()=>{TS=TOOLS.map(x=>x[0]).filter(k=>tb.querySelector(`[data-tool="${k}"]`).checked);try{localStorage.setItem('pm_tools',JSON.stringify(TS))}catch(e){}b.dataset.done='';methUI();renderOhje()})}
  b.innerHTML=METH.map(([k,t,d])=>{const ok=methOk(k),mi=methMiss(k);return`<label class="small"${ok?'':' style="opacity:.5"'}><input type="checkbox" data-m="${k}" ${MS.includes(k)?'checked':''} ${ok?'':'disabled'}><span><b>${t}</b>${ok?'':` <span class="muted">(puuttuu: ${mi.join(', ')})</span>`}${ANIMK[k]||k==='vali'?` <button class="btn anb" data-anim="${k}" aria-label="Näytä animaationa">▶</button>`:''}<br><span class="muted">${d}</span></span></label>`}).join('');
  b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked||(!methOk(k)&&MS.includes(k)));try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}renderOhje()})}
@@ -1212,7 +1226,7 @@ function leikOf(x,y){const W=S.cw,H=S.ch,C=[null,[0,0],[W,0],[0,H],[W,H]];
  return best}
 function apuvOf(x,y){let b=null;allGuides().forEach(g=>{const v=g.t==='v',at=v?g.p*S.cw:g.p*S.ch,d=v?x-at:y-at;if(!b||Math.abs(d)<Math.abs(b.d))b={g,v,at,d}});return b}
 // Paras tapa: arvio vaivasta ja virheestä pisteen sijainnin mukaan, vain valituista tavoista
-const MLAB={'Kulmasta':'kulma','Naru yläkulmista':'naru','Naru alakulmista':'narua','Keskikohdasta':'keski','Lävistäjältä':'lav','Lävistäjien välistä':'lavv','Kahden viivan leikkaus':'leik','Lähimmästä reunasta':'reuna','Apuviivalta':'apuv','Ruudukosta':'ruutu'};
+const MLAB={'Kulmasta':'kulma','Naru yläkulmista':'naru','Naru alakulmista':'narua','Keskikohdasta':'keski','Lävistäjältä':'lav','Lävistäjien välistä':'lavv','Kahden viivan leikkaus':'leik','T-viivaimella':'tv','Lähimmästä reunasta':'reuna','Apuviivalta':'apuv','Ruudukosta':'ruutu'};
 function bestMeth(i){const p=S.pts[i];if(!p)return null;const W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,sc={};
  const ang=(ax,ay,bx,by)=>{const a1=Math.atan2(ay-y,ax-x),a2=Math.atan2(by-y,bx-x);let d=Math.abs(a1-a2)*180/Math.PI;if(d>180)d=360-d;return d};
  const ed=Math.min(x,y,W-x,H-y);sc.reuna=ed<=6?1:ed<=12?3:9;
@@ -1220,7 +1234,7 @@ function bestMeth(i){const p=S.pts[i];if(!p)return null;const W=S.cw,H=S.ch,x=p.
  {const a=ang(0,0,W,0);sc.naru=a>=40&&a<=140?2.5:6}{const a=ang(0,H,W,H);sc.narua=a>=40&&a<=140?2.5:6}
  sc.keski=Math.abs(x-W/2)<8&&Math.abs(y-H/2)<8?1.5:7;
  {const a=apuvOf(x,y);sc.apuv=a?(Math.abs(a.d)<2?1.2:Math.abs(a.d)<5?3:9):99}
- sc.kulma=Math.min(x,y)<6?2:4;{const L=lavOf(x,y);sc.lav=Math.abs(L.d)<2?2:6}sc.ruutu=5;
+ sc.kulma=Math.min(x,y)<6?2:4;{const L=lavOf(x,y);sc.lav=Math.abs(L.d)<2?2:6}sc.ruutu=5;{const T=tvOf(x,y);sc.tv=T.over?99:1.4}
  let best=null;MS.filter(mOn).forEach(k=>{if(sc[k]!=null&&(best==null||sc[k]<sc[best]))best=k});return best}
 const methOn=(i,k)=>mOn(k)&&(!mOn('paras')||bestMeth(i)===k);
 function methData(i){const o=methDataAll(i);if(!mOn('paras'))return o;const b=bestMeth(i);const f=o.filter(([k])=>MLAB[k]===b);return f.length?f.map(([k,v])=>['★ '+k,v]):o}
@@ -1240,6 +1254,7 @@ function methDataAll(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
   if(isCorr()){const P=RXY(x,y),A=a.v?RXY(a.at,0):RXY(0,a.at),B=a.v?RXY(a.at,H):RXY(W,a.at),L0=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L0,uy=(B[1]-A[1])/L0,t=(P[0]-A[0])*ux+(P[1]-A[1])*uy,cr=ux*(P[1]-A[1])-uy*(P[0]-A[0]),d=a.v?-cr:cr;
    o.push(['Apuviivalta',`${nm} <b>${mmT(d)}</b> ${a.v?(d<0?'vasemmalle':'oikealle'):(d<0?'ylös':'alas')}, kohdassa <b>${fmt(t)}</b> cm ${a.v?'yläreunan':'vasemman reunan'} merkistä viivaa pitkin`])}else
   o.push(['Apuviivalta',a.v?`${nm} (x ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'vasemmalle':'oikealle'}, kohdassa y ${fmt(y)} cm`:`${nm} (y ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'ylös':'alas'}, kohdassa x ${fmt(x)} cm`])}}
+ if(mOn('tv')){const T=tvOf(x,y),en={t:'yläreunaa',b:'alareunaa',l:'vasenta reunaa',r:'oikeaa reunaa'}[T.e];o.push(['T-viivaimella',`pää ${en} pitkin <b>${fmt(T.along)}</b> cm kulmasta ${T.c0}, terästä <b>${fmt(T.d)}</b> cm reunasta`+(T.over?` <span style="color:var(--warn)">(terä ${fmt(TV.L,0)} cm ei ulotu: valitse toinen reuna tai Lähempi)</span>`:'')])}
  if(mOn('ruutu')){const G=5,c=Math.floor(x/G),rr=Math.floor(y/G);o.push(['Ruudukosta',`ruutu <b>${colName(c)}${rr+1}</b>: ${mmT(x-c*G)} oikealle ja ${mmT(y-rr*G)} alas ruudun vasemmasta yläkulmasta`])}
  return o}
 function ovDraw(cv,i,big,k){k=k||1;const mOn=kk=>methOn(i,kk);const p=S.pts[i],W=S.cw,H=S.ch,w=cv.width,h=Math.round(w*work.height/work.width);cv.height=h;const g=cv.getContext('2d'),s=w/W,lw=big?2*k:1.2;
@@ -1259,6 +1274,7 @@ function ovDraw(cv,i,big,k){k=k||1;const mOn=kk=>methOn(i,kk);const p=S.pts[i],W
   lab(fmt(L.t)+' cm',ax*s+8*k,ay*s+(L.hz?-8:16)*k,'#ff7ad9');lab(fmt(L.c),(ax*s+X)/2+(L.hz?-10:8)*k,(ay*s+Y)/2+(L.hz?18:0)*k,'#ff7ad9')}
  if(mOn('leik')){const L=leikOf(p.u*W,p.v*H);if(L){const C=[null,[0,0],[w,0],[0,h],[w,h]];[[L.A,'A'],[L.B,'B']].forEach(([E,t])=>{const [cx,cy]=C[E.c];line(cx,cy,E.hx*s,E.hy*s,'#ffd23f',[7,4]);g.fillStyle='#ffd23f';g.beginPath();g.arc(E.hx*s,E.hy*s,(big?5:3)*k,0,7);g.fill();lab(t+' '+fmt(E.along),Math.min(w-80*k,Math.max(4,E.hx*s+(E.hx*s>w/2?-70:6)*k)),Math.min(h-6,Math.max(16*k,E.hy*s+(E.hy*s>h/2?-8:18)*k)),'#ffd23f');lab(String(E.c),cx+(cx?-16:6)*k,cy+(cy?-8:18)*k,'#ffb3e6')})}}
  if(mOn('apuv')){const a=apuvOf(p.u*W,p.v*H);if(a){if(a.v){line(a.at*s,0,a.at*s,h,'rgba(120,255,200,.6)',[6,4]);line(a.at*s,Y,X,Y,'#78ffc8')}else{line(0,a.at*s,w,a.at*s,'rgba(120,255,200,.6)',[6,4]);line(X,a.at*s,X,Y,'#78ffc8')}}}
+ if(mOn('tv')){const T=tvOf(p.u*W,p.v*H),cx=[0,w,0,w][T.c0-1],cy=[0,0,h,h][T.c0-1],fx=T.fx*s,fy=T.fy*s;line(cx,cy,fx,fy,'#9be15d');line(fx,fy,X,Y,'#9be15d',[5,4]);lab(fmt(T.along),(cx+fx)/2-10*k,(cy+fy)/2+(fy<h/2?18:-8)*k,'#9be15d');lab(fmt(T.d),(fx+X)/2+6*k,(fy+Y)/2,'#9be15d')}
  if(mOn('naru')){line(0,0,X,Y,'#7fd1ff');line(w,0,X,Y,'#7fd1ff');const [a,b]=tri(p);lab(fmt(a),X/2-30,Y/2,'#7fd1ff');lab(fmt(b),(w+X)/2+6,Y/2+18*k,'#7fd1ff')}
  if(mOn('narua')){line(0,h,X,Y,'#b6f27a');line(w,h,X,Y,'#b6f27a')}
  if(mOn('kulma')||!MS.length){line(X,0,X,Y,'#ffd54a',[5,4]);line(0,Y,X,Y,'#ffd54a',[5,4]);lab('x '+fmt(RXY(p.u*W,p.v*H)[0]),X+5,20*k,'#ffd54a');lab('y '+fmt(RXY(p.u*W,p.v*H)[1]),5,Y-7,'#ffd54a')}
