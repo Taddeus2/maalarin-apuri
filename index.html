@@ -585,7 +585,7 @@ const IDB={db:null,
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
  if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints,sq:S.sq||null,sides:S.sides||null,sqUnit:S.sqUnit||null}))}catch(e){}return}
- S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
+ S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;S.opt={meth:MS,tools:TS,prec:PREC};const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
  try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
  if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  renderWorks();try{drvAutoSave()}catch(e){}},300)}
@@ -619,7 +619,7 @@ $('#wFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
  if(lastId)await openWork(lastId);renderWorks();
  $('#wMsg').textContent=ok?`Tuotu ${ok} työtä: ${names.join(', ')}.${bad?` ${bad} tiedostoa ei kelvannut.`:''} Avaa muut Omat työt -listasta.`:'Tiedosto ei ole Pistemittarin työ, tai tallennus ei onnistu tässä selaimessa.'};
 async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
- S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:curPaints().map(p=>p.id),sample:false,img:null,...w};sel=-1;libMerge(w.vlib);if(w.vset&&LIB.sets.some(x=>x.id===w.vset)){LIB.act=w.vset;libSave()}
+ S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:curPaints().map(p=>p.id),sample:false,img:null,...w};sel=-1;libMerge(w.vlib);if(w.opt)optApply(w.opt);if(w.vset&&LIB.sets.some(x=>x.id===w.vset)){LIB.act=w.vset;libSave()}
  const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
 /* ---------- Google Drive -kirjasto ---------- */
 const DRIVE_CLIENT_ID='680358915903-iqam8v0b8b5eifngvq5chcj7lsba8l1k.apps.googleusercontent.com';
@@ -1147,6 +1147,7 @@ let TS;try{TS=JSON.parse(localStorage.getItem('pm_tools')||'null')}catch(e){}if(
 const methOk=k=>(MNEED[k]||[]).every(t=>TS.includes(t));
 const methMiss=k=>(MNEED[k]||[]).filter(t=>!TS.includes(t)).map(t=>TOOLS.find(x=>x[0]===t)[1].split(' (')[0].toLowerCase());
 const mOn=k=>MS.includes(k)&&methOk(k);
+function optApply(o){try{if(Array.isArray(o.meth)){MS=o.meth;localStorage.setItem('pm_meth',JSON.stringify(MS))}if(Array.isArray(o.tools)){TS=o.tools;localStorage.setItem('pm_tools',JSON.stringify(TS))}if(typeof o.prec==='boolean'){PREC=o.prec;localStorage.setItem('pm-prec',PREC?'1':'0');const c=$('#precChk');if(c)c.checked=PREC}}catch(e){}const b=$('#methBox');if(b)b.dataset.done=''}
 $('#lnGo').onclick=lineTool;
 function sqMM(){return S.sqUnit==='mm'}
 function numIn(id){const v=parseFloat(String($(id).value).replace(',','.'));return v>0?(sqMM()?v/10:v):0}
