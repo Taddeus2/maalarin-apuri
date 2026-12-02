@@ -289,6 +289,10 @@ body.drawerOpen{padding-bottom:58vh}
     <details id="clrBox"><summary class="small"><b>🗑 Poista useita kerralla</b></summary>
       <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn" data-clr="pts">Kaikki pisteet</button><button class="btn" data-clr="guides">Omat apuviivat</button><button class="btn" data-clr="kohteet">Kohteet ja piirretyt viivat</button><button class="btn" data-clr="box">Tarkennusalue</button><button class="btn" data-clr="cl">Keskiviivat ja lävistäjät</button><button class="btn" data-clr="all">Poista kaikki</button></div>
       <p class="small muted" style="margin:4px 0 0">Kuva ja kankaan koko säilyvät. Vahingon sattuessa ↶ Kumoa palauttaa poistetut.</p></details>
+    <details id="mkRd" open><summary class="small"><b>🔁 Mittauskierrokset</b> <span class="muted">– tallenna merkityt pisteet kierrokseksi, esim. purjeen kaari, ja aloita seuraava</span></summary>
+     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin-top:4px"><label class="field" style="flex:1 1 180px">Kierroksen nimi<input id="mkRdName" placeholder="esim. Purjeen kaari"></label><button class="btn primary" id="mkRdSave">Tallenna kierrokseksi</button></div>
+     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="mkRdDim">Näytä aiempien kierrosten pisteet himmeinä</label>
+     <div id="mkRdInfo" class="small" style="margin-top:4px"></div></details>
     <div id="stage"><canvas id="ed"></canvas></div>
     <div class="selbar" id="selbar"><span class="small muted">Napauta kuvaa lisätäksesi pisteen. Raahaa pistettä siirtääksesi. Suurennuslasi näyttää kohdan sormen alla.</span></div>
   </div>
@@ -1023,11 +1027,12 @@ function draw(){
   ctx.strokeStyle=cB;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.lineWidth=.8;ctx.beginPath();
   for(let i=1;i<4;i++){ctx.moveTo(x+w*i/4,y);ctx.lineTo(x+w*i/4,y+h);ctx.moveTo(x,y+h*i/4);ctx.lineTo(x+w,y+h*i/4)}ctx.stroke();}
  const fs=Math.max(11,Math.min(15,cssW/45));ctx.font=`600 ${fs}px "IBM Plex Mono",monospace`;ctx.textBaseline='middle';
- if(S.pts.length>1){ctx.strokeStyle='rgba(255,61,110,.35)';ctx.lineWidth=1;ctx.beginPath();S.pts.forEach((p,i)=>{i?ctx.lineTo(p.u*cssW,p.v*cssH):ctx.moveTo(p.u*cssW,p.v*cssH)});ctx.stroke()}
- S.pts.forEach((p,i)=>{const x=p.u*cssW,y=p.v*cssH,col=i===sel?cS:cP;
+ const inR=mkInR();
+ if(S.pts.length>1){ctx.strokeStyle='rgba(255,61,110,.35)';ctx.lineWidth=1;ctx.beginPath();let f=true;S.pts.forEach((p,i)=>{if(inR.has(i))return;f?ctx.moveTo(p.u*cssW,p.v*cssH):ctx.lineTo(p.u*cssW,p.v*cssH);f=false});ctx.stroke()}
+ S.pts.forEach((p,i)=>{if(inR.has(i)&&!S.mkDim)return;const old=inR.has(i);ctx.globalAlpha=old&&i!==sel?.4:1;const x=p.u*cssW,y=p.v*cssH,col=i===sel?cS:old?'#7fb8ff':cP;
   ctx.fillStyle=col;ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,p.t?5.5:4,0,7);ctx.fill();ctx.stroke();
   if(p.t){ctx.strokeStyle=col;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke()}
-  const s=String(i+1);ctx.lineWidth=3.5;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(s,x+8,y-9);ctx.fillStyle='#fff';ctx.fillText(s,x+8,y-9);});
+  const s=String(i+1);ctx.lineWidth=3.5;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(s,x+8,y-9);ctx.fillStyle='#fff';ctx.fillText(s,x+8,y-9);ctx.globalAlpha=1});
  if(loupe){const R=Math.min(70,cssW/5),Z=3,lx=loupe.x<cssW/2?cssW-R-10:R+10,ly=R+10+stage.scrollTop;
   ctx.save();ctx.beginPath();ctx.arc(lx,ly,R,0,7);ctx.clip();
   const sx=loupe.x/cssW*work.width,sy=loupe.y/cssH*work.height,sr=R/Z/cssW*work.width;
@@ -1037,7 +1042,13 @@ function draw(){
 }
 function pos(e){const r=ed.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 const clamp=v=>Math.max(0,Math.min(1,v));
-function hitPoint(p){let b=-1,bd=24*24;S.pts.forEach((q,i)=>{const d=(q.u*cssW-p.x)**2+(q.v*cssH-p.y)**2;if(d<bd){bd=d;b=i}});return b}
+function mkInR(){const r=new Set();(S.rounds||[]).forEach(R=>roundIdx(R).forEach(i=>r.add(i)));return r}
+function mkUI(){const I=$('#mkRdInfo');if(!I)return;const inR=mkInR(),free=S.pts.map((_,i)=>i).filter(i=>!inR.has(i)),R=S.rounds||[];$('#mkRdDim').checked=!!S.mkDim;
+ I.innerHTML=(free.length?`Uusia pisteitä <b>${free.length}</b>: ne tallentuvat seuraavaan kierrokseen.`:'Ei uusia pisteitä. Lisää seuraavan kierroksen pisteet + Piste -napilla.')+(R.length?`<br>Tallennetut kierrokset (${S.mkDim?'näkyvät himmeinä':'piilossa'}): `+R.map(r=>`<b>${escH(r.name)}</b> (${roundIdx(r).length} pistettä)`).join(' · ')+'. Kierrokset löytyvät myös Mittaa-välilehdeltä.':'');
+ $('#mkRdSave').disabled=!free.length}
+$('#mkRdSave').onclick=()=>{const inR=mkInR(),free=S.pts.map((_,i)=>i).filter(i=>!inR.has(i));if(!free.length)return;const nm=$('#mkRdName').value.trim();try{const k=makeRound(nm,free);$('#mkRdName').value='';sel=-1;draw();mkUI();$('#mkRdInfo').insertAdjacentHTML('afterbegin',`<div style="color:#7dffb0">✓ Kierros <b>${escH(S.rounds[k].name)}</b> tallennettu (${free.length} pistettä). Seuraavat pisteet kuuluvat uuteen kierrokseen.</div>`)}catch(e){$('#mkRdInfo').textContent=e.message}};
+$('#mkRdDim').onchange=e=>{S.mkDim=e.target.checked;save();draw();mkUI()};
+function hitPoint(p){let b=-1,bd=24*24;const inR=S.mkDim?null:mkInR();S.pts.forEach((q,i)=>{if(inR&&inR.has(i))return;const d=(q.u*cssW-p.x)**2+(q.v*cssH-p.y)**2;if(d<bd){bd=d;b=i}});return b}
 function hitGuide(p){let b=-1;S.guides.forEach((g,i)=>{const d=g.t==='v'?Math.abs(g.p*cssW-p.x):Math.abs(g.p*cssH-p.y);if(d<14)b=i});return b}
 let edUndo=[],edNote='';const edState=()=>JSON.stringify({pts:S.pts,guides:S.guides,box:S.box,cur:S.cur,kohteet:S.kohteet||[],noCenter:!!S.noCenter,diag:!!S.diag});
 function edPush(){edUndo.push(edState());if(edUndo.length>50)edUndo.shift();$('#edUndoBtn').disabled=false}
@@ -1083,7 +1094,7 @@ function gNear(g){const v=g.t==='v',L=sideLen(v?'t':'l'),a=g.p*L,b=L-a,A=v?'vase
  return a<=b?[[a,A],[b,B]]:[[b,B],[a,A]]}
 function guideInfo(){if(!S.guides.length)return'';
  return`<div class="small" style="flex-basis:100%;margin-top:4px">${S.guides.map((g,i)=>{const h=g.t==='h';return`<div><b>${h?'Vaaka':'Pysty'}-apuviiva ${i+1}:</b> ${gTxt(g)}. Merkitse mitta kankaan ${h?'vasempaan ja oikeaan reunaan':'ylä- ja alareunaan'} ja vedä viiva merkkien välille.</div>`}).join('')}<div class="muted">Kohdat, joissa kuvan muodot ylittävät apuviivan, näet Mittaa-välilehden yläosassa.</div></div>`}
-function selbar(){
+function selbar(){try{mkUI()}catch(e){}
  const b=$('#selbar');
  const nt=edNote?`<b>${edNote}</b> `:'';
  if(sel<0||!S.pts[sel]){b.innerHTML=`<span class="small muted">${nt}${S.pts.length} pistettä, ${S.guides.length} omaa apuviivaa${S.box?', tarkennusalue merkitty':''}. Napauta pistettä valitaksesi sen. Tarkkuus: 1 kuvapiste = ${fmt(mmPx(),2)} mm kankaalla.</span>${guideInfo()}`;return}
