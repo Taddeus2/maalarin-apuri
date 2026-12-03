@@ -1209,13 +1209,16 @@ function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.d
   (TS.includes('ar')?`<div class="small" style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)"><b>AR-mittauksen ankkurit</b>
    <p class="small muted" style="margin:2px 0 4px">Ankkurit ovat kankaan kohtia, joiden paikan ohjelma tietää. Kamera kiinnittyy niihin. Tarkimmin toimivat selvät ristit: teippiristit kulmissa ja lyijykynäristit maalausalueella. Pisteen ympärillä pitää näkyä vähintään 3, mieluiten 5 ankkuria.</p>
    ${Object.entries(ART).map(([k,t])=>`<label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-art="${k}" ${ARS.t[k]?'checked':''}>${t}</label>`).join('')}
-   <div style="margin-top:6px"><b>Omat ristit</b> <span class="muted">(mittaa kulmasta 1: oikealle ja alas, cm)</span></div>
-   ${(S.arX||[]).map((q,k)=>`<div class="row" style="gap:6px;align-items:center"><span>${escH(q.n||'Oma risti '+(k+1))}: ${fmt(q.x)} / ${fmt(q.y)} cm</span><button class="btn" data-arxd="${k}">Poista</button></div>`).join('')}
-   <div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap"><label class="field" style="flex:0 1 90px">Oikealle<input id="arXx" type="number" step="0.1" inputmode="decimal" style="width:5em"></label><label class="field" style="flex:0 1 90px">Alas<input id="arXy" type="number" step="0.1" inputmode="decimal" style="width:5em"></label><label class="field" style="flex:1 1 120px">Nimi (valinnainen)<input id="arXn" type="text" maxlength="30"></label><button class="btn" id="arXadd">Lisää risti</button></div>
+   <div style="margin-top:6px"><b>Omat ristit</b> <span class="muted">(valitse, miten mittasit ristin paikan)</span></div>
+   ${(S.arX||[]).map((q,k)=>`<div class="row" style="gap:6px;align-items:center"><span>${escH(q.n||'Oma risti '+(k+1))}: ${q.m&&q.m!=='k'?`${ARXM[q.m]} ${fmt(q.d)} cm`:`${fmt(q.x)} oikealle / ${fmt(q.y)} alas`}</span><button class="btn" data-arxd="${k}">Poista</button></div>`).join('')}
+   <div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap"><label class="field" style="flex:1 1 100%">Mittaustapa<select id="arXm">${Object.entries(ARXM).map(([k,t])=>`<option value="${k}" ${(ARS.xm||'k')===k?'selected':''}>${t}</option>`).join('')}</select></label><label class="field" style="flex:0 1 90px"><span id="arXxL">Oikealle</span><input id="arXx" type="number" step="0.1" inputmode="decimal" style="width:5em"></label><label class="field" style="flex:0 1 90px" id="arXyL">Alas<input id="arXy" type="number" step="0.1" inputmode="decimal" style="width:5em"></label><label class="field" style="flex:1 1 120px">Nimi (valinnainen)<input id="arXn" type="text" maxlength="30"></label><button class="btn" id="arXadd">Lisää risti</button></div>
    <p class="small muted" style="margin:4px 0 0">AR-mittauksen avaat Mittaa-välilehden pistekortin napista 📷 AR-mittaus. <button class="btn anb" data-anim="ar">▶ Näytä animaationa</button></p></div>`:'');
   const nv=id=>parseFloat(String($(id).value).replace(',','.'))||0;tb.querySelectorAll('[data-art]').forEach(c=>c.onchange=()=>{ARS.t[c.dataset.art]=c.checked?1:0;arSave()});
   const arRe=()=>{b.dataset.done='';methUI()};tb.querySelectorAll('[data-arxd]').forEach(x=>x.onclick=()=>{S.arX.splice(+x.dataset.arxd,1);save();arRe()});
-  if($('#arXadd'))$('#arXadd').onclick=()=>{const x=parseFloat(String($('#arXx').value).replace(',','.')),y=parseFloat(String($('#arXy').value).replace(',','.'));if(!(x>=0&&y>=0))return;(S.arX=S.arX||[]).push({x,y,n:$('#arXn').value.trim()});save();arRe()};
+  const xmU=()=>{const m=$('#arXm').value;ARS.xm=m;arSave();$('#arXyL').hidden=m!=='k';$('#arXxL').textContent=m==='k'?'Oikealle':'Matka (cm)'};if($('#arXm')){$('#arXm').onchange=xmU;xmU()}
+  if($('#arXadd'))$('#arXadd').onclick=()=>{const m=$('#arXm').value,a=parseFloat(String($('#arXx').value).replace(',','.')),y=parseFloat(String($('#arXy').value).replace(',','.'));let q;
+   if(m==='k'){if(!(a>=0&&y>=0))return;q={x:a,y,m}}else{if(!(a>=0))return;const r=arXpos(m,a);if(!r)return;q={x:r[0],y:r[1],m,d:a}}
+   q.n=$('#arXn').value.trim();(S.arX=S.arX||[]).push(q);save();arRe()};
   const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=nv('#tvL')||60;TV.ox=nv('#tvOx');TV.oy=nv('#tvOy');tvSave();renderOhje()};if($('#tvE')){['#tvE','#tvZ','#tvL','#tvOx','#tvOy'].forEach(id=>$(id).onchange=tvC)}
   tb.querySelectorAll('[data-tool]').forEach(c=>c.onchange=()=>{TS=TOOLS.map(x=>x[0]).filter(k=>tb.querySelector(`[data-tool="${k}"]`).checked);try{localStorage.setItem('pm_tools',JSON.stringify(TS))}catch(e){}b.dataset.done='';methUI();renderOhje()})}
  b.innerHTML=METH.map(([k,t,d])=>{const ok=methOk(k),mi=methMiss(k);return`<label class="small"${ok?'':' style="opacity:.5"'}><input type="checkbox" data-m="${k}" ${MS.includes(k)?'checked':''} ${ok?'':'disabled'}><span><b>${t}</b>${ok?'':` <span class="muted">(puuttuu: ${mi.join(', ')})</span>`}${ANIMK[k]||k==='vali'?` <button class="btn anb" data-anim="${k}" aria-label="Näytä animaationa">▶</button>`:''}<br><span class="muted">${d}</span></span></label>`}).join('');
@@ -1700,15 +1703,19 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    Poistettavissa: tämä lohko, TOOLS-rivin 'ar', toolBoxin ARC-asetukset ja pistekortin ARC-nappi.
    Periaate: käyttäjä napauttaa kamerakuvassa ankkureita (kulmat, ristit...), ohjelma seuraa niitä
    mallipalan korrelaatiolla ja laskee ankkureista homografian kankaan tasolta kuvaan. Piste piirretään kuvaan. */
-let ARS={t:{kulmat:1,keski:1,reunak:1,done:1,oma:1,ruutu:0},ref:0,refA:.4};try{const o=JSON.parse(localStorage.getItem('pm_ar')||'null');if(o&&o.t){ARS.t={...ARS.t,...o.t};if(o.refA)ARS.refA=o.refA;ARS.ref=o.ref?1:0}}catch(e){}
+let ARS={t:{kulmat:1,keski:1,reunak:1,done:1,oma:1,ruutu:0},ref:0,refA:.4};try{const o=JSON.parse(localStorage.getItem('pm_ar')||'null');if(o&&o.t){ARS.t={...ARS.t,...o.t};if(o.refA)ARS.refA=o.refA;if(o.xm)ARS.xm=o.xm;ARS.ref=o.ref?1:0}}catch(e){}
 function arSave(){try{localStorage.setItem('pm_ar',JSON.stringify(ARS))}catch(e){}}
 const ART={kulmat:'Maalausalueen kulmat 1–4',keski:'Keskipiste (lävistäjien tai keskiviivojen risti)',reunak:'Keskiviivojen päät reunoilla',done:'Jo merkityt mittapisteet',oma:'Omat ristit (mitatut kohdat)',ruutu:'Ruudukon risteykset 5 cm välein'};
+const ARXM={k:'Kulmasta 1: oikealle ja alas',d14:'Lävistäjällä 1→4, matka kulmasta 1',d23:'Lävistäjällä 2→3, matka kulmasta 2',d41:'Lävistäjällä 4→1, matka kulmasta 4',d32:'Lävistäjällä 3→2, matka kulmasta 3',h:'Vaakakeskiviivalla, matka vasemmasta reunasta',v:'Pystykeskiviivalla, matka yläreunasta'};
+// ristin paikka kankaan todellisessa muodossa: matka viivaa pitkin sen alusta
+function arXpos(m,d){const W=S.cw,H=S.ch,L={d14:[[0,0],[W,H]],d23:[[W,0],[0,H]],d41:[[W,H],[0,0]],d32:[[0,H],[W,0]],h:[[0,H/2],[W,H/2]],v:[[W/2,0],[W/2,H]]}[m];if(!L)return null;
+ const a=RXY(...L[0]),b=RXY(...L[1]),len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>len)return null;return[a[0]+(b[0]-a[0])*d/len,a[1]+(b[1]-a[1])*d/len]}
 function arAnchors(){const W=S.cw,H=S.ch,o=[],t=ARS.t,add=(id,n,x,y,real)=>{const r=real?[x,y]:RXY(x,y);o.push({id,n,x:r[0],y:r[1]})};
  if(t.kulmat)[[0,0],[W,0],[0,H],[W,H]].forEach((c,k)=>add('k'+k,'Kulma '+(k+1),c[0],c[1]));
  if(t.keski)add('c','Keskipiste',W/2,H/2);
  if(t.reunak){add('mt','Yläreunan keskikohta',W/2,0);add('mb','Alareunan keskikohta',W/2,H);add('ml','Vasemman reunan keskikohta',0,H/2);add('mr','Oikean reunan keskikohta',W,H/2)}
  if(t.done)S.pts.forEach((p,i)=>{if(p.done)add('p'+i,'Piste '+(i+1),p.u*W,p.v*H)});
- if(t.oma)(S.arX||[]).forEach((q,k)=>add('o'+k,q.n||('Oma risti '+(k+1)),q.x,q.y,true));
+ if(t.oma)(S.arX||[]).forEach((q,k)=>{const r=q.m&&q.m!=='k'?arXpos(q.m,q.d):[q.x,q.y];if(r)add('o'+k,q.n||('Oma risti '+(k+1)),r[0],r[1],true)});
  if(t.ruutu)for(let x=5;x<W-.01;x+=5)for(let y=5;y<H-.01;y+=5)add('g'+x+'_'+y,`Ruudukko ${fmt(x,0)} oik. / ${fmt(y,0)} alas`,x,y);
  return o}
 function arSolve(M,v){const n=v.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];[v[i],v[p]]=[v[p],v[i]];const d=M[i][i];if(Math.abs(d)<1e-12)return null;
