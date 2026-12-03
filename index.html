@@ -1741,15 +1741,15 @@ function arOpen(){if(!S.pts.length)return;
   <div id="arInfo" class="small"></div><div id="arPick" hidden></div></div>
   <div id="arBar"><button class="btn" id="arPrev" aria-label="Edellinen piste">‹</button><span id="arPt" class="small"></span><button class="btn" id="arNext" aria-label="Seuraava piste">›</button>
   <button class="btn primary" id="arDone">Merkitty ✓</button><button class="btn" id="arRef">🖼 Kuva</button><input type="range" id="arRefA" min="0.1" max="0.9" step="0.05" style="width:90px"><button class="btn" id="arFrz">⏸ Pysäytä</button><button class="btn" id="arClr">Tyhjennä ankkurit</button><button class="btn" id="arClose">✕</button></div>`;
- ARC={v:$('#arV'),o:$('#arO'),tr:[],fit:null,err:null,frz:false,r:10,PW:0,PH:0,touch:null,n:0,stream:null,msg:''};ARC.og=ARC.o.getContext('2d');
+ ARC={acc:[0,0],lastFit:null,gp:null,v:$('#arV'),o:$('#arO'),tr:[],fit:null,err:null,frz:false,r:11,PW:0,PH:0,touch:null,n:0,stream:null,msg:''};ARC.og=ARC.o.getContext('2d');
  const close=()=>{if(ARC&&ARC.stream)ARC.stream.getTracks().forEach(t=>t.stop());ARC=null;m.hidden=true;m.innerHTML='';document.body.style.overflow='';renderOhje()};
  $('#arClose').onclick=close;
  $('#arPrev').onclick=()=>{navTo(-1);save();arLbl()};$('#arNext').onclick=()=>{navTo(1);save();arLbl()};
  $('#arDone').onclick=()=>{const p=S.pts[S.cur];if(!p)return;p.done=!p.done;if(p.done)navTo(1);save();arLbl()};
- $('#arFrz').onclick=()=>{ARC.frz=!ARC.frz;if(ARC.frz)ARC.v.pause();else ARC.v.play().catch(()=>{});$('#arFrz').textContent=ARC.frz?'▶ Jatka':'⏸ Pysäytä'};
+ $('#arFrz').onclick=()=>{ARC.frz=!ARC.frz;if(ARC.frz)ARC.v.pause();else{ARC.v.play().catch(()=>{});ARC.full=true;ARC.tr.forEach(k=>{k.ok=false;k.vx=k.vy=0})}$('#arFrz').textContent=ARC.frz?'▶ Jatka':'⏸ Pysäytä'};
  const rf=()=>{$('#arRef').textContent=ARS.ref?'🖼 Kuva päällä':'🖼 Kuva';$('#arRefA').hidden=!ARS.ref;$('#arRefA').value=ARS.refA};rf();
  $('#arRef').onclick=()=>{ARS.ref=ARS.ref?0:1;arSave();rf()};$('#arRefA').oninput=()=>{ARS.refA=+$('#arRefA').value;arSave()};
- $('#arClr').onclick=()=>{ARC.tr=[];ARC.fit=null;ARC.err=null};
+ $('#arClr').onclick=()=>{ARC.tr=[];ARC.fit=null;ARC.err=null;ARC.lastFit=null;ARC.gp=null;ARC.acc=[0,0]};
  const O=ARC.o;O.addEventListener('pointerdown',e=>{if(!$('#arPick').hidden)return;O.setPointerCapture(e.pointerId);ARC.touch={x:e.offsetX,y:e.offsetY}});
  O.addEventListener('pointermove',e=>{if(ARC&&ARC.touch)ARC.touch={x:e.offsetX,y:e.offsetY}});
  O.addEventListener('pointerup',e=>{if(!ARC||!ARC.touch)return;const t=ARC.touch;ARC.touch=null;arTap(t.x,t.y)});
@@ -1767,29 +1767,53 @@ function arGeom(){const v=ARC.v,st=$('#arStage'),sw=st.clientWidth,sh=st.clientH
  if(!vw)return false;const sc=Math.min(sw/vw,sh/vh);ARC.vs=sc;ARC.vx=(sw-vw*sc)/2;ARC.vy=(sh-vh*sc)/2;
  if(!ARC.PW||ARC.vw!==vw||ARC.vh!==vh){ARC.vw=vw;ARC.vh=vh;ARC.PW=Math.min(800,vw);ARC.PH=Math.round(vh*ARC.PW/vw);ARC.pc=document.createElement('canvas');ARC.pc.width=ARC.PW;ARC.pc.height=ARC.PH;ARC.px=ARC.pc.getContext('2d',{willReadFrequently:true});ARC.g=new Float32Array(ARC.PW*ARC.PH);ARC.tr=[];ARC.fit=null}
  ARC.ks=vw*sc/ARC.PW;return true}
-function arGray(){const {PW,PH,px,g}=ARC;px.drawImage(ARC.v,0,0,PW,PH);const d=px.getImageData(0,0,PW,PH).data;for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=d[i]*.299+d[i+1]*.587+d[i+2]*.114}
-function arTpl(x,y){const r=ARC.r,T=2*r+1,t=new Float32Array(T*T),g=ARC.g,PW=ARC.PW,xi=Math.round(x),yi=Math.round(y);if(xi<r+1||yi<r+1||xi>=PW-r-1||yi>=ARC.PH-r-1)return null;let s=0,ss=0;
- for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const v=g[(yi+j)*PW+xi+i];t[(j+r)*T+i+r]=v;s+=v}const m=s/t.length;for(let k=0;k<t.length;k++){t[k]-=m;ss+=t[k]*t[k]}
- if(ss/t.length<4)return null;return{t,sd:Math.sqrt(ss),ox:x-xi,oy:y-yi}}
-function arNcc(tp,cx,cy){const r=ARC.r,T=2*r+1,g=ARC.g,PW=ARC.PW,t=tp.t;let s=0,ss=0,st=0;for(let j=-r;j<=r;j++){const row=(cy+j)*PW+cx,tr=(j+r)*T+r;for(let i=-r;i<=r;i++){const v=g[row+i];s+=v;ss+=v*v;st+=v*t[tr+i]}}
+function arGray(){const {PW,PH,px,g}=ARC;px.drawImage(ARC.v,0,0,PW,PH);const d=px.getImageData(0,0,PW,PH).data;for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+ // kuvapyramidi: tasot 1/2 ja 1/4 nopeaa ja laajaa hakua varten
+ if(!ARC.L||ARC.L[0].g!==g){ARC.L=[{g,w:PW,h:PH}];let w=PW,h=PH;for(let l=1;l<4;l++){w>>=1;h>>=1;ARC.L.push({g:new Float32Array(w*h),w,h})}}
+ for(let l=1;l<4;l++){const A=ARC.L[l-1],B=ARC.L[l],a=A.g,o=B.g,aw=A.w;for(let y=0;y<B.h;y++){const r0=2*y*aw,r1=r0+aw;for(let x=0;x<B.w;x++){const i=2*x;o[y*B.w+x]=(a[r0+i]+a[r0+i+1]+a[r1+i]+a[r1+i+1])*.25}}}}
+const arLv=(v,l)=>(v+.5)/(1<<l)-.5,arUp=(v,l)=>(v+.5)*(1<<l)-.5;
+function arTplL(L,x,y,r){const T=2*r+1,t=new Float32Array(T*T),g=L.g,w=L.w,xi=Math.round(x),yi=Math.round(y);if(xi<r+1||yi<r+1||xi>=w-r-1||yi>=L.h-r-1)return null;let s=0,ss=0;
+ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const v=g[(yi+j)*w+xi+i];t[(j+r)*T+i+r]=v;s+=v}const m=s/t.length;for(let k=0;k<t.length;k++){t[k]-=m;ss+=t[k]*t[k]}
+ if(ss/t.length<3)return null;return{t,sd:Math.sqrt(ss),ox:x-xi,oy:y-yi,r}}
+function arTpls(x,y){const L=ARC.L;if(!L)return null;const t0=arTplL(L[0],x,y,ARC.r),t1=arTplL(L[1],arLv(x,1),arLv(y,1),ARC.r),t2=arTplL(L[2],arLv(x,2),arLv(y,2),ARC.r);return t0&&t1?[t0,t1,t2]:null}
+function arNccL(L,tp,cx,cy){const r=tp.r,T=2*r+1,g=L.g,w=L.w,t=tp.t;let s=0,ss=0,st=0;for(let j=-r;j<=r;j++){const row=(cy+j)*w+cx,tr=(j+r)*T+r;for(let i=-r;i<=r;i++){const v=g[row+i];s+=v;ss+=v*v;st+=v*t[tr+i]}}
  const n=T*T,va=ss-s*s/n;return va<=1e-6?-1:st/(Math.sqrt(va)*tp.sd)}
-function arFind(tp,x0,y0,R){const r=ARC.r,PW=ARC.PW,PH=ARC.PH,lo=r+1,ok=(x,y)=>x>=lo&&y>=lo&&x<PW-lo&&y<PH-lo;let best=-2,bx=0,by=0;const cx0=Math.round(x0-tp.ox),cy0=Math.round(y0-tp.oy);
- for(let y=cy0-R;y<=cy0+R;y++)for(let x=cx0-R;x<=cx0+R;x++){if(!ok(x,y))continue;const c=arNcc(tp,x,y);if(c>best){best=c;bx=x;by=y}}
+function arFindL(L,tp,x0,y0,R,sub){const r=tp.r,lo=r+1,ok=(x,y)=>x>=lo&&y>=lo&&x<L.w-lo&&y<L.h-lo;let best=-2,bx=0,by=0;const cx0=Math.round(x0-tp.ox),cy0=Math.round(y0-tp.oy);
+ for(let y=cy0-R;y<=cy0+R;y++)for(let x=cx0-R;x<=cx0+R;x++){if(!ok(x,y))continue;const c=arNccL(L,tp,x,y);if(c>best){best=c;bx=x;by=y}}
  if(best<-1)return null;let dx=0,dy=0;
- if(ok(bx-1,by-1)&&ok(bx+1,by+1)){const l=arNcc(tp,bx-1,by),rr=arNcc(tp,bx+1,by),u=arNcc(tp,bx,by-1),d=arNcc(tp,bx,by+1),e1=l-2*best+rr,e2=u-2*best+d;if(e1<0)dx=Math.max(-.5,Math.min(.5,.5*(l-rr)/e1));if(e2<0)dy=Math.max(-.5,Math.min(.5,.5*(u-d)/e2))}
+ if(sub&&ok(bx-1,by-1)&&ok(bx+1,by+1)){const l=arNccL(L,tp,bx-1,by),rr=arNccL(L,tp,bx+1,by),u=arNccL(L,tp,bx,by-1),d=arNccL(L,tp,bx,by+1),e1=l-2*best+rr,e2=u-2*best+d;if(e1<0)dx=Math.max(-.5,Math.min(.5,.5*(l-rr)/e1));if(e2<0)dy=Math.max(-.5,Math.min(.5,.5*(u-d)/e2))}
  return{x:bx+dx+tp.ox,y:by+dy+tp.oy,s:best}}
-function arRefit(){const ok=ARC.tr.filter(k=>k.ok&&!k.bad);ARC.fit=ok.length>=3?arFit(ok.map(k=>[k.a.x,k.a.y]),ok.map(k=>[k.x,k.y])):null;
- ARC.n++;if(ARC.n%8===0){const all=ARC.tr.filter(k=>k.ok);ARC.tr.forEach(k=>k.bad=false);
-  if(all.length>=5){const e=all.map(k=>{const f=arFit(all.filter(q=>q!==k).map(q=>[q.a.x,q.a.y]),all.filter(q=>q!==k).map(q=>[q.x,q.y]));if(!f)return 0;const p=f([k.a.x,k.a.y]),p2=f([k.a.x+.1,k.a.y]),mm=Math.hypot(p2[0]-p[0],p2[1]-p[1])||1;return Math.hypot(p[0]-k.x,p[1]-k.y)/mm});
-   const sr=[...e].sort((a,b)=>a-b),med=sr[Math.floor(sr.length/2)];let bad=0;e.forEach((v,i)=>{if(v>2&&v>3*med){all[i].bad=true;bad++}});
-   const g=e.filter((v,i)=>!all[i].bad);ARC.err=g.length?Math.sqrt(g.reduce((s,v)=>s+v*v,0)/g.length):null;ARC.badN=bad}else{ARC.err=null;ARC.badN=0}}}
+// koko kuvan siirtymä 1/8-tasolla: estää samannäköisten ristien sekoittumisen ja löytää ankkurit nopean liikkeen jälkeen
+function arGlobal(){const L3=ARC.L[3];if(!ARC.gp)return null;let f=ARC.full?null:arFindL(L3,ARC.gp,ARC.gx,ARC.gy,12,true);
+ if(!f||f.s<.6){const g=arFindL(L3,ARC.gp,L3.w/2,L3.h/2,Math.max(L3.w,L3.h),true);if(g&&g.s>.6&&(!f||g.s>f.s))f=g}ARC.full=false;
+ if(!f||f.s<.6)return null;const d={dx:(f.x-ARC.gx)*8,dy:(f.y-ARC.gy)*8,s:f.s};ARC.gx=f.x;ARC.gy=f.y;return d}
+function arGlobalTpl(){const L3=ARC.L[3];for(const [fx,fy] of [[.5,.5],[.35,.5],[.65,.5],[.5,.35],[.5,.65]]){const t=arTplL(L3,L3.w*fx,L3.h*fy,15);if(t&&t.sd/31>6){ARC.gp=t;ARC.gx=L3.w*fx;ARC.gy=L3.h*fy;return}}}
+// karkeasta tarkkaan: 1/4-taso kapealla haulla ennusteen ympäriltä, sitten 1/2 ja täysi tarkkuus
+function arTrack(k,x,y,R2){const L=ARC.L,[t0,t1,t2]=k.tps;let cx=x,cy=y,s2=1;
+ if(t2){const f=arFindL(L[2],t2,arLv(x,2),arLv(y,2),R2,false);if(!f)return null;s2=f.s;if(s2<.45)return null;cx=arUp(f.x,2);cy=arUp(f.y,2)}
+ const f1=arFindL(L[1],t1,arLv(cx,1),arLv(cy,1),t2?2:R2*2,false);if(!f1||f1.s<.5)return null;
+ const f0=arFindL(L[0],t0,arUp(f1.x,1),arUp(f1.y,1),2,true);if(!f0)return null;return{x:f0.x,y:f0.y,s:f0.s,s1:f1.s,s2}}
+function arFitOk(){const ok=ARC.tr.filter(k=>k.ok);return ok.length>=3?arFit(ok.map(k=>[k.a.x,k.a.y]),ok.map(k=>[k.x,k.y])):null}
+function arRefit(){ARC.fit=arFitOk();ARC.n++;
+ // poikkeavat ankkurit pois joka ruudussa, kun ankkureita on vähintään 5
+ const ok=ARC.tr.filter(k=>k.ok);ARC.badN=0;
+ if(ok.length>=5&&ARC.fit){const res=ok.map(k=>{const p=ARC.fit([k.a.x,k.a.y]);return Math.hypot(p[0]-k.x,p[1]-k.y)}),sr=[...res].sort((a,b)=>a-b),med=sr[sr.length>>1];
+  let worst=-1,wv=0;res.forEach((v,i)=>{if(v>Math.max(2.5,4*med)&&v>wv){wv=v;worst=i}});
+  if(worst>=0){const k=ok[worst];k.ok=false;k.bad=true;ARC.badN=1;ARC.fit=arFitOk();if(ARC.fit){const p=ARC.fit([k.a.x,k.a.y]);k.x=p[0];k.y=p[1]}}}
+ if(ARC.n%8===0){const all=ARC.tr.filter(k=>k.ok);
+  if(all.length>=5){const e=all.map(k=>{const o=all.filter(q=>q!==k),f=arFit(o.map(q=>[q.a.x,q.a.y]),o.map(q=>[q.x,q.y]));if(!f)return 0;const p=f([k.a.x,k.a.y]),p2=f([k.a.x+.1,k.a.y]),mm=Math.hypot(p2[0]-p[0],p2[1]-p[1])||1;return Math.hypot(p[0]-k.x,p[1]-k.y)/mm});
+   ARC.err=Math.sqrt(e.reduce((s,v)=>s+v*v,0)/e.length)}else ARC.err=null}}
 function arStep(){if(!ARC)return;requestAnimationFrame(arStep);if(!$('#arStage'))return;
- if(ARC.v.readyState>=2&&arGeom()&&!ARC.frz){arGray();const F=ARC.fit;
-  ARC.tr.forEach(k=>{let x=k.x+(k.vx||0),y=k.y+(k.vy||0),R=16;if(!k.ok&&F){const q=F([k.a.x,k.a.y]);x=q[0];y=q[1];R=22}
-   const f=x>-40&&y>-40&&x<ARC.PW+40&&y<ARC.PH+40?arFind(k.tp,x,y,R):null;
-   if(f&&f.s>.72){if(k.ok){k.vx=(f.x-k.x)*.7;k.vy=(f.y-k.y)*.7}else{k.vx=k.vy=0}k.x=f.x;k.y=f.y;k.ok=true;k.s=f.s}
-   else{k.ok=false;k.vx=k.vy=0;if(F){const q=F([k.a.x,k.a.y]);k.x=q[0];k.y=q[1]}}});
-  arRefit()}
+ if(ARC.v.readyState>=2&&arGeom()&&!ARC.frz){const tm=ARC.v.currentTime;if(tm===ARC.lastT&&ARC.L){arDraw();return}ARC.lastT=tm;arGray();const F=ARC.fit;
+  const G=arGlobal();if(G){ARC.acc[0]+=G.dx;ARC.acc[1]+=G.dy}
+  ARC.tr.forEach(k=>{let x,y,R2=G?4:9;if(k.ok){x=k.x+(G?G.dx:k.vx||0);y=k.y+(G?G.dy:k.vy||0)}else if(ARC.lastFit){const q=ARC.lastFit([k.a.x,k.a.y]);x=q[0]+ARC.acc[0];y=q[1]+ARC.acc[1];R2=G?6:9}else{x=k.x;y=k.y}
+   const f=x>-60&&y>-60&&x<ARC.PW+60&&y<ARC.PH+60?arTrack(k,x,y,R2):null;
+   if(f&&(f.s>.72||(f.s>.6&&f.s1>.75))){if(k.ok){k.vx=(f.x-k.x)*.6;k.vy=(f.y-k.y)*.6}else{k.vx=k.vy=0}k.x=f.x;k.y=f.y;k.ok=true;k.bad=false;k.s=f.s;k.lost=0}
+   else{k.ok=false;k.vx=k.vy=0;k.lost=(k.lost||0)+1;if(ARC.lastFit){const q=ARC.lastFit([k.a.x,k.a.y]);k.x=q[0]+ARC.acc[0];k.y=q[1]+ARC.acc[1]}}});
+  arRefit();if(ARC.fit){ARC.lastFit=ARC.fit;ARC.acc=[0,0];if(!ARC.gp||ARC.n%10===0)arGlobalTpl()}
+  // mallipalat päivittyvät hitaasti, kun muut ankkurit vahvistavat paikan (kestää etäisyyden ja kulman muutoksen)
+  const okN=ARC.tr.filter(k=>k.ok).length;
+  if(okN>=5&&ARC.fit&&ARC.n%6===0)ARC.tr.forEach(k=>{if(!k.ok||k.s>.93)return;const p=ARC.fit([k.a.x,k.a.y]);if(Math.hypot(p[0]-k.x,p[1]-k.y)>1.2)return;const t=arTpls(k.x,k.y);if(t){if(!t[2])t[2]=k.tps[2];k.tps=t}})}
  arDraw()}
 // referenssikuva kamerakuvan päälle: vain näyttö, seuranta käyttää kamerakuvaa, joten tarkkuus ei muutu
 function arRefDraw(g0,D){const o=ARC.o;if(!ARC.rc)ARC.rc=document.createElement('canvas');const rc=ARC.rc;if(rc.width!==o.width||rc.height!==o.height){rc.width=o.width;rc.height=o.height}const g=rc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,rc.width,rc.height);const W=S.cw,H=S.ch,nx=12,ny=8,iw=work.width,ih=work.height,dpr=ARC.dpr,V=[];
@@ -1812,9 +1836,9 @@ function arTap(dx,dy){if(!ARC.PW)return;const x=(dx-ARC.vx)/ARC.ks,y=(dy-ARC.vy)
   pk.hidden=false;pk.querySelector('[data-x]').onclick=()=>{pk.hidden=true};
   if(near)pk.querySelector('[data-rm]').onclick=()=>{ARC.tr=ARC.tr.filter(k=>k!==near);arRefit();pk.hidden=true};
   if(pk.querySelector('[data-more]'))pk.querySelector('[data-more]').onclick=()=>show(all.length);
-  pk.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=all[+b.dataset.a],tp=arTpl(x,y);pk.hidden=true;
-   if(!tp){ARC.msg='Kohdassa ei ole tarpeeksi kuviota tai se on liian lähellä kuvan reunaa. Napauta ristin keskelle.';setTimeout(()=>{if(ARC)ARC.msg=''},3500);return}
-   ARC.tr.push({a,tp,x,y,ok:true,s:1,vx:0,vy:0});arRefit()})};
+  pk.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=all[+b.dataset.a],tps=arTpls(x,y);pk.hidden=true;
+   if(!tps){ARC.msg='Kohdassa ei ole tarpeeksi kuviota tai se on liian lähellä kuvan reunaa. Napauta ristin keskelle.';setTimeout(()=>{if(ARC)ARC.msg=''},3500);return}
+   ARC.tr.push({a,tps,x,y,ok:true,s:1,vx:0,vy:0});arRefit()})};
  show(8)}
 function arDraw(){const {og:g,dpr,o}=ARC;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,o.width,o.height);g.setTransform(dpr,0,0,dpr,0,0);
  const D=(x,y)=>[ARC.vx+x*ARC.ks,ARC.vy+y*ARC.ks],fs=14,txt=(t,x,y,col)=>{g.font=`700 ${fs}px system-ui,sans-serif`;const w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-3,y-fs+1,w+6,fs+5);g.fillStyle=col;g.fillText(t,x,y+2)};
@@ -1823,7 +1847,7 @@ function arDraw(){const {og:g,dpr,o}=ARC;g.setTransform(1,0,0,1,0,0);g.clearRect
  if(ARC.fit&&ARS.ref&&typeof work!=='undefined'&&work)arRefDraw(g,D);
  ARC.tr.forEach(k=>{const [x,y]=D(k.x,k.y);g.strokeStyle=k.bad?'#ff5a5a':k.ok?'#5dff8a':'#ffb347';g.lineWidth=2;g.setLineDash(k.ok?[]:[4,3]);g.beginPath();g.arc(x,y,11,0,7);g.stroke();g.setLineDash([]);txt(k.a.n,x+14,y-8,g.strokeStyle)});
  const p=S.pts[S.cur],W=S.cw,H=S.ch,okN=ARC.tr.filter(k=>k.ok&&!k.bad).length;let line='';
- if(p&&ARC.fit){const t=RXY(p.u*W,p.v*H),P=ARC.fit(t),P1=ARC.fit([t[0]+.1,t[1]]),mm=Math.hypot(P1[0]-P[0],P1[1]-P[1])*ARC.ks,[x,y]=D(P[0],P[1]),sw=o.width/dpr,sh=o.height/dpr;
+ if(p&&ARC.fit){const t=RXY(p.u*W,p.v*H);let P=ARC.fit(t);if(ARC.sP&&ARC.sI===S.cur&&Math.hypot(P[0]-ARC.sP[0],P[1]-ARC.sP[1])<3)P=[.55*ARC.sP[0]+.45*P[0],.55*ARC.sP[1]+.45*P[1]];ARC.sP=P;ARC.sI=S.cur;const P1=ARC.fit([t[0]+.1,t[1]]),mm=Math.hypot(P1[0]-P[0],P1[1]-P[1])*ARC.ks,[x,y]=D(P[0],P[1]),sw=o.width/dpr,sh=o.height/dpr;
   if(x>-5&&y>-5&&x<sw+5&&y<sh+5){g.strokeStyle='rgba(255,40,90,.9)';g.lineWidth=1;g.beginPath();g.moveTo(x-mm*30,y);g.lineTo(x-mm*1.5,y);g.moveTo(x+mm*1.5,y);g.lineTo(x+mm*30,y);g.moveTo(x,y-mm*30);g.lineTo(x,y-mm*1.5);g.moveTo(x,y+mm*1.5);g.lineTo(x,y+mm*30);g.stroke();
    g.lineWidth=2;g.beginPath();g.arc(x,y,Math.max(2,mm),0,7);g.stroke();g.strokeStyle='rgba(255,200,0,.9)';g.beginPath();g.arc(x,y,mm*5,0,7);g.stroke();txt('Piste '+(S.cur+1),x+mm*5+4,y-mm*5,'#ff8fb0')}
   else{const cx=sw/2,cy=sh/2,a=Math.atan2(y-cy,x-cx),R=Math.min(sw,sh)/2-40,ax=cx+Math.cos(a)*R,ay=cy+Math.sin(a)*R;g.fillStyle='#ff3d6e';g.beginPath();g.moveTo(ax+Math.cos(a)*18,ay+Math.sin(a)*18);g.lineTo(ax+Math.cos(a+2.5)*14,ay+Math.sin(a+2.5)*14);g.lineTo(ax+Math.cos(a-2.5)*14,ay+Math.sin(a-2.5)*14);g.fill();
