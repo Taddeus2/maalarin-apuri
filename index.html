@@ -604,7 +604,7 @@ const IDB={db:null,
 let saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{
  if(S.sample||!S.id){try{localStorage.setItem(KEY,JSON.stringify({cw:S.cw,ch:S.ch,paints:S.paints,sq:S.sq||null,sides:S.sides||null,sqUnit:S.sqUnit||null}))}catch(e){}return}
- S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;S.opt={meth:MS,tools:TS,prec:PREC,tv:TV};const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
+ S.updated=Date.now();S.vlib=LIB;S.vset=LIB.act;S.opt={meth:MS,tools:TS,prec:PREC,tv:TV,kol:KOL};const ok=await IDB.put(JSON.parse(JSON.stringify(S)));
  try{localStorage.setItem(KEY+'-last',S.id)}catch(e){}
  if(!ok){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  renderWorks();try{drvAutoSave()}catch(e){}},300)}
@@ -1175,6 +1175,11 @@ function tvSave(){try{localStorage.setItem('pm_tv',JSON.stringify(TV))}catch(e){
 const TVE={auto:'Lähempi: ylä- tai alareuna',t:'Yläreuna',b:'Alareuna',l:'Vasen reuna',r:'Oikea reuna'};
 // Kolmen mitan menetelmä: ylä- ja alamitan lukemat (nolla kulmissa 1 ja 3) ja matka pystymittaa pitkin yläreunasta.
 // Suora viiva pysyy suorana kankaan vinoudessakin, joten pisteet lasketaan kankaan todellisesta muodosta.
+let KOL={tz:'l',bz:'l',to:0,bo:0,vz:'t'};try{KOL={...KOL,...JSON.parse(localStorage.getItem('pm_kol')||'{}')}}catch(e){}
+function kolSave(){try{localStorage.setItem('pm_kol',JSON.stringify(KOL))}catch(e){}}
+// lukemat mittojen omilla asteikoilla: nolla vasemmalla tai oikealla, ja asteikon lukema maalausalueen kulmassa
+function kolRd(x,y){const Q=kolOf(x,y),W=S.cw,H=S.ch,D=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]),tl=D(RXY(0,0),RXY(W,0)),bl=D(RXY(0,H),RXY(W,H));
+ return{...Q,ta:(+KOL.to||0)+(KOL.tz==='r'?tl-Q.a:Q.a),tb:(+KOL.bo||0)+(KOL.bz==='r'?bl-Q.b:Q.b),tc:KOL.vz==='b'?Q.L-Q.c:Q.c}}
 function kolOf(x,y){const W=S.cw,H=S.ch,K1=RXY(0,0),K3=RXY(0,H),T=RXY(x,0),B=RXY(x,H),P=RXY(x,y),D=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
  return{a:D(K1,T),b:D(K3,B),c:D(T,P),L:D(T,B)}}
 // T-viivain: pää liukuu reunaa pitkin, terä kohtisuoraan reunasta. Lasketaan kankaan todellisesta muodosta.
@@ -1186,7 +1191,7 @@ function tvOf(x,y){const W=S.cw,H=S.ch;let e=TV.e;if(e==='auto')e=y<=H/2?'t':'b'
 const methOk=k=>(MNEED[k]||[]).every(t=>TS.includes(t));
 const methMiss=k=>(MNEED[k]||[]).filter(t=>!TS.includes(t)).map(t=>TOOLS.find(x=>x[0]===t)[1].split(' (')[0].toLowerCase());
 const mOn=k=>MS.includes(k)&&methOk(k);
-function optApply(o){try{if(Array.isArray(o.meth)){MS=o.meth;localStorage.setItem('pm_meth',JSON.stringify(MS))}if(Array.isArray(o.tools)){TS=o.tools;localStorage.setItem('pm_tools',JSON.stringify(TS))}if(o.tv&&typeof o.tv==='object'){TV={...TV,...o.tv};tvSave()}if(typeof o.prec==='boolean'){PREC=o.prec;localStorage.setItem('pm-prec',PREC?'1':'0');const c=$('#precChk');if(c)c.checked=PREC}}catch(e){}const b=$('#methBox');if(b)b.dataset.done=''}
+function optApply(o){try{if(Array.isArray(o.meth)){MS=o.meth;localStorage.setItem('pm_meth',JSON.stringify(MS))}if(Array.isArray(o.tools)){TS=o.tools;localStorage.setItem('pm_tools',JSON.stringify(TS))}if(o.tv&&typeof o.tv==='object'){TV={...TV,...o.tv};tvSave()}if(o.kol&&typeof o.kol==='object'){KOL={...KOL,...o.kol};kolSave()}if(typeof o.prec==='boolean'){PREC=o.prec;localStorage.setItem('pm-prec',PREC?'1':'0');const c=$('#precChk');if(c)c.checked=PREC}}catch(e){}const b=$('#methBox');if(b)b.dataset.done=''}
 $('#lnGo').onclick=lineTool;
 function sqMM(){return S.sqUnit==='mm'}
 function numIn(id){const v=parseFloat(String($(id).value).replace(',','.'));return v>0?(sqMM()?v/10:v):0}
@@ -1206,6 +1211,13 @@ function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.d
    <label class="field" style="flex:1 1 170px">Kiskon asteikon lukema maalausalueen kulmassa (cm)<input id="tvOx" type="number" step="0.1" inputmode="decimal" value="${TV.ox||0}" style="width:6em"></label>
    <label class="field" style="flex:1 1 170px">Terän lukema maalausalueen reunassa (cm)<input id="tvOy" type="number" step="0.1" inputmode="decimal" value="${TV.oy||0}" style="width:6em"></label>
    <p class="small muted" style="flex-basis:100%;margin:2px 0 0">Jos kiskon tai terän nolla ei ole maalausalueen reunassa, mittaa kerran: aseta terän reuna maalausalueen kulmaan ja katso kiskon asteikko (esim. 12,0), ja katso, mitä terä näyttää maalausalueen reunan kohdalla (esim. 3,5). Ohjelma lisää nämä, ja pisteissä näkyvät suoraan asteikkojen lukemat. Jätä 0, jos nollat ovat jo reunassa. <button class="btn anb" data-anim="tv">▶ Näytä animaationa</button></p></div>`:'')+
+  (MS.includes('kol')?`<div class="row small" style="gap:6px 12px;flex-wrap:wrap;align-items:flex-end;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)"><b style="flex-basis:100%">Kolmen mitan menetelmän asetukset <button class="btn anb" data-anim="kol">▶</button></b>
+   <label class="field" style="flex:1 1 150px">Ylämitan nolla<select id="kolTz"><option value="l" ${KOL.tz==='l'?'selected':''}>vasemmalla (kulma 1)</option><option value="r" ${KOL.tz==='r'?'selected':''}>oikealla (kulma 2), kasvaa vasemmalle</option></select></label>
+   <label class="field" style="flex:0 1 120px">Ylämitan lukema siinä kulmassa (cm)<input id="kolTo" type="number" step="0.1" inputmode="decimal" value="${KOL.to||0}" style="width:6em"></label>
+   <label class="field" style="flex:1 1 150px">Alamitan nolla<select id="kolBz"><option value="l" ${KOL.bz==='l'?'selected':''}>vasemmalla (kulma 3)</option><option value="r" ${KOL.bz==='r'?'selected':''}>oikealla (kulma 4), kasvaa vasemmalle</option></select></label>
+   <label class="field" style="flex:0 1 120px">Alamitan lukema siinä kulmassa (cm)<input id="kolBo" type="number" step="0.1" inputmode="decimal" value="${KOL.bo||0}" style="width:6em"></label>
+   <label class="field" style="flex:1 1 150px">Pystymitan nolla<select id="kolVz"><option value="t" ${KOL.vz!=='b'?'selected':''}>yläreunassa</option><option value="b" ${KOL.vz==='b'?'selected':''}>alareunassa</option></select></label>
+   <p class="small muted" style="flex-basis:100%;margin:2px 0 0">Jos mitan nolla ei ole tarkalleen maalausalueen kulmassa, katso mitan lukema kulman kohdalta ja kirjoita se kenttään. Muuten jätä 0.</p></div>`:'')+
   (TS.includes('ar')?`<div class="small" style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)"><b>AR-mittauksen ankkurit</b>
    <p class="small muted" style="margin:2px 0 4px">Ankkurit ovat kankaan kohtia, joiden paikan ohjelma tietää. Kamera kiinnittyy niihin. Tarkimmin toimivat selvät ristit: teippiristit kulmissa ja lyijykynäristit maalausalueella. Pisteen ympärillä pitää näkyä vähintään 3, mieluiten 5 ankkuria.</p>
    ${Object.entries(ART).map(([k,t])=>`<label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-art="${k}" ${ARS.t[k]?'checked':''}>${t}</label>`).join('')}
@@ -1219,10 +1231,11 @@ function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.d
   if($('#arXadd'))$('#arXadd').onclick=()=>{const m=$('#arXm').value,a=parseFloat(String($('#arXx').value).replace(',','.')),y=parseFloat(String($('#arXy').value).replace(',','.'));let q;
    if(m==='k'){if(!(a>=0&&y>=0))return;q={x:a,y,m}}else if(/^vv/.test(m)){const tb=y>=0?y:a,c=parseFloat(String($('#arXz').value).replace(',','.'));if(!(a>=0&&c>=0))return;const r=arVV(m,a,tb,c);if(!r)return;q={x:r[0],y:r[1],m,d:a,d2:tb,c}}else{if(!(a>=0))return;const r=arXpos(m,a);if(!r)return;q={x:r[0],y:r[1],m,d:a}}
    q.n=$('#arXn').value.trim();(S.arX=S.arX||[]).push(q);save();arRe()};
+  if($('#kolTz')){const kC=()=>{KOL.tz=$('#kolTz').value;KOL.bz=$('#kolBz').value;KOL.vz=$('#kolVz').value;KOL.to=nv('#kolTo');KOL.bo=nv('#kolBo');kolSave();renderOhje()};['#kolTz','#kolBz','#kolVz','#kolTo','#kolBo'].forEach(id=>$(id).onchange=kC)}
   const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=nv('#tvL')||60;TV.ox=nv('#tvOx');TV.oy=nv('#tvOy');tvSave();renderOhje()};if($('#tvE')){['#tvE','#tvZ','#tvL','#tvOx','#tvOy'].forEach(id=>$(id).onchange=tvC)}
   tb.querySelectorAll('[data-tool]').forEach(c=>c.onchange=()=>{TS=TOOLS.map(x=>x[0]).filter(k=>tb.querySelector(`[data-tool="${k}"]`).checked);try{localStorage.setItem('pm_tools',JSON.stringify(TS))}catch(e){}b.dataset.done='';methUI();renderOhje()})}
  b.innerHTML=METH.map(([k,t,d])=>{const ok=methOk(k),mi=methMiss(k);return`<label class="small"${ok?'':' style="opacity:.5"'}><input type="checkbox" data-m="${k}" ${MS.includes(k)?'checked':''} ${ok?'':'disabled'}><span><b>${t}</b>${ok?'':` <span class="muted">(puuttuu: ${mi.join(', ')})</span>`}${ANIMK[k]||k==='vali'?` <button class="btn anb" data-anim="${k}" aria-label="Näytä animaationa">▶</button>`:''}<br><span class="muted">${d}</span></span></label>`}).join('');
- b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked||(!methOk(k)&&MS.includes(k)));try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}renderOhje()})}
+ b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked||(!methOk(k)&&MS.includes(k)));try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}if(c.dataset.m==='kol'){b.dataset.done='';methUI()}renderOhje()})}
 const mmT=v=>fmt(Math.abs(v)*10,0)+' mm';
 const colName=c=>c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floor(c/26))+String.fromCharCode(65+c%26);
 function lavOf(x,y){const W=S.cw,H=S.ch,D=Math.hypot(W,H);
@@ -1283,7 +1296,7 @@ function methDataAll(i){const p=S.pts[i],W=S.cw,H=S.ch,x=p.u*W,y=p.v*H,o=[];
   if(isCorr()){const P=RXY(x,y),A=a.v?RXY(a.at,0):RXY(0,a.at),B=a.v?RXY(a.at,H):RXY(W,a.at),L0=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L0,uy=(B[1]-A[1])/L0,t=(P[0]-A[0])*ux+(P[1]-A[1])*uy,cr=ux*(P[1]-A[1])-uy*(P[0]-A[0]),d=a.v?-cr:cr;
    o.push(['Apuviivalta',`${nm} <b>${mmT(d)}</b> ${a.v?(d<0?'vasemmalle':'oikealle'):(d<0?'ylös':'alas')}, kohdassa <b>${fmt(t)}</b> cm ${a.v?'yläreunan':'vasemman reunan'} merkistä viivaa pitkin`])}else
   o.push(['Apuviivalta',a.v?`${nm} (x ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'vasemmalle':'oikealle'}, kohdassa y ${fmt(y)} cm`:`${nm} (y ${fmt(a.at)}) <b>${mmT(a.d)}</b> ${a.d<0?'ylös':'alas'}, kohdassa x ${fmt(x)} cm`])}}
- if(mOn('kol')){const Q=kolOf(x,y);o.push(['Kolmen mitan menetelmä',`ylämitta <b>${fmt(Q.a)}</b>, alamitta <b>${fmt(Q.b)}</b>, pystymittaa pitkin yläreunasta <b>${fmt(Q.c)}</b> cm`+(Math.abs(Q.a-Q.b)>=.05?' <span class="muted">(ylä- ja alalukema eroavat, koska kangas on vino)</span>':'')])}
+ if(mOn('kol')){const Q=kolRd(x,y);o.push(['Kolmen mitan menetelmä',`ylämitta <b>${fmt(Q.ta)}</b>, alamitta <b>${fmt(Q.tb)}</b>, pystymittaa pitkin ${KOL.vz==='b'?'alareunasta':'yläreunasta'} <b>${fmt(Q.tc)}</b> cm`+(Math.abs(Q.a-Q.b)>=.05?' <span class="muted">(ylä- ja alalukema eroavat, koska kangas on vino)</span>':'')])}
  if(mOn('tv')){const T=tvOf(x,y),en={t:'yläreunaa',b:'alareunaa',l:'vasenta reunaa',r:'oikeaa reunaa'}[T.e];const off=(TV.ox||TV.oy);o.push(['T-viivaimella',off?`kiskon asteikolla <b>${fmt((TV.ox||0)+T.along)}</b>, terän asteikolla <b>${fmt((TV.oy||0)+T.d)}</b> <span class="muted">(${en} pitkin ${fmt(T.along)} cm kulmasta ${T.c0}, ${fmt(T.d)} cm reunasta)</span>`:`pää ${en} pitkin <b>${fmt(T.along)}</b> cm kulmasta ${T.c0}, terästä <b>${fmt(T.d)}</b> cm reunasta`+(T.over?` <span style="color:var(--warn)">(terä ${fmt(TV.L,0)} cm ei ulotu: valitse toinen reuna tai Lähempi)</span>`:'')])}
  if(mOn('ruutu')){const G=5,c=Math.floor(x/G),rr=Math.floor(y/G);o.push(['Ruudukosta',`ruutu <b>${colName(c)}${rr+1}</b>: ${mmT(x-c*G)} oikealle ja ${mmT(y-rr*G)} alas ruudun vasemmasta yläkulmasta`])}
  return o}
@@ -1304,7 +1317,7 @@ function ovDraw(cv,i,big,k){k=k||1;const mOn=kk=>methOn(i,kk);const p=S.pts[i],W
   lab(fmt(L.t)+' cm',ax*s+8*k,ay*s+(L.hz?-8:16)*k,'#ff7ad9');lab(fmt(L.c),(ax*s+X)/2+(L.hz?-10:8)*k,(ay*s+Y)/2+(L.hz?18:0)*k,'#ff7ad9')}
  if(mOn('leik')){const L=leikOf(p.u*W,p.v*H);if(L){const C=[null,[0,0],[w,0],[0,h],[w,h]];[[L.A,'A'],[L.B,'B']].forEach(([E,t])=>{const [cx,cy]=C[E.c];line(cx,cy,E.hx*s,E.hy*s,'#ffd23f',[7,4]);g.fillStyle='#ffd23f';g.beginPath();g.arc(E.hx*s,E.hy*s,(big?5:3)*k,0,7);g.fill();lab(t+' '+fmt(E.along),Math.min(w-80*k,Math.max(4,E.hx*s+(E.hx*s>w/2?-70:6)*k)),Math.min(h-6,Math.max(16*k,E.hy*s+(E.hy*s>h/2?-8:18)*k)),'#ffd23f');lab(String(E.c),cx+(cx?-16:6)*k,cy+(cy?-8:18)*k,'#ffb3e6')})}}
  if(mOn('apuv')){const a=apuvOf(p.u*W,p.v*H);if(a){if(a.v){line(a.at*s,0,a.at*s,h,'rgba(120,255,200,.6)',[6,4]);line(a.at*s,Y,X,Y,'#78ffc8')}else{line(0,a.at*s,w,a.at*s,'rgba(120,255,200,.6)',[6,4]);line(X,a.at*s,X,Y,'#78ffc8')}}}
- if(mOn('kol')){const Q=kolOf(p.u*W,p.v*H);line(0,0,X,0,'#ffb347');line(0,h,X,h,'#ffb347');line(X,0,X,h,'#ffb347',[5,4]);line(X,0,X,Y,'#ffb347');lab(fmt(Q.a),X/2,14*k,'#ffb347');lab(fmt(Q.b),X/2,h-6*k,'#ffb347');lab(fmt(Q.c),X+6*k,Y/2,'#ffb347')}
+ if(mOn('kol')){const Q=kolRd(p.u*W,p.v*H);Q.a=Q.ta;Q.b=Q.tb;Q.c=Q.tc;line(0,0,X,0,'#ffb347');line(0,h,X,h,'#ffb347');line(X,0,X,h,'#ffb347',[5,4]);line(X,0,X,Y,'#ffb347');lab(fmt(Q.a),X/2,14*k,'#ffb347');lab(fmt(Q.b),X/2,h-6*k,'#ffb347');lab(fmt(Q.c),X+6*k,Y/2,'#ffb347')}
  if(mOn('tv')){const T=tvOf(p.u*W,p.v*H),cx=[0,w,0,w][T.c0-1],cy=[0,0,h,h][T.c0-1],fx=T.fx*s,fy=T.fy*s;line(cx,cy,fx,fy,'#9be15d');line(fx,fy,X,Y,'#9be15d',[5,4]);lab(fmt(T.along),(cx+fx)/2-10*k,(cy+fy)/2+(fy<h/2?18:-8)*k,'#9be15d');lab(fmt(T.d),(fx+X)/2+6*k,(fy+Y)/2,'#9be15d')}
  if(mOn('naru')){line(0,0,X,Y,'#7fd1ff');line(w,0,X,Y,'#7fd1ff');const [a,b]=tri(p);lab(fmt(a),X/2-30,Y/2,'#7fd1ff');lab(fmt(b),(w+X)/2+6,Y/2+18*k,'#7fd1ff')}
  if(mOn('narua')){line(0,h,X,Y,'#b6f27a');line(w,h,X,Y,'#b6f27a')}
@@ -1667,14 +1680,14 @@ function animAr(i){const W=S.cw||60,H=S.ch||40,mg=Math.max(6,Math.min(W,H)*.12),
   {cap:'Lisää vielä 4. ja 5. risti. Silloin ohjelma arvioi tarkkuuden millimetreinä ja näyttää punaisella ristin, joka ei täsmää muihin.',dur:2.4,draw(A,t){cr.slice(3).forEach((q,k)=>ring(A,q,t*2-k));if(t>.8)A.text('5 ankkuria · tarkkuus ±0,5 mm',px0+mg+pw/2,py0+mg+ph+3.2,'#fff',true)}},
   {cap:'🖼 Kuva -nappi tuo referenssikuvan kankaan päälle oikeaan kohtaan. Säädä läpinäkyvyyttä liukusäätimellä. Kuva näkyy vain näytöllä eikä vaikuta tarkkuuteen.',dur:3,draw(A,t,done){if(done)return;const {g,P}=A,[e,f]=P(...Z(px0,py0)),[h,k]=P(...Z(px0+pw,py0+ph));g.save();g.beginPath();g.rect(e,f,h-e,k-f);g.clip();A.img({x:mg,y:mg,w:W,h:H},Math.min(1,t*2)*(.25+.25*Math.sin(performance.now()/500)));g.restore()}},
   {cap:`Vie kynän kärki punaisen ristin kohdalle ja tee merkki. Paina Merkitse tehdyksi, niin seuraava piste tulee näkyviin. Merkitty piste kelpaa myös ankkuriksi.`,dur:2.2,draw(A,t){A.dot(...Z(x,y),t-.5,'#ff3d6e',5)}}])}
-function animKol(i){const W=S.cw||60,H=S.ch||40,mg=Math.max(8,Math.min(W,H)*.16),p=S.pts&&S.pts[i],x=p?p.u*W:W*.42,y=p?p.v*H:H*.38,Q=kolOf(x,y),N=p?i+1:null,Z=(a,b)=>[a+mg,b+mg],vino=Math.abs(Q.a-Q.b)>=.05;
+function animKol(i){const W=S.cw||60,H=S.ch||40,mg=Math.max(8,Math.min(W,H)*.16),p=S.pts&&S.pts[i],x=p?p.u*W:W*.42,y=p?p.v*H:H*.38,Q=kolRd(x,y),tR=KOL.tz==='r',bR=KOL.bz==='r',vB=KOL.vz==='b',to=+KOL.to||0,bo=+KOL.bo||0,N=p?i+1:null,Z=(a,b)=>[a+mg,b+mg],vino=Math.abs(Q.a-Q.b)>=.05;
  animShow('Kolmen mitan menetelmä',{W:W+2*mg,H:H+2*mg,bare:true,base(A){A.band(0,0,W+2*mg,H+2*mg,'#a8875c',1);A.poly([Z(0,0),Z(W,0),Z(W,H),Z(0,H)],'#8a7a62','#efe6d6',1.5);A.img({x:mg,y:mg,w:W,h:H},.3);A.corners({x:mg,y:mg,w:W,h:H})}},[
-  {cap:'Kiinnitä mittanauha tai viivain maalausalueen yläreunaan teipillä tai puristimilla niin, että nolla on tarkalleen kulmassa 1.',draw(A,t){A.tape(...Z(0,-1.2),...Z(W,-1.2),t,'')}},
-  {cap:'Kiinnitä toinen mitta samalla tavalla alareunaan, nolla kulmassa 3.',draw(A,t){A.tape(...Z(0,H+1.2),...Z(W,H+1.2),t,'')}},
-  {cap:`Etsi ylämitalta lukema <b>${fmt(Q.a)}</b> ja alamitalta lukema <b>${fmt(Q.b)}</b>.`+(vino?' Lukemat eroavat hieman, koska kangas on vino. Ohjelma on laskenut sen valmiiksi.':''),draw(A,t,done){A.dot(...Z(x,0),t*2,'#ff3d6e',5);A.dot(...Z(x,H),t*2-.5,'#ff3d6e',5);if(!done){A.text(fmt(Q.a),...Z(x,-5),'#ffc800',true);if(t>.4)A.text(fmt(Q.b),...Z(x,H+5),'#ffc800',true)}}},
-  {cap:'Aseta kolmas mitta näiden kahden lukeman välille, nolla yläreunassa. Koska mitta on kiinni ylhäällä ja alhaalla, sen kulma ei pääse heilumaan.',draw(A,t){A.tape(...Z(x,0),...Z(x,H),t,'','#9be15d')}},
-  {cap:`Mittaa pystymittaa pitkin yläreunasta <b>${fmt(Q.c)} cm</b> ja tee merkki${N?`: piste ${N}`:''}.`,dur:2.2,draw(A,t){A.line(...Z(x,0),...Z(x,y),t,'#ff3d6e',4);A.dot(...Z(x,y),t-.85,'#ff3d6e',6);if(t>.9)A.text(fmt(Q.c),...Z(x+Math.min(6,W*.08),y),'#ffc800',true)}},
-  {cap:'Seuraavaan pisteeseen siirrät vain pystymitan uusiin lukemiin. Ylä- ja alamitta pysyvät paikallaan koko työn ajan.',draw(A,t){if(t>.2)A.text(`ylä ${fmt(Q.a)} · ala ${fmt(Q.b)} · pysty ${fmt(Q.c)}`,(W+2*mg)/2,mg+H*.88,'#fff',true)}}])}
+  {cap:`Kiinnitä ylämitta maalausalueen yläreunaan teipillä tai puristimilla${tR?', asteikko kasvamaan oikealta vasemmalle':''}. Kulman ${tR?2:1} kohdalla mitan lukeman pitää olla ${to?fmt(to):'0'}.`,draw(A,t){A.tape(...Z(tR?W+to:-to,-1.2),...Z(tR?-1:W+1,-1.2),t,'')}},
+  {cap:`Kiinnitä alamitta samalla tavalla alareunaan${bR?', asteikko kasvamaan oikealta vasemmalle':''}. Kulman ${bR?4:3} kohdalla lukema ${bo?fmt(bo):'0'}.`,draw(A,t){A.tape(...Z(bR?W+bo:-bo,H+1.2),...Z(bR?-1:W+1,H+1.2),t,'')}},
+  {cap:`Etsi ylämitalta lukema <b>${fmt(Q.ta)}</b> ja alamitalta lukema <b>${fmt(Q.tb)}</b>.`+(vino?' Lukemat eroavat hieman, koska kangas on vino. Ohjelma on laskenut sen valmiiksi.':''),draw(A,t,done){A.dot(...Z(x,0),t*2,'#ff3d6e',5);A.dot(...Z(x,H),t*2-.5,'#ff3d6e',5);if(!done){A.text(fmt(Q.ta),...Z(x,-5),'#ffc800',true);if(t>.4)A.text(fmt(Q.tb),...Z(x,H+5),'#ffc800',true)}}},
+  {cap:`Aseta kolmas mitta näiden kahden lukeman välille, nolla ${vB?'alareunassa':'yläreunassa'}. Koska mitta on kiinni ylhäällä ja alhaalla, sen kulma ei pääse heilumaan.`,draw(A,t){A.tape(...Z(x,vB?H:0),...Z(x,vB?0:H),t,'','#9be15d')}},
+  {cap:`Mittaa pystymittaa pitkin ${vB?'alareunasta':'yläreunasta'} <b>${fmt(Q.tc)} cm</b> ja tee merkki${N?`: piste ${N}`:''}.`,dur:2.2,draw(A,t){A.line(...Z(x,vB?H:0),...Z(x,y),t,'#ff3d6e',4);A.dot(...Z(x,y),t-.85,'#ff3d6e',6);if(t>.9)A.text(fmt(Q.tc),...Z(x+Math.min(6,W*.08),y),'#ffc800',true)}},
+  {cap:'Seuraavaan pisteeseen siirrät vain pystymitan uusiin lukemiin. Ylä- ja alamitta pysyvät paikallaan koko työn ajan.',draw(A,t){if(t>.2)A.text(`ylä ${fmt(Q.ta)} · ala ${fmt(Q.tb)} · pysty ${fmt(Q.tc)}`,(W+2*mg)/2,mg+H*.88,'#fff',true)}}])}
 // T-viivain ja kisko: asennus, asteikkojen nollakohdat ja pisteen merkitseminen
 function animTv(i){const W=S.cw||60,H=S.ch||40,f=v=>fmt(v)+' cm',mg=Math.max(12,Math.min(W,H)*.24),ox=+TV.ox||0,oy=+TV.oy||0;
  const p=S.pts&&S.pts[i];let T;if(p)T=tvOf(p.u*W,p.v*H);else{const e=TV.e==='auto'?'t':TV.e;const save=TV.e;TV.e=e;T=tvOf(W*.42,H*.38);TV.e=save}
