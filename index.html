@@ -93,6 +93,15 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .meth label{display:flex;gap:8px;align-items:flex-start;line-height:1.25}
 #pmodal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.78);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px}
 #pmodal[hidden]{display:none}
+#armodal{position:fixed;inset:0;z-index:97;background:#000;display:flex;flex-direction:column}
+#armodal[hidden]{display:none}
+#arStage{position:relative;flex:1;overflow:hidden}
+#arV,#arO{position:absolute;inset:0;width:100%;height:100%}
+#arV{object-fit:contain}
+#arO{touch-action:none}
+#arInfo{position:absolute;left:8px;right:8px;top:8px;background:rgba(0,0,0,.62);color:#fff;padding:6px 9px;border-radius:8px;pointer-events:none}
+#arPick{position:absolute;left:8px;right:8px;bottom:8px;max-height:55%;overflow:auto;background:rgba(24,24,26,.95);color:#fff;border-radius:10px;padding:9px}
+#arBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;background:#141416;color:#fff}
 #anmodal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px}
 #anmodal[hidden]{display:none}
 #anmodal .panel{max-width:980px;width:100%}
@@ -1158,9 +1167,9 @@ const METH=[['paras','★ Paras tapa pisteelle','näyttää joka pisteelle vain 
  ['lav','Lävistäjältä','matka lähintä lävistäjää pitkin kulmasta ja sivuttain siitä'],['reuna','Lähimmästä reunasta','reunaa pitkin lähimmästä kulmasta, sitten suoraan sisään reunasta: paras lähellä reunaa'],['lavv','Lävistäjien välistä','kaksi merkkiä lävistäjille samalla matkalla kulmista, viivain merkistä toiseen: ei suoraa kulmaa'],['leik','Kahden viivan leikkaus','kaksi merkkiä reunoille, viivat kahdesta kulmasta merkkeihin: piste on viivojen risteyksessä, ei suoraa kulmaa eikä narua'],['apuv','Lähimmältä apuviivalta','etäisyys lähimmästä apu- tai keskiviivasta'],
  ['kol','Kolmen mitan menetelmä','mitta ylä- ja alareunaan, kolmas pystyyn niiden lukemien välille: kolme lukemaa, kulma ei pääse heilumaan ja vinous on huomioitu'],['tv','T-viivaimella','pää liukuu valittua reunaa pitkin: lue matka reunan asteikolta ja toinen terästä, kaksi lukemaa ilman muuta mittaamista'],['ruutu','Ruudukosta (5 cm)','ruudun tunnus ja millit ruudun vasemmasta yläkulmasta'],['vali','Väli seuraavaan pisteeseen','matka, suunta ja kaaren pullistuma']];
 let MS;try{MS=JSON.parse(localStorage.getItem('pm_meth')||'null')}catch(e){}if(!Array.isArray(MS))MS=['kulma','naru','vali'];
-const TOOLS=[['tviiv','T-viivain tai liukuviivain'],['nauha','Mittanauha'],['viivain','Pitkä viivain tai suora lista'],['naru','Naru'],['suora','Suorakulma (kolmioviivain)'],['harppi','Harppi']];
+const TOOLS=[['tviiv','T-viivain tai liukuviivain'],['ar','AR-mittaus puhelimen kameralla (kokeellinen)'],['nauha','Mittanauha'],['viivain','Pitkä viivain tai suora lista'],['naru','Naru'],['suora','Suorakulma (kolmioviivain)'],['harppi','Harppi']];
 const MNEED={kulma:['nauha','suora'],naru:['nauha','naru'],narua:['nauha','naru'],keski:['nauha','suora'],lav:['nauha','suora'],reuna:['nauha','suora'],lavv:['nauha','viivain'],leik:['nauha','viivain'],apuv:['nauha','suora'],tv:['tviiv'],kol:['nauha'],ruutu:['nauha','viivain'],vali:['nauha']};
-let TS;try{TS=JSON.parse(localStorage.getItem('pm_tools')||'null')}catch(e){}if(!Array.isArray(TS))TS=TOOLS.map(t=>t[0]).filter(t=>t!=='tviiv');
+let TS;try{TS=JSON.parse(localStorage.getItem('pm_tools')||'null')}catch(e){}if(!Array.isArray(TS))TS=TOOLS.map(t=>t[0]).filter(t=>t!=='tviiv'&&t!=='ar');
 let TV={e:'auto',z:'a',L:60,ox:0,oy:0};try{TV={...TV,...JSON.parse(localStorage.getItem('pm_tv')||'{}')}}catch(e){}
 function tvSave(){try{localStorage.setItem('pm_tv',JSON.stringify(TV))}catch(e){}}
 const TVE={auto:'Lähempi: ylä- tai alareuna',t:'Yläreuna',b:'Alareuna',l:'Vasen reuna',r:'Oikea reuna'};
@@ -1196,8 +1205,18 @@ function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.d
    <label class="field" style="flex:0 1 120px">Terän pituus (cm)<input id="tvL" type="number" inputmode="decimal" value="${TV.L}" style="width:6em"></label>
    <label class="field" style="flex:1 1 170px">Kiskon asteikon lukema maalausalueen kulmassa (cm)<input id="tvOx" type="number" step="0.1" inputmode="decimal" value="${TV.ox||0}" style="width:6em"></label>
    <label class="field" style="flex:1 1 170px">Terän lukema maalausalueen reunassa (cm)<input id="tvOy" type="number" step="0.1" inputmode="decimal" value="${TV.oy||0}" style="width:6em"></label>
-   <p class="small muted" style="flex-basis:100%;margin:2px 0 0">Jos kiskon tai terän nolla ei ole maalausalueen reunassa, mittaa kerran: aseta terän reuna maalausalueen kulmaan ja katso kiskon asteikko (esim. 12,0), ja katso, mitä terä näyttää maalausalueen reunan kohdalla (esim. 3,5). Ohjelma lisää nämä, ja pisteissä näkyvät suoraan asteikkojen lukemat. Jätä 0, jos nollat ovat jo reunassa. <button class="btn anb" data-anim="tv">▶ Näytä animaationa</button></p></div>`:'');
-  const nv=id=>parseFloat(String($(id).value).replace(',','.'))||0;const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=nv('#tvL')||60;TV.ox=nv('#tvOx');TV.oy=nv('#tvOy');tvSave();renderOhje()};if($('#tvE')){['#tvE','#tvZ','#tvL','#tvOx','#tvOy'].forEach(id=>$(id).onchange=tvC)}
+   <p class="small muted" style="flex-basis:100%;margin:2px 0 0">Jos kiskon tai terän nolla ei ole maalausalueen reunassa, mittaa kerran: aseta terän reuna maalausalueen kulmaan ja katso kiskon asteikko (esim. 12,0), ja katso, mitä terä näyttää maalausalueen reunan kohdalla (esim. 3,5). Ohjelma lisää nämä, ja pisteissä näkyvät suoraan asteikkojen lukemat. Jätä 0, jos nollat ovat jo reunassa. <button class="btn anb" data-anim="tv">▶ Näytä animaationa</button></p></div>`:'')+
+  (TS.includes('ar')?`<div class="small" style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)"><b>AR-mittauksen ankkurit</b>
+   <p class="small muted" style="margin:2px 0 4px">Ankkurit ovat kankaan kohtia, joiden paikan ohjelma tietää. Kamera kiinnittyy niihin. Tarkimmin toimivat selvät ristit: teippiristit kulmissa ja lyijykynäristit maalausalueella. Pisteen ympärillä pitää näkyä vähintään 3, mieluiten 5 ankkuria.</p>
+   ${Object.entries(ART).map(([k,t])=>`<label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-art="${k}" ${ARS.t[k]?'checked':''}>${t}</label>`).join('')}
+   <div style="margin-top:6px"><b>Omat ristit</b> <span class="muted">(mittaa kulmasta 1: oikealle ja alas, cm)</span></div>
+   ${(S.arX||[]).map((q,k)=>`<div class="row" style="gap:6px;align-items:center"><span>${escH(q.n||'Oma risti '+(k+1))}: ${fmt(q.x)} / ${fmt(q.y)} cm</span><button class="btn" data-arxd="${k}">Poista</button></div>`).join('')}
+   <div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap"><label class="field" style="flex:0 1 90px">Oikealle<input id="arXx" type="number" step="0.1" inputmode="decimal" style="width:5em"></label><label class="field" style="flex:0 1 90px">Alas<input id="arXy" type="number" step="0.1" inputmode="decimal" style="width:5em"></label><label class="field" style="flex:1 1 120px">Nimi (valinnainen)<input id="arXn" type="text" maxlength="30"></label><button class="btn" id="arXadd">Lisää risti</button></div>
+   <p class="small muted" style="margin:4px 0 0">AR-mittauksen avaat Mittaa-välilehden pistekortin napista 📷 AR-mittaus.</p></div>`:'');
+  const nv=id=>parseFloat(String($(id).value).replace(',','.'))||0;tb.querySelectorAll('[data-art]').forEach(c=>c.onchange=()=>{ARS.t[c.dataset.art]=c.checked?1:0;arSave()});
+  const arRe=()=>{b.dataset.done='';methUI()};tb.querySelectorAll('[data-arxd]').forEach(x=>x.onclick=()=>{S.arX.splice(+x.dataset.arxd,1);save();arRe()});
+  if($('#arXadd'))$('#arXadd').onclick=()=>{const x=parseFloat(String($('#arXx').value).replace(',','.')),y=parseFloat(String($('#arXy').value).replace(',','.'));if(!(x>=0&&y>=0))return;(S.arX=S.arX||[]).push({x,y,n:$('#arXn').value.trim()});save();arRe()};
+  const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=nv('#tvL')||60;TV.ox=nv('#tvOx');TV.oy=nv('#tvOy');tvSave();renderOhje()};if($('#tvE')){['#tvE','#tvZ','#tvL','#tvOx','#tvOy'].forEach(id=>$(id).onchange=tvC)}
   tb.querySelectorAll('[data-tool]').forEach(c=>c.onchange=()=>{TS=TOOLS.map(x=>x[0]).filter(k=>tb.querySelector(`[data-tool="${k}"]`).checked);try{localStorage.setItem('pm_tools',JSON.stringify(TS))}catch(e){}b.dataset.done='';methUI();renderOhje()})}
  b.innerHTML=METH.map(([k,t,d])=>{const ok=methOk(k),mi=methMiss(k);return`<label class="small"${ok?'':' style="opacity:.5"'}><input type="checkbox" data-m="${k}" ${MS.includes(k)?'checked':''} ${ok?'':'disabled'}><span><b>${t}</b>${ok?'':` <span class="muted">(puuttuu: ${mi.join(', ')})</span>`}${ANIMK[k]||k==='vali'?` <button class="btn anb" data-anim="${k}" aria-label="Näytä animaationa">▶</button>`:''}<br><span class="muted">${d}</span></span></label>`}).join('');
  b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked||(!methOk(k)&&MS.includes(k)));try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}renderOhje()})}
@@ -1661,6 +1680,135 @@ function animTv(i){const W=S.cw||60,H=S.ch||40,f=v=>fmt(v)+' cm',mg=Math.max(12,
   {cap:`Jokaiseen pisteeseen tarvitset vain kaksi lukemaa: kiskolta ja terästä. Ohjelma näyttää ne pisteen kohdalla valmiiksi${ox||oy?' asteikkojesi lukemina':''}.`,draw(A,t){if(t>.2)A.text(`kisko ${fmt(ra)} · terä ${fmt(ta)}`,(W+2*mg)/2,mg+H*.85,'#fff',true)}}])}
 const aBtn=(i,label)=>{const k=MLAB[String(label).replace('★ ','')];return ANIMK[k]?`<button class="btn anb" data-anim="${k}" data-i="${i}" aria-label="Näytä animaationa">▶ Näytä</button>`:''};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-anim]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.anim,G={fit:animFit,dist:animDist,sq:animSq,line:animLine,rounds:animRounds,diag:animDiag,fill:animFill};if(G[k])G[k]();else if(k==='tv')animTv(b.dataset.i!=null?+b.dataset.i:S.cur);else if(k==='kol')animKol(b.dataset.i!=null?+b.dataset.i:S.cur);else if(/^chk:/.test(k))animCheck(k.slice(4));else animPoint(b.dataset.i!=null?+b.dataset.i:S.cur,k)},true);
+/* ---------- ARC-mittaus puhelimen kameralla (kokeellinen) ----------
+   Poistettavissa: tämä lohko, TOOLS-rivin 'ar', toolBoxin ARC-asetukset ja pistekortin ARC-nappi.
+   Periaate: käyttäjä napauttaa kamerakuvassa ankkureita (kulmat, ristit...), ohjelma seuraa niitä
+   mallipalan korrelaatiolla ja laskee ankkureista homografian kankaan tasolta kuvaan. Piste piirretään kuvaan. */
+let ARS={t:{kulmat:1,keski:1,reunak:1,done:1,oma:1,ruutu:0},ref:0,refA:.4};try{const o=JSON.parse(localStorage.getItem('pm_ar')||'null');if(o&&o.t){ARS.t={...ARS.t,...o.t};if(o.refA)ARS.refA=o.refA;ARS.ref=o.ref?1:0}}catch(e){}
+function arSave(){try{localStorage.setItem('pm_ar',JSON.stringify(ARS))}catch(e){}}
+const ART={kulmat:'Maalausalueen kulmat 1–4',keski:'Keskipiste (lävistäjien tai keskiviivojen risti)',reunak:'Keskiviivojen päät reunoilla',done:'Jo merkityt mittapisteet',oma:'Omat ristit (mitatut kohdat)',ruutu:'Ruudukon risteykset 5 cm välein'};
+function arAnchors(){const W=S.cw,H=S.ch,o=[],t=ARS.t,add=(id,n,x,y,real)=>{const r=real?[x,y]:RXY(x,y);o.push({id,n,x:r[0],y:r[1]})};
+ if(t.kulmat)[[0,0],[W,0],[0,H],[W,H]].forEach((c,k)=>add('k'+k,'Kulma '+(k+1),c[0],c[1]));
+ if(t.keski)add('c','Keskipiste',W/2,H/2);
+ if(t.reunak){add('mt','Yläreunan keskikohta',W/2,0);add('mb','Alareunan keskikohta',W/2,H);add('ml','Vasemman reunan keskikohta',0,H/2);add('mr','Oikean reunan keskikohta',W,H/2)}
+ if(t.done)S.pts.forEach((p,i)=>{if(p.done)add('p'+i,'Piste '+(i+1),p.u*W,p.v*H)});
+ if(t.oma)(S.arX||[]).forEach((q,k)=>add('o'+k,q.n||('Oma risti '+(k+1)),q.x,q.y,true));
+ if(t.ruutu)for(let x=5;x<W-.01;x+=5)for(let y=5;y<H-.01;y+=5)add('g'+x+'_'+y,`Ruudukko ${fmt(x,0)} oik. / ${fmt(y,0)} alas`,x,y);
+ return o}
+function arSolve(M,v){const n=v.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];[v[i],v[p]]=[v[p],v[i]];const d=M[i][i];if(Math.abs(d)<1e-12)return null;
+ for(let r=0;r<n;r++)if(r!==i){const f=M[r][i]/d;if(!f)continue;for(let c=i;c<n;c++)M[r][c]-=f*M[i][c];v[r]-=f*v[i]}}return v.map((x,i)=>x/M[i][i])}
+function arNorm(P){const n=P.length,mx=P.reduce((s,p)=>s+p[0],0)/n,my=P.reduce((s,p)=>s+p[1],0)/n,d=P.reduce((s,p)=>s+Math.hypot(p[0]-mx,p[1]-my),0)/n||1,k=Math.SQRT2/d;return{f:p=>[(p[0]-mx)*k,(p[1]-my)*k],mx,my,k}}
+// kankaan taso (cm) -> kuva (px). 3 ankkuria: affiini, 4+: homografia pienimmän neliösumman mukaan
+function arFit(src,dst){const n=src.length;if(n<3)return null;const A=arNorm(src),B=arNorm(dst),s=src.map(A.f),d=dst.map(B.f);let h;
+ if(n===3){const M=[],v=[];s.forEach((p,i)=>{M.push([p[0],p[1],1,0,0,0]);v.push(d[i][0]);M.push([0,0,0,p[0],p[1],1]);v.push(d[i][1])});const r=arSolve(M,v);if(!r)return null;h=[r[0],r[1],r[2],r[3],r[4],r[5],0,0]}
+ else{const N=Array.from({length:8},()=>Array(8).fill(0)),b=Array(8).fill(0);
+  s.forEach((p,i)=>{const x=p[0],y=p[1],u=d[i][0],w=d[i][1];[[x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-w*x,-w*y,w]].forEach(r=>{for(let a=0;a<8;a++){b[a]+=r[a]*r[8];for(let c=0;c<8;c++)N[a][c]+=r[a]*r[c]}})});
+  h=arSolve(N,b);if(!h)return null}
+ return q=>{const p=A.f(q),z=h[6]*p[0]+h[7]*p[1]+1,u=(h[0]*p[0]+h[1]*p[1]+h[2])/z,w=(h[3]*p[0]+h[4]*p[1]+h[5])/z;return[u/B.k+B.mx,w/B.k+B.my]}}
+let ARC=null;
+setTimeout(()=>{if(window.Pistemittari)Pistemittari._ar=()=>({ARC,S,RXY,save})},0);
+function arOpen(){if(!S.pts.length)return;
+ let m=$('#armodal');if(!m){m=document.createElement('div');m.id='armodal';document.body.appendChild(m)}
+ m.hidden=false;document.body.style.overflow='hidden';
+ m.innerHTML=`<div id="arStage"><video id="arV" playsinline muted autoplay></video><canvas id="arO"></canvas>
+  <div id="arInfo" class="small"></div><div id="arPick" hidden></div></div>
+  <div id="arBar"><button class="btn" id="arPrev" aria-label="Edellinen piste">‹</button><span id="arPt" class="small"></span><button class="btn" id="arNext" aria-label="Seuraava piste">›</button>
+  <button class="btn primary" id="arDone">Merkitty ✓</button><button class="btn" id="arRef">🖼 Kuva</button><input type="range" id="arRefA" min="0.1" max="0.9" step="0.05" style="width:90px"><button class="btn" id="arFrz">⏸ Pysäytä</button><button class="btn" id="arClr">Tyhjennä ankkurit</button><button class="btn" id="arClose">✕</button></div>`;
+ ARC={v:$('#arV'),o:$('#arO'),tr:[],fit:null,err:null,frz:false,r:10,PW:0,PH:0,touch:null,n:0,stream:null,msg:''};ARC.og=ARC.o.getContext('2d');
+ const close=()=>{if(ARC&&ARC.stream)ARC.stream.getTracks().forEach(t=>t.stop());ARC=null;m.hidden=true;m.innerHTML='';document.body.style.overflow='';renderOhje()};
+ $('#arClose').onclick=close;
+ $('#arPrev').onclick=()=>{navTo(-1);save();arLbl()};$('#arNext').onclick=()=>{navTo(1);save();arLbl()};
+ $('#arDone').onclick=()=>{const p=S.pts[S.cur];if(!p)return;p.done=!p.done;if(p.done)navTo(1);save();arLbl()};
+ $('#arFrz').onclick=()=>{ARC.frz=!ARC.frz;if(ARC.frz)ARC.v.pause();else ARC.v.play().catch(()=>{});$('#arFrz').textContent=ARC.frz?'▶ Jatka':'⏸ Pysäytä'};
+ const rf=()=>{$('#arRef').textContent=ARS.ref?'🖼 Kuva päällä':'🖼 Kuva';$('#arRefA').hidden=!ARS.ref;$('#arRefA').value=ARS.refA};rf();
+ $('#arRef').onclick=()=>{ARS.ref=ARS.ref?0:1;arSave();rf()};$('#arRefA').oninput=()=>{ARS.refA=+$('#arRefA').value;arSave()};
+ $('#arClr').onclick=()=>{ARC.tr=[];ARC.fit=null;ARC.err=null};
+ const O=ARC.o;O.addEventListener('pointerdown',e=>{if(!$('#arPick').hidden)return;O.setPointerCapture(e.pointerId);ARC.touch={x:e.offsetX,y:e.offsetY}});
+ O.addEventListener('pointermove',e=>{if(ARC&&ARC.touch)ARC.touch={x:e.offsetX,y:e.offsetY}});
+ O.addEventListener('pointerup',e=>{if(!ARC||!ARC.touch)return;const t=ARC.touch;ARC.touch=null;arTap(t.x,t.y)});
+ O.addEventListener('pointercancel',()=>{if(ARC)ARC.touch=null});
+ arLbl();ARC.msg='Käynnistetään kameraa…';
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ARC.msg='Kamera ei ole käytettävissä tässä selaimessa. Käytä GitHub-versiota puhelimen selaimessa.';requestAnimationFrame(arStep);return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(st=>{if(!ARC){st.getTracks().forEach(t=>t.stop());return}
+  ARC.stream=st;ARC.v.srcObject=st;ARC.v.play().catch(()=>{});ARC.msg='';
+  try{const tk=st.getVideoTracks()[0],cp=tk.getCapabilities?tk.getCapabilities():{};if(cp.focusMode&&cp.focusMode.includes('continuous'))tk.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
+ }).catch(e=>{if(ARC)ARC.msg='Kameraa ei saatu auki: '+escH(e&&e.message||String(e))+'. Salli kameran käyttö selaimen asetuksista.'});
+ requestAnimationFrame(arStep)}
+function arLbl(){if(!ARC)return;const p=S.pts[S.cur];$('#arPt').textContent=p?`Piste ${S.cur+1}/${S.pts.length}`:'';$('#arDone').textContent=p&&p.done?'Merkitty ✓':'Merkitse tehdyksi'}
+function arGeom(){const v=ARC.v,st=$('#arStage'),sw=st.clientWidth,sh=st.clientHeight,vw=v.videoWidth,vh=v.videoHeight;
+ const dpr=Math.min(2,window.devicePixelRatio||1);if(ARC.o.width!==Math.round(sw*dpr)||ARC.o.height!==Math.round(sh*dpr)){ARC.o.width=Math.round(sw*dpr);ARC.o.height=Math.round(sh*dpr)}ARC.dpr=dpr;
+ if(!vw)return false;const sc=Math.min(sw/vw,sh/vh);ARC.vs=sc;ARC.vx=(sw-vw*sc)/2;ARC.vy=(sh-vh*sc)/2;
+ if(!ARC.PW||ARC.vw!==vw||ARC.vh!==vh){ARC.vw=vw;ARC.vh=vh;ARC.PW=Math.min(800,vw);ARC.PH=Math.round(vh*ARC.PW/vw);ARC.pc=document.createElement('canvas');ARC.pc.width=ARC.PW;ARC.pc.height=ARC.PH;ARC.px=ARC.pc.getContext('2d',{willReadFrequently:true});ARC.g=new Float32Array(ARC.PW*ARC.PH);ARC.tr=[];ARC.fit=null}
+ ARC.ks=vw*sc/ARC.PW;return true}
+function arGray(){const {PW,PH,px,g}=ARC;px.drawImage(ARC.v,0,0,PW,PH);const d=px.getImageData(0,0,PW,PH).data;for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=d[i]*.299+d[i+1]*.587+d[i+2]*.114}
+function arTpl(x,y){const r=ARC.r,T=2*r+1,t=new Float32Array(T*T),g=ARC.g,PW=ARC.PW,xi=Math.round(x),yi=Math.round(y);if(xi<r+1||yi<r+1||xi>=PW-r-1||yi>=ARC.PH-r-1)return null;let s=0,ss=0;
+ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const v=g[(yi+j)*PW+xi+i];t[(j+r)*T+i+r]=v;s+=v}const m=s/t.length;for(let k=0;k<t.length;k++){t[k]-=m;ss+=t[k]*t[k]}
+ if(ss/t.length<4)return null;return{t,sd:Math.sqrt(ss),ox:x-xi,oy:y-yi}}
+function arNcc(tp,cx,cy){const r=ARC.r,T=2*r+1,g=ARC.g,PW=ARC.PW,t=tp.t;let s=0,ss=0,st=0;for(let j=-r;j<=r;j++){const row=(cy+j)*PW+cx,tr=(j+r)*T+r;for(let i=-r;i<=r;i++){const v=g[row+i];s+=v;ss+=v*v;st+=v*t[tr+i]}}
+ const n=T*T,va=ss-s*s/n;return va<=1e-6?-1:st/(Math.sqrt(va)*tp.sd)}
+function arFind(tp,x0,y0,R){const r=ARC.r,PW=ARC.PW,PH=ARC.PH,lo=r+1,ok=(x,y)=>x>=lo&&y>=lo&&x<PW-lo&&y<PH-lo;let best=-2,bx=0,by=0;const cx0=Math.round(x0-tp.ox),cy0=Math.round(y0-tp.oy);
+ for(let y=cy0-R;y<=cy0+R;y++)for(let x=cx0-R;x<=cx0+R;x++){if(!ok(x,y))continue;const c=arNcc(tp,x,y);if(c>best){best=c;bx=x;by=y}}
+ if(best<-1)return null;let dx=0,dy=0;
+ if(ok(bx-1,by-1)&&ok(bx+1,by+1)){const l=arNcc(tp,bx-1,by),rr=arNcc(tp,bx+1,by),u=arNcc(tp,bx,by-1),d=arNcc(tp,bx,by+1),e1=l-2*best+rr,e2=u-2*best+d;if(e1<0)dx=Math.max(-.5,Math.min(.5,.5*(l-rr)/e1));if(e2<0)dy=Math.max(-.5,Math.min(.5,.5*(u-d)/e2))}
+ return{x:bx+dx+tp.ox,y:by+dy+tp.oy,s:best}}
+function arRefit(){const ok=ARC.tr.filter(k=>k.ok&&!k.bad);ARC.fit=ok.length>=3?arFit(ok.map(k=>[k.a.x,k.a.y]),ok.map(k=>[k.x,k.y])):null;
+ ARC.n++;if(ARC.n%8===0){const all=ARC.tr.filter(k=>k.ok);ARC.tr.forEach(k=>k.bad=false);
+  if(all.length>=5){const e=all.map(k=>{const f=arFit(all.filter(q=>q!==k).map(q=>[q.a.x,q.a.y]),all.filter(q=>q!==k).map(q=>[q.x,q.y]));if(!f)return 0;const p=f([k.a.x,k.a.y]),p2=f([k.a.x+.1,k.a.y]),mm=Math.hypot(p2[0]-p[0],p2[1]-p[1])||1;return Math.hypot(p[0]-k.x,p[1]-k.y)/mm});
+   const sr=[...e].sort((a,b)=>a-b),med=sr[Math.floor(sr.length/2)];let bad=0;e.forEach((v,i)=>{if(v>2&&v>3*med){all[i].bad=true;bad++}});
+   const g=e.filter((v,i)=>!all[i].bad);ARC.err=g.length?Math.sqrt(g.reduce((s,v)=>s+v*v,0)/g.length):null;ARC.badN=bad}else{ARC.err=null;ARC.badN=0}}}
+function arStep(){if(!ARC)return;requestAnimationFrame(arStep);if(!$('#arStage'))return;
+ if(ARC.v.readyState>=2&&arGeom()&&!ARC.frz){arGray();const F=ARC.fit;
+  ARC.tr.forEach(k=>{let x=k.x+(k.vx||0),y=k.y+(k.vy||0),R=16;if(!k.ok&&F){const q=F([k.a.x,k.a.y]);x=q[0];y=q[1];R=22}
+   const f=x>-40&&y>-40&&x<ARC.PW+40&&y<ARC.PH+40?arFind(k.tp,x,y,R):null;
+   if(f&&f.s>.72){if(k.ok){k.vx=(f.x-k.x)*.7;k.vy=(f.y-k.y)*.7}else{k.vx=k.vy=0}k.x=f.x;k.y=f.y;k.ok=true;k.s=f.s}
+   else{k.ok=false;k.vx=k.vy=0;if(F){const q=F([k.a.x,k.a.y]);k.x=q[0];k.y=q[1]}}});
+  arRefit()}
+ arDraw()}
+// referenssikuva kamerakuvan päälle: vain näyttö, seuranta käyttää kamerakuvaa, joten tarkkuus ei muutu
+function arRefDraw(g0,D){const o=ARC.o;if(!ARC.rc)ARC.rc=document.createElement('canvas');const rc=ARC.rc;if(rc.width!==o.width||rc.height!==o.height){rc.width=o.width;rc.height=o.height}const g=rc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,rc.width,rc.height);const W=S.cw,H=S.ch,nx=12,ny=8,iw=work.width,ih=work.height,dpr=ARC.dpr,V=[];
+ for(let j=0;j<=ny;j++){V[j]=[];for(let i=0;i<=nx;i++){const q=ARC.fit(RXY(i/nx*W,j/ny*H));V[j][i]=D(q[0],q[1])}}
+ const tri=(s0,s1,s2,d0,d1,d2)=>{const den=s0[0]*(s1[1]-s2[1])+s1[0]*(s2[1]-s0[1])+s2[0]*(s0[1]-s1[1]);if(!den)return;
+  const a=(d0[0]*(s1[1]-s2[1])+d1[0]*(s2[1]-s0[1])+d2[0]*(s0[1]-s1[1]))/den,c=(d0[0]*(s2[0]-s1[0])+d1[0]*(s0[0]-s2[0])+d2[0]*(s1[0]-s0[0]))/den,e=d0[0]-a*s0[0]-c*s0[1],
+   b=(d0[1]*(s1[1]-s2[1])+d1[1]*(s2[1]-s0[1])+d2[1]*(s0[1]-s1[1]))/den,d=(d0[1]*(s2[0]-s1[0])+d1[1]*(s0[0]-s2[0])+d2[1]*(s1[0]-s0[0]))/den,f=d0[1]-b*s0[0]-d*s0[1];
+  const cx=(d0[0]+d1[0]+d2[0])/3,cy=(d0[1]+d1[1]+d2[1])/3,ex=p=>{const dx=p[0]-cx,dy=p[1]-cy,L=Math.hypot(dx,dy)||1;return[p[0]+dx/L*.6,p[1]+dy/L*.6]};
+  g.save();g.beginPath();g.moveTo(...ex(d0));g.lineTo(...ex(d1));g.lineTo(...ex(d2));g.closePath();g.clip();g.setTransform(dpr*a,dpr*b,dpr*c,dpr*d,dpr*e,dpr*f);g.drawImage(work,0,0);g.restore()};
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const s=(u,v)=>[u/nx*iw,v/ny*ih];tri(s(i,j),s(i+1,j),s(i,j+1),V[j][i],V[j][i+1],V[j+1][i]);tri(s(i+1,j),s(i+1,j+1),s(i,j+1),V[j][i+1],V[j+1][i+1],V[j+1][i])}
+ g0.save();g0.setTransform(1,0,0,1,0,0);g0.globalAlpha=ARS.refA;g0.drawImage(rc,0,0);g0.restore()}
+function arTap(dx,dy){if(!ARC.PW)return;const x=(dx-ARC.vx)/ARC.ks,y=(dy-ARC.vy)/ARC.ks;
+ const near=ARC.tr.find(k=>Math.hypot(k.x-x,k.y-y)*ARC.ks<22);
+ const pk=$('#arPick');let all=arAnchors().filter(a=>!ARC.tr.some(k=>k.a.id===a.id));
+ if(ARC.fit)all=all.map(a=>{const p=ARC.fit([a.x,a.y]);return{...a,d:Math.hypot(p[0]-x,p[1]-y)}}).sort((a,b)=>a.d-b.d);
+ const show=n=>{pk.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><b>Mikä kohta tämä on?</b><button class="btn" data-x>Peru</button></div>
+   ${near?`<button class="btn" data-rm style="margin:4px 0">Poista ankkuri: ${escH(near.a.n)}</button>`:''}
+   <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">${all.slice(0,n).map((a,i)=>`<button class="btn" data-a="${i}">${escH(a.n)}${a.d!=null&&a.d*ARC.ks<60?' ★':''}</button>`).join('')||'<span class="small muted">Ei ankkureita. Valitse ankkurityypit Kuva-välilehden ARC-asetuksista tai lisää omia ristejä.</span>'}</div>
+   ${all.length>n?`<button class="btn" data-more style="margin-top:6px">Näytä kaikki (${all.length})</button>`:''}`;
+  pk.hidden=false;pk.querySelector('[data-x]').onclick=()=>{pk.hidden=true};
+  if(near)pk.querySelector('[data-rm]').onclick=()=>{ARC.tr=ARC.tr.filter(k=>k!==near);arRefit();pk.hidden=true};
+  if(pk.querySelector('[data-more]'))pk.querySelector('[data-more]').onclick=()=>show(all.length);
+  pk.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=all[+b.dataset.a],tp=arTpl(x,y);pk.hidden=true;
+   if(!tp){ARC.msg='Kohdassa ei ole tarpeeksi kuviota tai se on liian lähellä kuvan reunaa. Napauta ristin keskelle.';setTimeout(()=>{if(ARC)ARC.msg=''},3500);return}
+   ARC.tr.push({a,tp,x,y,ok:true,s:1,vx:0,vy:0});arRefit()})};
+ show(8)}
+function arDraw(){const {og:g,dpr,o}=ARC;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,o.width,o.height);g.setTransform(dpr,0,0,dpr,0,0);
+ const D=(x,y)=>[ARC.vx+x*ARC.ks,ARC.vy+y*ARC.ks],fs=14,txt=(t,x,y,col)=>{g.font=`700 ${fs}px system-ui,sans-serif`;const w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-3,y-fs+1,w+6,fs+5);g.fillStyle=col;g.fillText(t,x,y+2)};
+ const info=$('#arInfo');
+ if(!ARC.PW){info.innerHTML=ARC.msg||'Odotetaan kameraa…';return}
+ if(ARC.fit&&ARS.ref&&typeof work!=='undefined'&&work)arRefDraw(g,D);
+ ARC.tr.forEach(k=>{const [x,y]=D(k.x,k.y);g.strokeStyle=k.bad?'#ff5a5a':k.ok?'#5dff8a':'#ffb347';g.lineWidth=2;g.setLineDash(k.ok?[]:[4,3]);g.beginPath();g.arc(x,y,11,0,7);g.stroke();g.setLineDash([]);txt(k.a.n,x+14,y-8,g.strokeStyle)});
+ const p=S.pts[S.cur],W=S.cw,H=S.ch,okN=ARC.tr.filter(k=>k.ok&&!k.bad).length;let line='';
+ if(p&&ARC.fit){const t=RXY(p.u*W,p.v*H),P=ARC.fit(t),P1=ARC.fit([t[0]+.1,t[1]]),mm=Math.hypot(P1[0]-P[0],P1[1]-P[1])*ARC.ks,[x,y]=D(P[0],P[1]),sw=o.width/dpr,sh=o.height/dpr;
+  if(x>-5&&y>-5&&x<sw+5&&y<sh+5){g.strokeStyle='rgba(255,40,90,.9)';g.lineWidth=1;g.beginPath();g.moveTo(x-mm*30,y);g.lineTo(x-mm*1.5,y);g.moveTo(x+mm*1.5,y);g.lineTo(x+mm*30,y);g.moveTo(x,y-mm*30);g.lineTo(x,y-mm*1.5);g.moveTo(x,y+mm*1.5);g.lineTo(x,y+mm*30);g.stroke();
+   g.lineWidth=2;g.beginPath();g.arc(x,y,Math.max(2,mm),0,7);g.stroke();g.strokeStyle='rgba(255,200,0,.9)';g.beginPath();g.arc(x,y,mm*5,0,7);g.stroke();txt('Piste '+(S.cur+1),x+mm*5+4,y-mm*5,'#ff8fb0')}
+  else{const cx=sw/2,cy=sh/2,a=Math.atan2(y-cy,x-cx),R=Math.min(sw,sh)/2-40,ax=cx+Math.cos(a)*R,ay=cy+Math.sin(a)*R;g.fillStyle='#ff3d6e';g.beginPath();g.moveTo(ax+Math.cos(a)*18,ay+Math.sin(a)*18);g.lineTo(ax+Math.cos(a+2.5)*14,ay+Math.sin(a+2.5)*14);g.lineTo(ax+Math.cos(a-2.5)*14,ay+Math.sin(a-2.5)*14);g.fill();
+   const dcm=Math.hypot(x-cx,y-cy)/mm/10;txt(`Piste ${S.cur+1} noin ${fmt(dcm,0)} cm tuohon suuntaan`,Math.max(4,Math.min(sw-230,ax-110)),ay+(Math.sin(a)>0?-22:30),'#ff8fb0')}
+  line=`${okN} ankkuria · ${ARC.err!=null?`arvioitu tarkkuus ±${fmt(ARC.err,1)} mm`:okN===3?'3 ankkuria: lisää 4. ja 5. ankkuri, niin tarkkuus paranee ja ohjelma voi arvioida sen':'lisää 5. ankkuri, niin ohjelma voi arvioida tarkkuuden'}${ARC.badN?` · ${ARC.badN} ankkuri ei täsmää (punainen): napauta sitä ja poista tai lisää uudelleen`:''} · keltainen rengas = 5 mm`}
+ else line=ARC.tr.length?`${okN} ankkuria näkyvissä. Tarvitaan vähintään 3 (mieluiten 5) pisteen ympäriltä.`:'Pidä puhelin 20–30 cm kankaasta suoraan kohti. Napauta kuvassa ankkuria (kulma, risti, merkitty piste) ja valitse, mikä se on. Pidä sormea painettuna, niin suurennuslasi näyttää tarkan kohdan.';
+ info.innerHTML=ARC.msg||line;
+ if(ARC.touch){const {x,y}=ARC.touch,L=120,lx=Math.min(sw2(),Math.max(8,x-L/2)),ly=y-L-40<4?y+40:y-L-40,z=3,src=L/(ARC.vs*z),vx=(x-ARC.vx)/ARC.vs-src/2,vy=(y-ARC.vy)/ARC.vs-src/2;
+  g.save();g.beginPath();g.arc(lx+L/2,ly+L/2,L/2,0,7);g.clip();g.fillStyle='#000';g.fillRect(lx,ly,L,L);try{g.drawImage(ARC.v,vx,vy,src,src,lx,ly,L,L)}catch(e){}g.restore();
+  g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(lx+L/2,ly+L/2,L/2,0,7);g.stroke();g.strokeStyle='#ff3d6e';g.lineWidth=1;g.beginPath();g.moveTo(lx+L/2-12,ly+L/2);g.lineTo(lx+L/2+12,ly+L/2);g.moveTo(lx+L/2,ly+L/2-12);g.lineTo(lx+L/2,ly+L/2+12);g.stroke()}
+ function sw2(){return o.width/dpr-128}}
+
 function renderFocus(){
  const f=$('#fcard');if(!S.pts.length){f.hidden=true;return}f.hidden=false;
  S.cur=Math.min(S.cur,S.pts.length-1);const i=S.cur,p=S.pts[i],[a,b]=tri(p),done=S.pts.filter(q=>q.done).length;
@@ -1669,13 +1817,13 @@ function renderFocus(){
   <dl class="kv">${methOn(i,'kulma')?`<dt>oikealle</dt><dd class="big">${fmt(RXY(p.u*S.cw,p.v*S.ch)[0])} cm</dd><dt>alas</dt><dd class="big">${fmt(RXY(p.u*S.cw,p.v*S.ch)[1])} cm ${aBtn(i,'Kulmasta')}</dd>`:''}
   ${methData(i).filter(([k])=>k!=='Kulmasta'&&k!=='★ Kulmasta').map(([k,v])=>`<dt>${k}</dt><dd>${v}${aBtn(i,k)}</dd>`).join('')}${rel(i)?`<dt>tarkistus</dt><dd><b>${rel(i).txt}</b></dd>`:''}${!roundList()&&segInfo(i)?`<dt>seuraavaan</dt><dd>${segHtml(i).replace(/^<span class="seginfo">/,'<span>')}</dd>`:''}</dl>
   <div class="row"><button class="btn" id="fPrev" aria-label="Edellinen">‹</button><button class="btn primary" id="fDone">${p.done?'Merkitty ✓':'Merkitse tehdyksi'}</button><button class="btn" id="fNext" aria-label="Seuraava">›</button></div>
-  <div class="voice"><button class="btn" id="vSay" ${VOICE.canSpeak?'':'hidden'}>🔊 Lue ääneen</button><button class="btn" id="vCtl" aria-pressed="${VOICE.on}" ${VOICE.canListen?'':'hidden'}>${VOICE.on?'🎙 Ääniohjaus päällä':'🎙 Ääniohjaus'}</button></div>
+  <div class="voice">${TS.includes('ar')?'<button class="btn primary" id="arGo">📷 AR-mittaus</button>':''}<button class="btn" id="vSay" ${VOICE.canSpeak?'':'hidden'}>🔊 Lue ääneen</button><button class="btn" id="vCtl" aria-pressed="${VOICE.on}" ${VOICE.canListen?'':'hidden'}>${VOICE.on?'🎙 Ääniohjaus päällä':'🎙 Ääniohjaus'}</button></div>
   <span class="small muted" id="vState">${VOICE.on?'Sano "valmis", "seuraava", "edellinen", "toista" tai "lopeta".':''}</span></div>`;
  ovDraw(f.querySelector('canvas.ov'),i,false);thumb(f.querySelectorAll('canvas')[1],p,.12);f.querySelectorAll('canvas').forEach(c=>c.onclick=()=>openPoint(i));
  $('#fPrev').onclick=()=>{navTo(-1);save();renderOhje()};
  $('#fNext').onclick=()=>{navTo(1);save();renderOhje()};
  $('#fDone').onclick=()=>{p.done=!p.done;if(p.done)navTo(1);save();renderOhje()};
- $('#vSay').onclick=()=>sayPoint();$('#vCtl').onclick=()=>VOICE.on?voiceStop():voiceStart();
+ $('#vSay').onclick=()=>sayPoint();if($('#arGo'))$('#arGo').onclick=()=>arOpen();$('#vCtl').onclick=()=>VOICE.on?voiceStop():voiceStart();
 }
 function renderDist(){const A=+$('#dA').value-1,B=+$('#dB').value-1,n=S.pts.length;$('#dA').max=$('#dB').max=n;
  const ds=(i,j)=>{const p=S.pts[i],q=S.pts[j],dx=(q.u-p.u)*S.cw,dy=(q.v-p.v)*S.ch;return{d:Math.hypot(dx,dy),deg:Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI,dx,dy}};
