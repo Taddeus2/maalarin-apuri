@@ -1733,7 +1733,7 @@ function arFit(src,dst){const n=src.length;if(n<3)return null;const A=arNorm(src
   h=arSolve(N,b);if(!h)return null}
  return q=>{const p=A.f(q),z=h[6]*p[0]+h[7]*p[1]+1,u=(h[0]*p[0]+h[1]*p[1]+h[2])/z,w=(h[3]*p[0]+h[4]*p[1]+h[5])/z;return[u/B.k+B.mx,w/B.k+B.my]}}
 let ARC=null;
-setTimeout(()=>{if(window.Pistemittari)Pistemittari._ar=()=>({ARC,S,RXY,save})},0);
+setTimeout(()=>{if(window.Pistemittari)Pistemittari._ar=()=>({ARC,S,RXY,save,arCross,arTrack})},0);
 function arOpen(){if(!S.pts.length)return;
  let m=$('#armodal');if(!m){m=document.createElement('div');m.id='armodal';document.body.appendChild(m)}
  m.hidden=false;document.body.style.overflow='hidden';
@@ -1787,12 +1787,27 @@ function arFindL(L,tp,x0,y0,R,sub){const r=tp.r,lo=r+1,ok=(x,y)=>x>=lo&&y>=lo&&x
 function arGlobal(){const L3=ARC.L[3];if(!ARC.gp)return null;let f=ARC.full?null:arFindL(L3,ARC.gp,ARC.gx,ARC.gy,12,true);
  if(!f||f.s<.6){const g=arFindL(L3,ARC.gp,L3.w/2,L3.h/2,Math.max(L3.w,L3.h),true);if(g&&g.s>.6&&(!f||g.s>f.s))f=g}ARC.full=false;
  if(!f||f.s<.6)return null;const d={dx:(f.x-ARC.gx)*8,dy:(f.y-ARC.gy)*8,s:f.s};ARC.gx=f.x;ARC.gy=f.y;return d}
-function arGlobalTpl(){const L3=ARC.L[3];for(const [fx,fy] of [[.5,.5],[.35,.5],[.65,.5],[.5,.35],[.5,.65]]){const t=arTplL(L3,L3.w*fx,L3.h*fy,15);if(t&&t.sd/31>6){ARC.gp=t;ARC.gx=L3.w*fx;ARC.gy=L3.h*fy;return}}}
+// koko kuvan mallipala valitaan kohdasta, jossa on kuviota molempiin suuntiin (pelkkä teipin reuna liukuisi reunan suuntaan)
+function arGlobalTpl(){const L3=ARC.L[3],g=L3.g,w=L3.w,r=15;let best=null,bv=0;
+ for(const fy of [.3,.4,.5,.6,.7])for(const fx of [.3,.4,.5,.6,.7]){const cx=Math.round(w*fx),cy=Math.round(L3.h*fy);if(cx<r+2||cy<r+2||cx>=w-r-2||cy>=L3.h-r-2)continue;let a=0,b=0,c=0;
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){const i=y*w+x,gx=(g[i+1]-g[i-1])/2,gy=(g[i+w]-g[i-w])/2;a+=gx*gx;b+=gx*gy;c+=gy*gy}
+  const n=(2*r+1)**2;a/=n;b/=n;c/=n;const mn=(a+c)/2-Math.sqrt(((a-c)/2)**2+b*b);if(mn>bv){bv=mn;best=[cx,cy]}}
+ if(!best||bv<1.5){ARC.gp=null;return}const t=arTplL(L3,best[0],best[1],r);if(t){ARC.gp=t;ARC.gx=best[0];ARC.gy=best[1]}else ARC.gp=null}
 // karkeasta tarkkaan: 1/4-taso kapealla haulla ennusteen ympäriltä, sitten 1/2 ja täysi tarkkuus
 function arTrack(k,x,y,R2){const L=ARC.L,[t0,t1,t2]=k.tps;let cx=x,cy=y,s2=1;
  if(t2){const f=arFindL(L[2],t2,arLv(x,2),arLv(y,2),R2,false);if(!f)return null;s2=f.s;if(s2<.45)return null;cx=arUp(f.x,2);cy=arUp(f.y,2)}
  const f1=arFindL(L[1],t1,arLv(cx,1),arLv(cy,1),t2?2:R2*2,false);if(!f1||f1.s<.5)return null;
  const f0=arFindL(L[0],t0,arUp(f1.x,1),arUp(f1.y,1),2,true);if(!f0)return null;return{x:f0.x,y:f0.y,s:f0.s,s1:f1.s,s2}}
+// ristin tunnistus: neljä ohutta tummaa sakaraa samasta keskipisteestä (kestää tasaisen teipin, jossa mallipala liukuisi)
+function arBil(g,w,h,x,y){const xi=Math.floor(x),yi=Math.floor(y);if(xi<0||yi<0||xi>=w-1||yi>=h-1)return 255;const fx=x-xi,fy=y-yi,i=yi*w+xi;return g[i]*(1-fx)*(1-fy)+g[i+1]*fx*(1-fy)+g[i+w]*(1-fx)*fy+g[i+w+1]*fx*fy}
+function arCrossScore(cx,cy,th,R){const L=ARC.L[0],g=L.g,w=L.w,h=L.h;let mn=1e9;
+ for(let a=0;a<4;a++){const t=th+a*Math.PI/2,dx=Math.cos(t),dy=Math.sin(t),nx=-dy*2.5,ny=dx*2.5;let s=0;
+  for(let r=2;r<=R;r++){const x=cx+dx*r,y=cy+dy*r,c=arBil(g,w,h,x,y),s1=arBil(g,w,h,x+nx,y+ny),s2=arBil(g,w,h,x-nx,y-ny);s+=Math.max(0,Math.min(s1,s2)-c)}
+  if(s<mn)mn=s}return mn/(R-1)}
+function arCross(x0,y0,S,th0){const R=ARC.crR||9;let b={q:-1};const ths=th0==null?Array.from({length:18},(_,i)=>i*Math.PI/36):[th0-.08,th0-.04,th0,th0+.04,th0+.08];
+ const X=Math.round(x0),Y=Math.round(y0);for(let y=Y-S;y<=Y+S;y++)for(let x=X-S;x<=X+S;x++)for(const th of ths){const q=arCrossScore(x,y,th,R);if(q>b.q)b={x,y,th,q}}
+ if(b.q<0)return b;for(const st of [.5,.25]){let c=b;for(const dy of [-st,0,st])for(const dx of [-st,0,st]){if(!dx&&!dy)continue;const q=arCrossScore(b.x+dx,b.y+dy,b.th,R);if(q>c.q)c={x:b.x+dx,y:b.y+dy,th:b.th,q}}b=c}
+ b.c=b.q-arCrossScore(b.x,b.y,b.th+Math.PI/4,R);b.th=((b.th%(Math.PI/2))+Math.PI/2)%(Math.PI/2);return b}
 function arFitOk(){const ok=ARC.tr.filter(k=>k.ok);return ok.length>=3?arFit(ok.map(k=>[k.a.x,k.a.y]),ok.map(k=>[k.x,k.y])):null}
 function arRefit(){ARC.fit=arFitOk();ARC.n++;
  // poikkeavat ankkurit pois joka ruudussa, kun ankkureita on vähintään 5
@@ -1806,11 +1821,13 @@ function arRefit(){ARC.fit=arFitOk();ARC.n++;
 function arStep(){if(!ARC)return;requestAnimationFrame(arStep);if(!$('#arStage'))return;
  if(ARC.v.readyState>=2&&arGeom()&&!ARC.frz){const tm=ARC.v.currentTime;if(tm===ARC.lastT&&ARC.L){arDraw();return}ARC.lastT=tm;arGray();const F=ARC.fit;
   const G=arGlobal();if(G){ARC.acc[0]+=G.dx;ARC.acc[1]+=G.dy}
-  ARC.tr.forEach(k=>{let x,y,R2=G?4:9;if(k.ok){x=k.x+(G?G.dx:k.vx||0);y=k.y+(G?G.dy:k.vy||0)}else if(ARC.lastFit){const q=ARC.lastFit([k.a.x,k.a.y]);x=q[0]+ARC.acc[0];y=q[1]+ARC.acc[1];R2=G?6:9}else{x=k.x;y=k.y}
-   const f=x>-60&&y>-60&&x<ARC.PW+60&&y<ARC.PH+60?arTrack(k,x,y,R2):null;
+  ARC.tr.forEach(k=>{let x,y,R2=G?4:9;if(k.ok){x=k.x+(G?G.dx:k.vx||0);y=k.y+(G?G.dy:k.vy||0)}else if(ARC.lastFit){const q=ARC.lastFit([k.a.x,k.a.y]);x=q[0]+ARC.acc[0];y=q[1]+ARC.acc[1];R2=G?6:9}else{x=k.x+(G?G.dx:0);y=k.y+(G?G.dy:0)}
+   const inV=x>-60&&y>-60&&x<ARC.PW+60&&y<ARC.PH+60;let f=inV?arTrack(k,x,y,R2):null;
+   if(k.ok&&G){const x2=k.x+(k.vx||0),y2=k.y+(k.vy||0);if(Math.hypot(x2-x,y2-y)>3){const f2=arTrack(k,x2,y2,6);if(f2&&(!f||f2.s>f.s))f=f2}}
+   if(k.cross&&inV){const b=f||{x,y},cr=arCross(b.x,b.y,f?3:6,k.cross.th);if(cr.q>4&&cr.c>2.5){f={x:cr.x,y:cr.y,s:Math.max(f?f.s:0,.8),s1:1};k.cross.th=cr.th}else if(f&&f.s<.85)f=null}
    if(f&&(f.s>.72||(f.s>.6&&f.s1>.75))){if(k.ok){k.vx=(f.x-k.x)*.6;k.vy=(f.y-k.y)*.6}else{k.vx=k.vy=0}k.x=f.x;k.y=f.y;k.ok=true;k.bad=false;k.s=f.s;k.lost=0}
-   else{k.ok=false;k.vx=k.vy=0;k.lost=(k.lost||0)+1;if(ARC.lastFit){const q=ARC.lastFit([k.a.x,k.a.y]);k.x=q[0]+ARC.acc[0];k.y=q[1]+ARC.acc[1]}}});
-  arRefit();if(ARC.fit){ARC.lastFit=ARC.fit;ARC.acc=[0,0];if(!ARC.gp||ARC.n%10===0)arGlobalTpl()}
+   else{k.ok=false;k.vx=k.vy=0;k.lost=(k.lost||0)+1;if(ARC.lastFit){const q=ARC.lastFit([k.a.x,k.a.y]);k.x=q[0]+ARC.acc[0];k.y=q[1]+ARC.acc[1]}else{k.x=x;k.y=y}}});
+  arRefit();if(ARC.fit){ARC.lastFit=ARC.fit;ARC.acc=[0,0];if(!ARC.gp||ARC.n%10===0)arGlobalTpl()}else if(ARC.tr.length&&ARC.tr.every(k=>k.ok)&&(!ARC.gp||ARC.n%10===0))arGlobalTpl();
   // mallipalat päivittyvät hitaasti, kun muut ankkurit vahvistavat paikan (kestää etäisyyden ja kulman muutoksen)
   const okN=ARC.tr.filter(k=>k.ok).length;
   if(okN>=5&&ARC.fit&&ARC.n%6===0)ARC.tr.forEach(k=>{if(!k.ok||k.s>.93)return;const p=ARC.fit([k.a.x,k.a.y]);if(Math.hypot(p[0]-k.x,p[1]-k.y)>1.2)return;const t=arTpls(k.x,k.y);if(t){if(!t[2])t[2]=k.tps[2];k.tps=t}})}
@@ -1836,9 +1853,9 @@ function arTap(dx,dy){if(!ARC.PW)return;const x=(dx-ARC.vx)/ARC.ks,y=(dy-ARC.vy)
   pk.hidden=false;pk.querySelector('[data-x]').onclick=()=>{pk.hidden=true};
   if(near)pk.querySelector('[data-rm]').onclick=()=>{ARC.tr=ARC.tr.filter(k=>k!==near);arRefit();pk.hidden=true};
   if(pk.querySelector('[data-more]'))pk.querySelector('[data-more]').onclick=()=>show(all.length);
-  pk.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=all[+b.dataset.a],tps=arTpls(x,y);pk.hidden=true;
+  pk.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=all[+b.dataset.a],cr=ARC.L?arCross(x,y,8,null):{q:-1},isC=cr.q>5&&cr.c>3,X=isC?cr.x:x,Y=isC?cr.y:y,tps=arTpls(X,Y);pk.hidden=true;
    if(!tps){ARC.msg='Kohdassa ei ole tarpeeksi kuviota tai se on liian lähellä kuvan reunaa. Napauta ristin keskelle.';setTimeout(()=>{if(ARC)ARC.msg=''},3500);return}
-   ARC.tr.push({a,tps,x,y,ok:true,s:1,vx:0,vy:0});arRefit()})};
+   ARC.tr.push({a,tps,x:X,y:Y,cross:isC?{th:cr.th}:null,ok:true,s:1,vx:0,vy:0});arRefit();if(ARC.fit){ARC.lastFit=ARC.fit;ARC.acc=[0,0]}arGlobalTpl()})};
  show(8)}
 function arDraw(){const {og:g,dpr,o}=ARC;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,o.width,o.height);g.setTransform(dpr,0,0,dpr,0,0);
  const D=(x,y)=>[ARC.vx+x*ARC.ks,ARC.vy+y*ARC.ks],fs=14,txt=(t,x,y,col)=>{g.font=`700 ${fs}px system-ui,sans-serif`;const w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-3,y-fs+1,w+6,fs+5);g.fillStyle=col;g.fillText(t,x,y+2)};
@@ -1853,7 +1870,7 @@ function arDraw(){const {og:g,dpr,o}=ARC;g.setTransform(1,0,0,1,0,0);g.clearRect
   else{const cx=sw/2,cy=sh/2,a=Math.atan2(y-cy,x-cx),R=Math.min(sw,sh)/2-40,ax=cx+Math.cos(a)*R,ay=cy+Math.sin(a)*R;g.fillStyle='#ff3d6e';g.beginPath();g.moveTo(ax+Math.cos(a)*18,ay+Math.sin(a)*18);g.lineTo(ax+Math.cos(a+2.5)*14,ay+Math.sin(a+2.5)*14);g.lineTo(ax+Math.cos(a-2.5)*14,ay+Math.sin(a-2.5)*14);g.fill();
    const dcm=Math.hypot(x-cx,y-cy)/mm/10;txt(`Piste ${S.cur+1} noin ${fmt(dcm,0)} cm tuohon suuntaan`,Math.max(4,Math.min(sw-230,ax-110)),ay+(Math.sin(a)>0?-22:30),'#ff8fb0')}
   line=`${okN} ankkuria · ${ARC.err!=null?`arvioitu tarkkuus ±${fmt(ARC.err,1)} mm`:okN===3?'3 ankkuria: lisää 4. ja 5. ankkuri, niin tarkkuus paranee ja ohjelma voi arvioida sen':'lisää 5. ankkuri, niin ohjelma voi arvioida tarkkuuden'}${ARC.badN?` · ${ARC.badN} ankkuri ei täsmää (punainen): napauta sitä ja poista tai lisää uudelleen`:''} · keltainen rengas = 5 mm`}
- else line=ARC.tr.length?`${okN} ankkuria näkyvissä. Tarvitaan vähintään 3 (mieluiten 5) pisteen ympäriltä.`:'Pidä puhelin 20–30 cm kankaasta suoraan kohti. Napauta kuvassa ankkuria (kulma, risti, merkitty piste) ja valitse, mikä se on. Pidä sormea painettuna, niin suurennuslasi näyttää tarkan kohdan.';
+ else line=ARC.tr.length?`${okN} ankkuria näkyvissä. Kuvassa pitää näkyä yhtä aikaa vähintään 3, mieluiten 5 ankkuria. Piirrä pieniä ristejä 5–10 cm välein pisteiden ympärille ja lisää ne Omiin risteihin.`:'Pidä puhelin 20–30 cm kankaasta suoraan kohti. Napauta kuvassa ankkuria (kulma, risti, merkitty piste) ja valitse, mikä se on. Pidä sormea painettuna, niin suurennuslasi näyttää tarkan kohdan.';
  info.innerHTML=ARC.msg||line;
  if(ARC.touch){const {x,y}=ARC.touch,L=120,lx=Math.min(sw2(),Math.max(8,x-L/2)),ly=y-L-40<4?y+40:y-L-40,z=3,src=L/(ARC.vs*z),vx=(x-ARC.vx)/ARC.vs-src/2,vy=(y-ARC.vy)/ARC.vs-src/2;
   g.save();g.beginPath();g.arc(lx+L/2,ly+L/2,L/2,0,7);g.clip();g.fillStyle='#000';g.fillRect(lx,ly,L,L);try{g.drawImage(ARC.v,vx,vy,src,src,lx,ly,L,L)}catch(e){}g.restore();
