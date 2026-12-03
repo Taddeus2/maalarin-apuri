@@ -559,6 +559,11 @@ body.drawerOpen{padding-bottom:58vh}
       <p class="note" id="askNo" hidden></p>
     </div>
   </div>
+<div class="panel" id="rootsPanel">
+  <details id="rootsBox"><summary><b>Laske itse – back to roots</b> <span class="small muted">– pisteiden paikat kuvan suhteista käsin, ilman tekoälyä</span></summary>
+   <div id="rootsBody" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"></div>
+  </details>
+ </div>
 </section>
 </main>
 
@@ -2820,6 +2825,68 @@ $('#eFlip').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.flip=!S.ed.flip;edSync
 $('#eReset').onclick=()=>{S.ed={...ED0};edSync();edApply('Alkuperäinen kuva palautettu.')};
 $('#eVigAuto').onclick=()=>{vigAuto();edSync();const e=S.ed;edApply(`Usva tunnistettu: vasen ${fmt(e.vl*100,0)} %, oikea ${fmt(e.vr*100,0)} %, ylä ${fmt(e.vt*100,0)} %, ala ${fmt(e.vb*100,0)} %. Hienosäädä liukusäätimillä tarvittaessa.`)};
 
+
+/* ---------- laske itse (back to roots) ---------- */
+// kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
+function rootsCrop(){if(!src)return null;const a=src.width/src.height,c=S.cw/S.ch;let sx=0,sy=0,sw=src.width,sh=src.height;if(a>c){sw=sh*c;sx=(src.width-sw)*S.crop}else if(a<c){sh=sw/c;sy=(src.height-sh)*S.crop}return{sx,sy,sw,sh,W:src.width,H:src.height}}
+let rootsP=null; // napautettu kohta {u,v}
+function rootsPt(){const n=+(($('#rtN')||{}).value||0);if(rootsP&&!n)return rootsP;const p=S.pts[(n||S.cur+1)-1];return p?{u:p.u,v:p.v,n:(n||S.cur+1)}:null}
+function rootsRender(){const B=$('#rootsBody');if(!B||!$('#rootsBox').open)return;const C=rootsCrop();if(!C){B.innerHTML='<p class="small muted">Valitse ensin kuva.</p>';return}
+ const f=(v,d)=>fmt(v,d),r=v=>Math.round(v),W=S.cw,H=S.ch,k=W/C.sw,k2=H/C.sh,N=$('#rtN')?$('#rtN').value:'';
+ const gcd=(a,b)=>b?gcd(b,a%b):a,ra=(()=>{const a=r(C.sw),b=r(C.sh);let best=[a,b,9];for(let q=1;q<=20;q++){const p=Math.round(a/b*q);const e=Math.abs(p/q-a/b);if(e<best[2]-1e-9&&e<.004){best=[p,q,e];break}}const g=gcd(best[0],best[1]);return best[2]<9?`${best[0]/g} : ${best[1]/g}`:`${f(a/b,3)} : 1`})();
+ const P=rootsPt();let pt='';
+ if(P){const px=C.sx+P.u*C.sw,py=C.sy+P.v*C.sh,lx=P.u*C.sw,ly=P.v*C.sh,x=lx*k,y=ly*k,a=Math.hypot(x,y),b=Math.hypot(W-x,y);
+  pt=`<h3 style="margin:6px 0 0">${P.n?'Piste '+P.n:'Napauttamasi kohta'}</h3>
+  <ol class="small" style="margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+   <li>Kuvapisteet maalausalueen vasemmasta yläkulmasta: <b>x ${r(lx)} px</b>, <b>y ${r(ly)} px</b>${C.sx>.5||C.sy>.5?` (koko kuvassa ${r(px)}, ${r(py)}; rajaus vie ${r(C.sx)} px vasemmalta ja ${r(C.sy)} px ylhäältä)`:''}.</li>
+   <li>Kerro mittakaavalla: x = ${r(lx)} × ${f(k,5)} = <b>${f(x,1)} cm</b>, y = ${r(ly)} × ${f(k,5)} = <b>${f(y,1)} cm</b>.</li>
+   <li>Narumitat Pythagoraan lauseella (a² + b² = c²): vasemmasta yläkulmasta √(${f(x,1)}² + ${f(y,1)}²) = <b>${f(a,1)} cm</b>, oikeasta yläkulmasta √(${f(W-x,1)}² + ${f(y,1)}²) = <b>${f(b,1)} cm</b>.</li>
+   <li>Prosentteina: ${f(P.u*100,1)} % leveydestä ja ${f(P.v*100,1)} % korkeudesta. Sama prosentti pätee kuvaan ja kankaaseen, koska suhteet ovat samat.</li>
+  </ol>${isCorr()?'<p class="small muted" style="margin:4px 0 0">Kankaasi suoruuskorjaus on käytössä, joten Mittaa-välilehden luvut poikkeavat tästä suoran kankaan laskusta hieman. Ne ottavat vinouden huomioon.</p>':''}
+  <div class="row small" style="gap:6px 10px;flex-wrap:wrap;align-items:flex-end;margin-top:4px"><b style="flex-basis:100%">Tarkista oma laskusi</b>
+   <label class="field" style="flex:0 1 110px">x (cm)<input id="rtX" type="number" step="0.1" inputmode="decimal" style="width:6em"></label>
+   <label class="field" style="flex:0 1 110px">y (cm)<input id="rtY" type="number" step="0.1" inputmode="decimal" style="width:6em"></label>
+   <button class="btn" id="rtChk">Tarkista</button><span id="rtRes" style="flex-basis:100%"></span></div>`}
+ const opn=[...B.querySelectorAll('details')].map(d=>d.open);B.innerHTML=`<p class="small"><b>Idea:</b> digitaalinen kuva on ruudukko kuvapisteitä (pikseleitä). Jokaisella kohdalla on paikka: monesko piste vasemmalta ja monesko ylhäältä. Kun kuva ja kangas ovat samanmuotoiset, jokainen kuvan mitta muuttuu kankaan mitaksi samalla kertoimella. Tätä kerrointa kutsutaan mittakaavaksi.</p>
+ <dl class="kv small"><dt>Kuvan koko</dt><dd class="num">${r(C.W)} × ${r(C.H)} px</dd>${C.sx>.5||C.sy>.5?`<dt>Käytetty osa</dt><dd class="num">${r(C.sw)} × ${r(C.sh)} px</dd>`:''}<dt>Maalausalue</dt><dd class="num">${f(W)} × ${f(H)} cm</dd><dt>Kuvasuhde</dt><dd class="num">${ra}</dd></dl>
+ <ol class="small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+  <li><b>Mittakaava:</b> leveys ${f(W)} cm ÷ ${r(C.sw)} px = <b>${f(k,5)} cm/px</b>. Toisin sanoen 1 cm kankaalla = ${f(1/k,1)} kuvapistettä.</li>
+  <li><b>Tarkistus korkeudella:</b> ${f(H)} cm ÷ ${r(C.sh)} px = ${f(k2,5)} cm/px. ${Math.abs(k2/k-1)<.01?'Sama, joten kuva ja kangas ovat samanmuotoiset. ✓':'Eri luku: kuva ei ole kankaan muotoinen, joten sitä täytyy rajata.'}</li>
+  <li><b>Pisteen paikka:</b> kuvapisteet × mittakaava = senttimetrit. Valitse piste alta tai napauta kuvaa.</li>
+ </ol>
+ <div class="row small" style="gap:6px 10px;align-items:flex-end"><label class="field" style="flex:0 1 130px">Piste nro<input id="rtN" type="number" min="1" max="${S.pts.length}" value="${N}" placeholder="${S.pts.length?S.cur+1:''}" style="width:6em"></label><span class="muted">tai napauta kuvaa</span></div>
+ <canvas id="rtCv" style="width:100%;border-radius:8px;touch-action:manipulation;cursor:crosshair"></canvas>
+ <div class="row small" style="gap:4px 12px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" id="rtG" ${rootsOpt.g?'checked':''}> kultainen leikkaus</label><label class="row" style="gap:6px"><input type="checkbox" id="rtT" ${rootsOpt.t?'checked':''}> kolmannekset</label><label class="row" style="gap:6px"><input type="checkbox" id="rtR" ${rootsOpt.r?'checked':''}> ruudukko 10 cm</label></div>
+ ${pt}
+ <details><summary><b>Kultainen leikkaus ja kolmannekset kankaallasi</b></summary><p class="small">Kultainen leikkaus jakaa matkan niin, että pidempi osa suhtautuu lyhyempään kuten koko matka pidempään: 1 : 1,618. Kankaallasi kultaiset pystyviivat ovat <b>${f(W*.382)} cm</b> ja <b>${f(W*.618)} cm</b> vasemmasta reunasta, vaakaviivat <b>${f(H*.382)} cm</b> ja <b>${f(H*.618)} cm</b> yläreunasta. Kolmannesten säännön viivat: x ${f(W/3)} ja ${f(W*2/3)} cm, y ${f(H/3)} ja ${f(H*2/3)} cm. Taiteilijat ovat sijoittaneet horisontin ja pääkohteen usein näille viivoille. Voit tarkistaa kuvasta, osuuko sinun kuvasi horisontti tai hahmo niihin.</p></details>
+ <details><summary><b>Suora kulma narulla: 3–4–5</b></summary><p class="small">Pythagoraan lauseesta saadaan vanha rakentajien keino: kun kolmion sivut ovat 30, 40 ja 50 cm, kulma 30 ja 40 cm:n sivujen välissä on täsmälleen suora (30² + 40² = 50²). Mittaa kulmasta 30 cm toista reunaa ja 40 cm toista. Jos merkkien väli on 50 cm, kulma on suora. Sama toimii millä tahansa kertoimella, esim. 15–20–25 cm.</p></details>
+ <details><summary><b>Historiaa: ruudukko ja piirtäjän ikkuna</b></summary><p class="small">Kuvien suurentamista ruudukolla käytettiin jo muinaisessa Egyptissä: seinämaalausten luonnokset tehtiin ruudukolle, ja ihmisvartalon mittasuhteet sidottiin ruutujen määrään. Renessanssissa ruudukosta tuli maalareiden perusväline. Albrecht Dürer kuvasi 1500-luvulla piirtäjän ikkunan, eli lankaruudukon, jonka läpi kohdetta katsottiin, ja Leon Battista Alberti kutsui vastaavaa verhoa nimellä velo. Freskomaalarit siirsivät luonnoksen seinälle suurentamalla sen ruuduittain. Tämä ohjelma tekee saman asian kuin ruudukko, mutta mittaa jokaisen pisteen suoraan kulmasta, jolloin virheet eivät kasaannu ruudusta toiseen.</p></details>
+ <details><summary><b>Laskin: oma kuva ja oma kangas</b></summary><div class="row small" style="gap:6px 10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
+  <label class="field" style="flex:0 1 120px">Kuvan leveys (px)<input id="rcW" type="number" inputmode="decimal" value="${r(C.sw)}" style="width:6em"></label>
+  <label class="field" style="flex:0 1 120px">Kuvan korkeus (px)<input id="rcH" type="number" inputmode="decimal" value="${r(C.sh)}" style="width:6em"></label>
+  <label class="field" style="flex:0 1 120px">Kankaan leveys (cm)<input id="rcCW" type="number" step="0.1" inputmode="decimal" value="${+f(W).replace(',','.')}" style="width:6em"></label>
+  <label class="field" style="flex:0 1 120px">Pisteen x (px)<input id="rcX" type="number" inputmode="decimal" style="width:6em"></label>
+  <label class="field" style="flex:0 1 120px">Pisteen y (px)<input id="rcY" type="number" inputmode="decimal" style="width:6em"></label>
+  <p id="rcRes" class="small" style="flex-basis:100%;margin:2px 0 0"></p></div></details>`;
+ B.querySelectorAll('details').forEach((d,i)=>{if(opn[i])d.open=true});rootsDraw();
+ const num=id=>parseFloat(String($(id).value).replace(',','.'));
+ $('#rtN').oninput=()=>{rootsP=null;rootsRender();setTimeout(()=>{const e=$('#rtN');if(e){e.focus();const v=e.value;e.value='';e.value=v}},0)};
+ [['#rtG','g'],['#rtT','t'],['#rtR','r']].forEach(([id,k])=>$(id).onchange=e=>{rootsOpt[k]=e.target.checked;rootsDraw()});
+ $('#rtCv').onclick=e=>{const c=e.target,b=c.getBoundingClientRect();rootsP={u:Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),v:Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))};$('#rtN').value='';rootsRender()};
+ if($('#rtChk'))$('#rtChk').onclick=()=>{const P2=rootsPt();if(!P2)return;const x=P2.u*W,y=P2.v*H,ux=num('#rtX'),uy=num('#rtY'),ok=v=>Math.abs(v)<=.1;
+  if(!(ux>=0)||!(uy>=0)){$('#rtRes').textContent='Kirjoita molemmat luvut.';return}const dx=ux-x,dy=uy-y;
+  $('#rtRes').innerHTML=ok(dx)&&ok(dy)?'<b style="color:var(--ok)">✓ Oikein!</b> Laskusi osuu millin tarkkuudella.':`Vielä ero: x ${dx>0?'+':''}${f(dx*10,0)} mm, y ${dy>0?'+':''}${f(dy*10,0)} mm. ${Math.abs(dx)>1||Math.abs(dy)>1?'Tarkista, että kerroit mittakaavalla eikä jakanut, ja että kuvapisteet ovat maalausalueen kulmasta.':'Lähellä! Pyöristä vasta lopuksi.'}`};
+ const rc=()=>{const w=num('#rcW'),h=num('#rcH'),cw=num('#rcCW'),x=num('#rcX'),y=num('#rcY'),o=$('#rcRes');if(!(w>0&&h>0&&cw>0)){o.textContent='';return}const kk=cw/w;
+  o.innerHTML=`Mittakaava ${f(kk,5)} cm/px. Kankaan korkeuden pitää olla ${f(h*kk)} cm, jotta kuvaa ei tarvitse rajata.`+(x>=0&&y>=0?` Piste: x <b>${f(x*kk)} cm</b>, y <b>${f(y*kk)} cm</b>, naru vasemmasta yläkulmasta <b>${f(Math.hypot(x*kk,y*kk))} cm</b>, oikeasta <b>${f(Math.hypot(cw-x*kk,y*kk))} cm</b>.`:'')};
+ ['#rcW','#rcH','#rcCW','#rcX','#rcY'].forEach(id=>$(id).oninput=rc);rc()}
+let rootsOpt={g:false,t:false,r:false};
+function rootsDraw(){const c=$('#rtCv');if(!c||!work)return;const w=Math.max(200,c.clientWidth||320),h=Math.round(w*work.height/work.width),d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.drawImage(work,0,0,w,h);
+ const L=(x0,y0,x1,y1,col,dash)=>{g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.setLineDash([])};
+ if(rootsOpt.r){for(let x=10;x<S.cw;x+=10)L(x/S.cw*w,0,x/S.cw*w,h,'rgba(255,255,255,.55)');for(let y=10;y<S.ch;y+=10)L(0,y/S.ch*h,w,y/S.ch*h,'rgba(255,255,255,.55)')}
+ if(rootsOpt.g)[.382,.618].forEach(q=>{L(q*w,0,q*w,h,'#ffd23f',[6,4]);L(0,q*h,w,q*h,'#ffd23f',[6,4])});
+ if(rootsOpt.t)[1/3,2/3].forEach(q=>{L(q*w,0,q*w,h,'#7fd1ff',[3,3]);L(0,q*h,w,q*h,'#7fd1ff',[3,3])});
+ const P=rootsPt();if(P){const x=P.u*w,y=P.v*h;L(0,y,x,y,'#ff3d6e',[4,3]);L(x,0,x,y,'#ff3d6e',[4,3]);g.fillStyle='#ff3d6e';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}
+$('#rootsBox').ontoggle=()=>rootsRender();
 /* ---------- kuva tab ---------- */
 function midTxt(){const c=v=>String(Math.round(v*100)/100).replace('.',','),W=S.cw,H=S.ch,d=Math.hypot(W/2,H),m=UM(),u=v=>m?c(Math.round(v*100)/10)+' mm':c(v)+' cm',q=v=>m?'':` (${c(v*10)} mm)`;
  return`<b>Keskikohta:</b> ${u(W/2)} vasemmasta reunasta${q(W/2)} ja ${u(H/2)} yläreunasta${q(H/2)}. Pystykeskiviiva kulkee kohdassa x ${u(W/2)} ja vaakakeskiviiva kohdassa y ${u(H/2)}. Narulla: ${u(Math.hypot(W/2,H/2))} kummastakin yläkulmasta.`}
