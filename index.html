@@ -196,6 +196,7 @@ body.drawerOpen{padding-bottom:58vh}
     <details id="sqBox"><summary><b>Kankaan suoruus</b> <span class="small muted">– valinnainen: mittaa lävistäjät ja sivut mittanauhalla, ei kuvaa</span></summary>
    <p class="small muted">Mittaa mittanauhalla kankaan (tai rajatun maalausalueen) lävistäjät kulmasta kulmaan. Jos ne ovat eri pitkät, kehys on vino. Ohjelma korjaa silloin naru-, lävistäjä- ja reunamitat sekä kulmamitan x:n vinoon kankaaseen sopiviksi. <button class="btn anb" data-anim="sq">▶ Näytä animaationa</button></p>
    <p class="note small"><b>Lukeminen:</b> kirjoita mitta kokonaisina milleinä. Jos nauhan lukema on lähempänä puolikasta kuin kokonaista milliä, kirjoita puolikas, esim. 763,5 mm (tai 76,35 cm). Pidä nauha kireällä ja katso lukema suoraan yläpuolelta.</p>
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><button class="btn" id="sqLock">🔒 Lukittu – avaa muuttaaksesi</button><button class="btn" id="sqUndo" hidden>↶ Palauta</button></div>
    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><label class="small">Mittayksikkö <select id="sqUnit"><option value="cm">cm</option><option value="mm">mm</option></select></label><label class="small">Lävistäjä 1 → 4 (<span class="squ">cm</span>) <input id="sq14" type="number" step="0.1" inputmode="decimal" style="width:6em"></label><label class="small">Lävistäjä 2 → 3 (<span class="squ">cm</span>) <input id="sq23" type="number" step="0.1" inputmode="decimal" style="width:6em"></label></div>
    <p class="small muted" style="margin:8px 0 4px"><b>Sivujen pituudet</b> (valinnainen): mittaa jokainen reuna kulmasta kulmaan. Jos vasen ja oikea reuna, tai ylä- ja alareuna, ovat eri pitkät, ohjelma laskee apuviivojen ja keskiviivojen merkit kummallekin reunalle erikseen. Tyhjä kenttä = nimellismitta.</p>
    <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><label class="small">Yläreuna (<span class="squ">cm</span>) <input id="sdT" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label><label class="small">Alareuna (<span class="squ">cm</span>) <input id="sdB" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label><label class="small">Vasen reuna (<span class="squ">cm</span>) <input id="sdL" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label><label class="small">Oikea reuna (<span class="squ">cm</span>) <input id="sdR" type="number" step="0.1" inputmode="decimal" style="width:5.5em"></label></div>
@@ -212,6 +213,7 @@ body.drawerOpen{padding-bottom:58vh}
   </div>
   <div class="panel" id="editPanel">
     <h2>Muokkaa kuvaa</h2>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><button class="btn" id="edLock">🔒 Lukittu – avaa muuttaaksesi</button><button class="btn" id="edUndo" hidden>↶ Palauta</button></div>
     <p class="small muted">Muokkaukset eivät muuta kuvan muotoja, joten mittaus pysyy tarkkana. Tee kääntö ja suoristus ennen pisteiden merkitsemistä, koska ne siirtävät kuvaa pisteiden alla.</p>
     <div class="seg"><button class="btn" id="eRotL">⟲ 90°</button><button class="btn" id="eRotR">⟳ 90°</button><button class="btn" id="eFlip" aria-pressed="false">Peilaa</button><button class="btn" id="eReset">Palauta alkuperäinen</button></div>
     <label class="field" style="flex:none">Suoristus (astetta) <span class="num" id="eAngV">0</span><input type="range" id="eAng" min="-10" max="10" step="0.1" value="0"></label>
@@ -2800,6 +2802,18 @@ function edSync(){const e={...ED0,...(S.ed||{})};Object.entries(EF).forEach(([id
  $('#editPanel').hidden=!!S.sample;}
 let edT;function edApply(msg){clearTimeout(edT);$('#eMsg').textContent='Lasketaan…';edT=setTimeout(()=>{src=applyEdits();buildWork();segCache.clear();try{S.thumb=thumbOf(src)}catch(e){}save();if(tab==='merkitse')sizeEditor();$('#eMsg').textContent=msg||'Muokkaus tehty. Kuvan muodot ja pisteet pysyvät paikallaan.'},30)}
 Object.entries(EF).forEach(([id,k])=>{const el=$('#'+id);el.oninput=()=>{const v=$('#'+id+'V');if(v)v.textContent=String(el.value).replace('.',',')};el.onchange=()=>{S.ed={...ED0,...(S.ed||{}),[k]:+el.value};edApply()}});
+// lukko: estää vahingossa tehdyt muutokset; Palauta palauttaa lukon avaushetken arvot
+function lockBox(o){const box=$(o.box),btn=$('#'+o.id+'Lock'),un=$('#'+o.id+'Undo');let open=false,prev=null,t=null;
+ const ui=()=>{box.querySelectorAll('input,select,button,textarea').forEach(el=>{if(el===btn||el===un||(o.skip||[]).includes(el.id)||el.classList.contains('anb'))return;el.disabled=!open});
+  btn.textContent=open?'🔓 Auki – lukitse':'🔒 Lukittu – avaa muuttaaksesi';btn.setAttribute('aria-pressed',String(!open));
+  un.hidden=prev==null||JSON.stringify(o.get())===prev;if(!un.hidden)un.textContent='↶ Palauta '+o.what};
+ const arm=()=>{clearTimeout(t);t=setTimeout(()=>{open=false;ui()},60000)};
+ btn.onclick=()=>{open=!open;if(open){prev=JSON.stringify(o.get());arm()}else clearTimeout(t);ui()};
+ un.onclick=()=>{if(prev==null)return;const v=JSON.parse(prev);prev=null;open=false;clearTimeout(t);o.set(v);ui()};
+ box.addEventListener('change',()=>{if(open)arm();setTimeout(ui,80)});box.addEventListener('click',e=>{if(e.target!==btn&&e.target!==un){if(open)arm();setTimeout(ui,80)}});
+ ui();return{ui,reset(){if(!open)prev=null;ui()}}}
+const edLock=lockBox({id:'ed',box:'#editPanel',what:'edellinen kuva',get:()=>{const e={...ED0,...(S.ed||{})};delete e.haze;return e},set:v=>{S.ed={...(S.ed||{}),...v};edSync();edApply('Edellinen kuva palautettu.')}});
+const sqLock=lockBox({id:'sq',box:'#sqBox',skip:['sqUnit'],what:'edelliset suoruusmitat',get:()=>({sq:S.sq||null,sides:S.sides||null}),set:v=>{S.sq=v.sq;S.sides=v.sides;try{segCache.clear()}catch(e){}save();renderOhje()}});
 $('#eRotL').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.rot=(S.ed.rot+3)%4;edApply('Käännetty. Tarkista kankaan koko ja rajaus.')};
 $('#eRotR').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.rot=(S.ed.rot+1)%4;edApply('Käännetty. Tarkista kankaan koko ja rajaus.')};
 $('#eFlip').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.flip=!S.ed.flip;edSync();edApply()};
@@ -2815,7 +2829,7 @@ function unitUI(){$$('.uL').forEach(e=>e.textContent=SU);$$('[data-unit]').forEa
  ['#cw','#ch'].forEach(id=>{const i=$(id);i.min=SU==='mm'?50:5;i.max=SU==='mm'?4000:400;i.step=SU==='mm'?1:.1})}
 $$('[data-unit]').forEach(b=>b.onclick=()=>unitSet(b.dataset.unit));
 unitUI();
-function syncInputs(){try{if(!cropOpen)cropPrev=null}catch(e){}try{methUI()}catch(e){}try{sqRender()}catch(e){}$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag);$('#ctrBtn').setAttribute('aria-pressed',!S.noCenter)}
+function syncInputs(){try{edLock.reset();sqLock.reset()}catch(e){}try{if(!cropOpen)cropPrev=null}catch(e){}try{methUI()}catch(e){}try{sqRender()}catch(e){}$('#midInfo').innerHTML=midTxt();if(typeof edSync==='function')edSync();$('#cw').value=toU(S.phys?S.phys.w:S.cw);$('#ch').value=toU(S.phys?S.phys.h:S.ch);$('#crop').value=S.crop;$('#sampleTag').hidden=!S.sample;$('#diagBtn').setAttribute('aria-pressed',!!S.diag);$('#ctrBtn').setAttribute('aria-pressed',!S.noCenter)}
 function fitSize(which){if(!src)return;S.phys=null;const r=src.height/src.width,w=fromU(+$('#cw').value),h=fromU(+$('#ch').value),m=$('#fitMsg');
  if(which==='h'){if(!(w>=5))return;$('#ch').value=toU(Math.round(w*r*100)/100)}else{if(!(h>=5))return;$('#cw').value=toU(Math.round(h/r*100)/100)}
  onSize();S.crop=.5;$('#crop').value=.5;buildWork();save();m.hidden=false;const f=v=>String(toU(v)).replace('.',',');m.textContent=`Kangas ${f(S.cw)} × ${f(S.ch)} ${SU} vastaa kuvan muotoa, joten kuvasta ei rajata mitään.`}
