@@ -1183,7 +1183,7 @@ function tvSave(){try{localStorage.setItem('pm_tv',JSON.stringify(TV))}catch(e){
 const TVE={auto:'Lähempi: ylä- tai alareuna',t:'Yläreuna',b:'Alareuna',l:'Vasen reuna',r:'Oikea reuna'};
 // Kolmen mitan menetelmä: ylä- ja alamitan lukemat (nolla kulmissa 1 ja 3) ja matka pystymittaa pitkin yläreunasta.
 // Suora viiva pysyy suorana kankaan vinoudessakin, joten pisteet lasketaan kankaan todellisesta muodosta.
-let KOL={tz:'l',bz:'l',to:0,bo:0,vz:'t'};try{KOL={...KOL,...JSON.parse(localStorage.getItem('pm_kol')||'{}')}}catch(e){}
+let KOL={tz:'l',bz:'l',to:0,bo:0,vz:'b'};try{KOL={...KOL,...JSON.parse(localStorage.getItem('pm_kol')||'{}')}}catch(e){}
 function kolSave(){try{localStorage.setItem('pm_kol',JSON.stringify(KOL))}catch(e){}}
 // lukemat mittojen omilla asteikoilla: nolla vasemmalla tai oikealla, ja asteikon lukema maalausalueen kulmassa
 function kolRd(x,y){const Q=kolOf(x,y),W=S.cw,H=S.ch,D=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]),tl=D(RXY(0,0),RXY(W,0)),bl=D(RXY(0,H),RXY(W,H));
@@ -1240,11 +1240,11 @@ function methUI(){const b=$('#methBox');if(!b||b.dataset.done)return;b.dataset.d
   if($('#arXadd'))$('#arXadd').onclick=()=>{const m=$('#arXm').value,a=parseFloat(String($('#arXx').value).replace(',','.')),y=parseFloat(String($('#arXy').value).replace(',','.'));let q;
    if(m==='k'){if(!(a>=0&&y>=0))return;q={x:a,y,m}}else if(/^vv/.test(m)){const tb=y>=0?y:a,c=parseFloat(String($('#arXz').value).replace(',','.'));if(!(a>=0&&c>=0))return;const r=arVV(m,a,tb,c);if(!r)return;q={x:r[0],y:r[1],m,d:a,d2:tb,c}}else{if(!(a>=0))return;const r=arXpos(m,a);if(!r)return;q={x:r[0],y:r[1],m,d:a}}
    q.n=$('#arXn').value.trim();(S.arX=S.arX||[]).push(q);save();arRe()};
-  if($('#kolTz')){const kC=()=>{KOL.tz=$('#kolTz').value;KOL.bz=$('#kolBz').value;KOL.vz=$('#kolVz').value;KOL.to=nv('#kolTo');KOL.bo=nv('#kolBo');kolSave();renderOhje()};['#kolTz','#kolBz','#kolVz','#kolTo','#kolBo'].forEach(id=>$(id).onchange=kC)}
-  const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=nv('#tvL')||60;TV.ox=nv('#tvOx');TV.oy=nv('#tvOy');tvSave();renderOhje()};if($('#tvE')){['#tvE','#tvZ','#tvL','#tvOx','#tvOy'].forEach(id=>$(id).onchange=tvC)}
-  tb.querySelectorAll('[data-tool]').forEach(c=>c.onchange=()=>{TS=TOOLS.map(x=>x[0]).filter(k=>tb.querySelector(`[data-tool="${k}"]`).checked);try{localStorage.setItem('pm_tools',JSON.stringify(TS))}catch(e){}b.dataset.done='';methUI();renderOhje()})}
+  if($('#kolTz')){const kC=()=>{KOL.tz=$('#kolTz').value;KOL.bz=$('#kolBz').value;KOL.vz=$('#kolVz').value;KOL.to=nv('#kolTo');KOL.bo=nv('#kolBo');kolSave();save();renderOhje()};['#kolTz','#kolBz','#kolVz','#kolTo','#kolBo'].forEach(id=>$(id).onchange=kC)}
+  const tvC=()=>{TV.e=$('#tvE').value;TV.z=$('#tvZ').value;TV.L=nv('#tvL')||60;TV.ox=nv('#tvOx');TV.oy=nv('#tvOy');tvSave();save();renderOhje()};if($('#tvE')){['#tvE','#tvZ','#tvL','#tvOx','#tvOy'].forEach(id=>$(id).onchange=tvC)}
+  tb.querySelectorAll('[data-tool]').forEach(c=>c.onchange=()=>{TS=TOOLS.map(x=>x[0]).filter(k=>tb.querySelector(`[data-tool="${k}"]`).checked);try{localStorage.setItem('pm_tools',JSON.stringify(TS))}catch(e){}save();b.dataset.done='';methUI();renderOhje()})}
  b.innerHTML=METH.map(([k,t,d])=>{const ok=methOk(k),mi=methMiss(k);return`<label class="small"${ok?'':' style="opacity:.5"'}><input type="checkbox" data-m="${k}" ${MS.includes(k)?'checked':''} ${ok?'':'disabled'}><span><b>${t}</b>${ok?'':` <span class="muted">(puuttuu: ${mi.join(', ')})</span>`}${ANIMK[k]||k==='vali'?` <button class="btn anb" data-anim="${k}" aria-label="Näytä animaationa">▶</button>`:''}<br><span class="muted">${d}</span></span></label>`}).join('');
- b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked||(!methOk(k)&&MS.includes(k)));try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}if(c.dataset.m==='kol'){b.dataset.done='';methUI()}renderOhje()})}
+ b.querySelectorAll('[data-m]').forEach(c=>c.onchange=()=>{MS=METH.map(m=>m[0]).filter(k=>b.querySelector(`[data-m="${k}"]`).checked||(!methOk(k)&&MS.includes(k)));try{localStorage.setItem('pm_meth',JSON.stringify(MS))}catch(e){}save();if(c.dataset.m==='kol'){b.dataset.done='';methUI()}renderOhje()})}
 const mmT=v=>fmt(Math.abs(v)*10,0)+' mm';
 const colName=c=>c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floor(c/26))+String.fromCharCode(65+c%26);
 function lavOf(x,y){const W=S.cw,H=S.ch,D=Math.hypot(W,H);
@@ -2872,7 +2872,7 @@ $('#resetBtn').onclick=()=>{S={...S,id:null,name:'',sample:true,img:null,chkImg:
 function bootSample(){src=makeSample();S.sample=true;buildWork();S.pts=tour(suggest(35));S.guides=[{t:'h',p:.62}];
  S.box={u0:.27,v0:.70,u1:.77,v1:.82};S.pts.forEach(p=>{if(p.u>S.box.u0&&p.u<S.box.u1&&p.v>S.box.v0&&p.v<S.box.v1)p.t=true})}
 renderPaints();
-$('#precChk').checked=PREC;$('#unitSel').value=UL();$('#unitSel').onchange=e=>unitSet(e.target.value);$('#precChk').onchange=e=>{PREC=e.target.checked;try{segCache.clear()}catch(er){}try{localStorage.setItem('pm-prec',PREC?'1':'0')}catch(er){}renderOhje();if(work&&cssW)draw()};
+$('#precChk').checked=PREC;$('#unitSel').value=UL();$('#unitSel').onchange=e=>unitSet(e.target.value);$('#precChk').onchange=e=>{PREC=e.target.checked;try{segCache.clear()}catch(er){}try{localStorage.setItem('pm-prec',PREC?'1':'0')}catch(er){}save();renderOhje();if(work&&cssW)draw()};
 (async()=>{await IDB.open();
  const lastId=(()=>{try{return localStorage.getItem(KEY+'-last')}catch(e){return null}})(),saved=load();
  if(saved&&saved.img&&!saved.id&&IDB.db){saved.id='w'+Date.now();saved.name='Aiempi työ';saved.sample=false;await IDB.put(saved);try{localStorage.setItem(KEY,JSON.stringify({cw:saved.cw,ch:saved.ch}));localStorage.setItem(KEY+'-last',saved.id)}catch(e){}openWork(saved.id);return}
