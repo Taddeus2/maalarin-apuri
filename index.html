@@ -1760,7 +1760,7 @@ function arFit(src,dst){const n=src.length;if(n<3)return null;const A=arNorm(src
   h=arSolve(N,b);if(!h)return null}
  return q=>{const p=A.f(q),z=h[6]*p[0]+h[7]*p[1]+1,u=(h[0]*p[0]+h[1]*p[1]+h[2])/z,w=(h[3]*p[0]+h[4]*p[1]+h[5])/z;return[u/B.k+B.mx,w/B.k+B.my]}}
 let ARC=null;
-setTimeout(()=>{if(window.Pistemittari)Pistemittari._ar=()=>({ARC,S,RXY,save,arCross,arTrack})},0);
+setTimeout(()=>{if(window.Pistemittari)Pistemittari._ar=()=>({ARC,S,RXY,save,arCross,arTrack,XR})},0);
 function arOpen(){if(!S.pts.length)return;
  let m=$('#armodal');if(!m){m=document.createElement('div');m.id='armodal';document.body.appendChild(m)}
  m.hidden=false;document.body.style.overflow='hidden';
@@ -1912,13 +1912,13 @@ function renderFocus(){
   <dl class="kv">${methOn(i,'kulma')?`<dt>oikealle</dt><dd class="big">${fL(RXY(p.u*S.cw,p.v*S.ch)[0])} ${UL()}</dd><dt>alas</dt><dd class="big">${fL(RXY(p.u*S.cw,p.v*S.ch)[1])} ${UL()} ${aBtn(i,'Kulmasta')}</dd>`:''}
   ${methData(i).filter(([k])=>k!=='Kulmasta'&&k!=='★ Kulmasta').map(([k,v])=>`<dt>${k}</dt><dd>${v}${aBtn(i,k)}</dd>`).join('')}${rel(i)?`<dt>tarkistus</dt><dd><b>${rel(i).txt}</b></dd>`:''}${!roundList()&&segInfo(i)?`<dt>seuraavaan</dt><dd>${segHtml(i).replace(/^<span class="seginfo">/,'<span>')}</dd>`:''}</dl>
   <div class="row"><button class="btn" id="fPrev" aria-label="Edellinen">‹</button><button class="btn primary" id="fDone">${p.done?'Merkitty ✓':'Merkitse tehdyksi'}</button><button class="btn" id="fNext" aria-label="Seuraava">›</button></div>
-  <div class="voice">${TS.includes('ar')?'<button class="btn primary" id="arGo">📷 AR-mittaus</button><button class="btn anb" data-anim="ar" aria-label="AR-mittaus animaationa">▶</button>':''}<button class="btn" id="vSay" ${VOICE.canSpeak?'':'hidden'}>🔊 Lue ääneen</button><button class="btn" id="vCtl" aria-pressed="${VOICE.on}" ${VOICE.canListen?'':'hidden'}>${VOICE.on?'🎙 Ääniohjaus päällä':'🎙 Ääniohjaus'}</button></div>
+  <div class="voice">${TS.includes('ar')&&XR&&XR.ok?'<button class="btn primary" id="xrGo">🥽 AR (WebXR)</button>':''}${TS.includes('ar')?'<button class="btn primary" id="arGo">📷 AR-mittaus</button><button class="btn anb" data-anim="ar" aria-label="AR-mittaus animaationa">▶</button>':''}<button class="btn" id="vSay" ${VOICE.canSpeak?'':'hidden'}>🔊 Lue ääneen</button><button class="btn" id="vCtl" aria-pressed="${VOICE.on}" ${VOICE.canListen?'':'hidden'}>${VOICE.on?'🎙 Ääniohjaus päällä':'🎙 Ääniohjaus'}</button></div>
   <span class="small muted" id="vState">${VOICE.on?'Sano "valmis", "seuraava", "edellinen", "toista" tai "lopeta".':''}</span></div>`;
  ovDraw(f.querySelector('canvas.ov'),i,false);thumb(f.querySelectorAll('canvas')[1],p,.12);f.querySelectorAll('canvas').forEach(c=>c.onclick=()=>openPoint(i));
  $('#fPrev').onclick=()=>{navTo(-1);save();renderOhje()};
  $('#fNext').onclick=()=>{navTo(1);save();renderOhje()};
  $('#fDone').onclick=()=>{p.done=!p.done;if(p.done)navTo(1);save();renderOhje()};
- $('#vSay').onclick=()=>sayPoint();if($('#arGo'))$('#arGo').onclick=()=>arOpen();$('#vCtl').onclick=()=>VOICE.on?voiceStop():voiceStart();
+ $('#vSay').onclick=()=>sayPoint();if($('#arGo'))$('#arGo').onclick=()=>arOpen();if($('#xrGo'))$('#xrGo').onclick=()=>xrOpen();$('#vCtl').onclick=()=>VOICE.on?voiceStop():voiceStart();
 }
 function renderDist(){const A=+$('#dA').value-1,B=+$('#dB').value-1,n=S.pts.length;$('#dA').max=$('#dB').max=n;
  const ds=(i,j)=>{const p=S.pts[i],q=S.pts[j],dx=(q.u-p.u)*S.cw,dy=(q.v-p.v)*S.ch;return{d:Math.hypot(dx,dy),deg:Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI,dx,dy}};
@@ -2825,6 +2825,82 @@ $('#eFlip').onclick=()=>{S.ed={...ED0,...(S.ed||{})};S.ed.flip=!S.ed.flip;edSync
 $('#eReset').onclick=()=>{S.ed={...ED0};edSync();edApply('Alkuperäinen kuva palautettu.')};
 $('#eVigAuto').onclick=()=>{vigAuto();edSync();const e=S.ed;edApply(`Usva tunnistettu: vasen ${fmt(e.vl*100,0)} %, oikea ${fmt(e.vr*100,0)} %, ylä ${fmt(e.vt*100,0)} %, ala ${fmt(e.vb*100,0)} %. Hienosäädä liukusäätimillä tarvittaessa.`)};
 
+
+
+/* ---------- WebXR-AR (ARCore / Android Chrome): kangas kiinnitetään maailmaan kulmista ---------- */
+// Laitteen oma liikkeenseuranta (SLAM) pitää kuvan paikallaan; vanha 📷 AR-mittaus jää varalle.
+var XR={ok:false,ses:null,gl:null};
+(async()=>{try{XR.ok=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar'))}catch(e){XR.ok=false}if(XR.ok)try{if(typeof renderOhje==='function'&&!$('#v-ohje').hidden)renderOhje()}catch(e){}})();
+const XRCN=['1 (vasen ylä)','2 (oikea ylä)','3 (vasen ala)','4 (oikea ala)'];
+function xrOvHtml(){return`<div id="xrOv" style="position:fixed;inset:0;z-index:99;pointer-events:none;font:15px/1.35 var(--f-body);color:#fff">
+ <div id="xrAim" style="position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid #5dff8a;border-radius:50%;box-shadow:0 0 0 1px #000"><div style="position:absolute;left:50%;top:-10px;bottom:-10px;border-left:1.5px solid #5dff8a"></div><div style="position:absolute;top:50%;left:-10px;right:-10px;border-top:1.5px solid #5dff8a"></div></div>
+ <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;pointer-events:auto">
+  <div id="xrMsg" style="background:rgba(0,0,0,.6);padding:8px 10px;border-radius:10px"></div></div>
+ <div style="position:absolute;left:8px;right:8px;bottom:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto;background:rgba(0,0,0,.55);padding:10px;border-radius:12px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="xrSet">Aseta kulma 1</button><button class="btn" id="xrSkip" hidden>Ohita kulma 4</button><button class="btn" id="xrBack">↶ Kulma</button><button class="btn" id="xrReset">Alusta</button><button class="btn" id="xrEnd">Sulje ✕</button></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="xrPrev">‹</button><span id="xrPt" class="num"></span><button class="btn" id="xrNext">›</button><button class="btn" id="xrDone">Merkitse tehdyksi</button></div>
+  <label style="display:flex;gap:8px;align-items:center">Kuva <input type="range" id="xrA" min="0" max="1" step="0.05" style="flex:1"> <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="xrPts" checked> pisteet</label></label>
+ </div></div>`}
+async function xrOpen(){if(XR.ses)return;if(!work){alert('Valitse ensin kuva.');return}
+ let ov=$('#xrOv');if(!ov){document.body.insertAdjacentHTML('beforeend',xrOvHtml());ov=$('#xrOv')}ov.hidden=false;
+ const c=document.createElement('canvas'),gl=c.getContext('webgl',{xrCompatible:true,alpha:true,antialias:true});if(!gl){ov.hidden=true;alert('WebGL ei toimi tässä selaimessa.');return}
+ let ses;try{ses=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','local'],optionalFeatures:['dom-overlay','anchors'],domOverlay:{root:ov}})}
+ catch(e){ov.hidden=true;alert('WebXR-AR ei käynnistynyt: '+(e&&e.message||e)+'. Käytä 📷 AR-mittausta.');return}
+ Object.assign(XR,{ses,gl,cv:c,C:[],hit:null,a:(typeof ARS!=='undefined'&&ARS.refA!=null)?ARS.refA:.5,pts:true,tex:null,msgT:''});
+ try{await gl.makeXRCompatible?.()}catch(e){}ses.updateRenderState({baseLayer:new XRWebGLLayer(ses,gl)});
+ XR.ref=await ses.requestReferenceSpace('local');const vs=await ses.requestReferenceSpace('viewer');
+ try{XR.hts=await ses.requestHitTestSource({space:vs,entityTypes:['plane','point']})}catch(e){XR.hts=await ses.requestHitTestSource({space:vs})}
+ xrGL();xrUI();ses.addEventListener('end',xrEnded);ses.requestAnimationFrame(xrFrame)}
+function xrEnded(){const o=$('#xrOv');if(o)o.hidden=true;try{XR.hts&&XR.hts.cancel()}catch(e){}XR.C.forEach(c=>{try{c.anchor&&c.anchor.delete()}catch(e){}});XR.ses=null;try{renderOhje()}catch(e){}}
+function xrMsg(){const n=XR.C.length,m=$('#xrMsg');if(!m)return;
+ m.innerHTML=n<4&&!XR.skip?`<b>Kiinnitä kangas:</b> osoita vihreällä tähtäimellä maalausalueen kulmaa ${XRCN[n]} ja paina <b>Aseta kulma ${n+1}</b>. ${XR.hit?'':'<br><span style="color:#ffc800">Etsitään pintaa… liikuttele puhelinta hitaasti, niin että kangas ja ympäristö näkyvät.</span>'}${n===3?'<br>4. kulma korjaa vinon kankaan, mutta sen voi ohittaa.':''}`
+ :`Kuva on kiinnitetty. Piste näkyy punaisena ristinä ja keltainen rengas on 5 mm:n säde. Jos kuva liukuu, paina <b>↶ Kulma</b> ja aseta kulma uudelleen.`;
+ $('#xrSet').hidden=n>=4||XR.skip;$('#xrSet').textContent='Aseta kulma '+(n+1);$('#xrSkip').hidden=!(n===3&&!XR.skip);
+ const p=S.pts[S.cur];$('#xrPt').textContent=p?`Piste ${S.cur+1}/${S.pts.length}`:'Ei pisteitä';$('#xrDone').textContent=p&&p.done?'Merkitty ✓':'Merkitse tehdyksi'}
+function xrUI(){$('#xrA').value=XR.a;$('#xrA').oninput=e=>{XR.a=+e.target.value;try{ARS.refA=XR.a}catch(er){}};$('#xrPts').onchange=e=>XR.pts=e.target.checked;
+ $('#xrSet').onclick=async()=>{const h=XR.hit;if(!h)return;const c={p:h.p.slice()};try{if(h.r&&h.r.createAnchor)c.anchor=await h.r.createAnchor()}catch(e){}XR.C.push(c);xrMsg()};
+ $('#xrSkip').onclick=()=>{XR.skip=true;xrMsg()};
+ $('#xrBack').onclick=()=>{XR.skip=false;const c=XR.C.pop();try{c&&c.anchor&&c.anchor.delete()}catch(e){}xrMsg()};
+ $('#xrReset').onclick=()=>{XR.skip=false;XR.C.forEach(c=>{try{c.anchor&&c.anchor.delete()}catch(e){}});XR.C=[];xrMsg()};
+ $('#xrEnd').onclick=()=>{try{XR.ses.end()}catch(e){xrEnded()}};
+ $('#xrPrev').onclick=()=>{navTo(-1);xrMsg()};$('#xrNext').onclick=()=>{navTo(1);xrMsg()};
+ $('#xrDone').onclick=()=>{const p=S.pts[S.cur];if(!p)return;p.done=!p.done;if(p.done)navTo(1);save();xrMsg()};xrMsg()}
+function xrGL(){const gl=XR.gl,sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return s},pr=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);return p};
+ XR.pT=pr('attribute vec3 p;attribute vec2 t;uniform mat4 M;varying vec2 v;void main(){v=t;gl_Position=M*vec4(p,1.);}','precision mediump float;varying vec2 v;uniform sampler2D s;uniform float a;void main(){vec4 c=texture2D(s,v);gl_FragColor=vec4(c.rgb,c.a*a);}');
+ XR.pC=pr('attribute vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}','precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}');
+ XR.b=gl.createBuffer();XR.bt=gl.createBuffer();
+ XR.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,XR.tex);
+ // pienennetty kuva tekstuuriksi (max 2048)
+ const k=Math.min(1,2048/Math.max(work.width,work.height)),t=document.createElement('canvas');t.width=Math.round(work.width*k);t.height=Math.round(work.height*k);t.getContext('2d').drawImage(work,0,0,t.width,t.height);
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t);
+ [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(w=>gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)}
+const xrMul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
+// kulmien paikat: ankkurin seurattu paikka, muuten asetushetken paikka
+function xrCorners(f){return XR.C.map(c=>{if(c.anchor&&f.trackedAnchors&&f.trackedAnchors.has(c.anchor)){const P=f.getPose(c.anchor.anchorSpace,XR.ref);if(P){const t=P.transform.position;return[t.x,t.y,t.z]}}return c.p})}
+function xrQuad(K){const [a,b,c]=K,d=K[3]||[b[0]+c[0]-a[0],b[1]+c[1]-a[1],b[2]+c[2]-a[2]];return(u,v)=>[0,1,2].map(i=>(1-u)*(1-v)*a[i]+u*(1-v)*b[i]+(1-u)*v*c[i]+u*v*d[i])}
+function xrFrame(t,f){const ses=f.session;ses.requestAnimationFrame(xrFrame);const gl=XR.gl,L=ses.renderState.baseLayer,pose=f.getViewerPose(XR.ref);
+ const hs=XR.hts?f.getHitTestResults(XR.hts):[];const had=!!XR.hit;XR.hit=null;if(hs.length){const P=hs[0].getPose(XR.ref);if(P){const m=P.transform.matrix;XR.hit={p:[m[12],m[13],m[14]],m:Array.from(m),r:hs[0]}}}if(had!==!!XR.hit)xrMsg();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,L.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!pose)return;
+ gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ const K=xrCorners(f),done=K.length>=4||(K.length===3&&XR.skip),Q=done?xrQuad(K):null,W=S.cw,H=S.ch;
+ // viivat ja pisteet maailman koordinaateissa (metreinä); 1 cm kankaalla = 0,01 m
+ const lines=[],col=[];const seg=(a,b,c)=>{lines.push(a,b);col.push(c)};
+ const ringAt=(fn,u0,v0,rCm,c,n)=>{n=n||24;for(let i=0;i<n;i++){const a1=i/n*6.2832,a2=(i+1)/n*6.2832;seg(fn(u0+Math.cos(a1)*rCm/W,v0+Math.sin(a1)*rCm/H),fn(u0+Math.cos(a2)*rCm/W,v0+Math.sin(a2)*rCm/H),c)}};
+ if(XR.hit){const m=XR.hit.m,p=XR.hit.p,ax=[m[0],m[1],m[2]],az=[m[8],m[9],m[10]],at=(x,z)=>[p[0]+ax[0]*x+az[0]*z,p[1]+ax[1]*x+az[1]*z,p[2]+ax[2]*x+az[2]*z];
+  const G=[.36,1,.54,1];seg(at(-.015,0),at(.015,0),G);seg(at(0,-.015),at(0,.015),G);for(let i=0;i<20;i++){const a1=i/20*6.2832,a2=(i+1)/20*6.2832;seg(at(Math.cos(a1)*.006,Math.sin(a1)*.006),at(Math.cos(a2)*.006,Math.sin(a2)*.006),G)}}
+ K.forEach((k,i)=>{const C=[1,.82,.2,1],e=.01;seg([k[0]-e,k[1],k[2]],[k[0]+e,k[1],k[2]],C);seg([k[0],k[1]-e,k[2]],[k[0],k[1]+e,k[2]],C);seg([k[0],k[1],k[2]-e],[k[0],k[1],k[2]+e],C)});
+ if(!done&&K.length>1)for(let i=1;i<K.length;i++)seg(K[i-1],K[i],[1,.82,.2,.8]);
+ if(Q){const E=[1,1,1,.7];[[0,0,1,0],[1,0,1,1],[1,1,0,1],[0,1,0,0]].forEach(([a,b,c,d])=>seg(Q(a,b),Q(c,d),E));
+  if(XR.pts)S.pts.forEach((p,i)=>{const cur=i===S.cur,c=cur?[1,.17,.35,1]:p.done?[.36,1,.54,.8]:[1,1,1,.85],r=cur?1.5:.6;seg(Q(p.u-r/W,p.v),Q(p.u+r/W,p.v),c);seg(Q(p.u,p.v-r/H),Q(p.u,p.v+r/H),c);if(cur)ringAt(Q,p.u,p.v,.5,[1,.78,0,1])})}
+ // viivat ryhmitellään värin mukaan, yksi piirto väriä kohden
+ const gm=new Map();for(let i=0;i<col.length;i++){const k=col[i].join(',');if(!gm.has(k))gm.set(k,[]);gm.get(k).push(...lines[2*i],...lines[2*i+1])}const groups=[...gm].map(([k,v])=>[k,new Float32Array(v)]);
+ for(const view of pose.views){const vp=L.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);const M=xrMul(view.projectionMatrix,view.transform.inverse.matrix);
+  if(Q&&XR.a>0){const N=8,P=[],T=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=[[i,j],[i+1,j],[i,j+1],[i+1,j],[i+1,j+1],[i,j+1]];q.forEach(([a,b])=>{P.push(...Q(a/N,b/N));T.push(a/N,b/N)})}
+   gl.useProgram(XR.pT);const lp=gl.getAttribLocation(XR.pT,'p'),lt=gl.getAttribLocation(XR.pT,'t');gl.bindBuffer(gl.ARRAY_BUFFER,XR.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,3,gl.FLOAT,false,0,0);
+   gl.bindBuffer(gl.ARRAY_BUFFER,XR.bt);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(T),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(lt);gl.vertexAttribPointer(lt,2,gl.FLOAT,false,0,0);
+   gl.uniformMatrix4fv(gl.getUniformLocation(XR.pT,'M'),false,M);gl.uniform1f(gl.getUniformLocation(XR.pT,'a'),XR.a);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,XR.tex);gl.uniform1i(gl.getUniformLocation(XR.pT,'s'),0);gl.drawArrays(gl.TRIANGLES,0,P.length/3);gl.disableVertexAttribArray(lt)}
+  if(lines.length){gl.useProgram(XR.pC);const lp=gl.getAttribLocation(XR.pC,'p');gl.bindBuffer(gl.ARRAY_BUFFER,XR.b);gl.enableVertexAttribArray(lp);gl.uniformMatrix4fv(gl.getUniformLocation(XR.pC,'M'),false,M);const uc=gl.getUniformLocation(XR.pC,'c');
+   for(const [k,arr] of groups){gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(lp,3,gl.FLOAT,false,0,0);gl.uniform4fv(uc,k.split(',').map(Number));gl.drawArrays(gl.LINES,0,arr.length/3)}}}}
 
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
