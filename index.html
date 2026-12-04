@@ -134,6 +134,50 @@ details summary{cursor:pointer;font-weight:600}
 #aiFab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;border:0;border-radius:999px;padding:12px 16px;font:600 .95rem var(--f-body,inherit);background:#8a4b25;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
 #v-kysy.drawer{position:fixed;left:0;right:0;bottom:0;z-index:55;max-height:58vh;overflow:auto;background:var(--bg);border-top:2px solid #8a4b25;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35);padding:8px 12px calc(70px + env(safe-area-inset-bottom));max-width:none;margin:0}
 body.drawerOpen{padding-bottom:58vh}
+/* ---- ulkoasu v70: kortit ja hero ---- */
+body{background:radial-gradient(1200px 600px at 100% -10%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 60%),radial-gradient(900px 500px at -10% 30%,color-mix(in srgb,#2f5d8a 7%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
+.panel{border-radius:16px;border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 1px 2px rgba(40,25,10,.05),0 6px 18px rgba(40,25,10,.06)}
+.btn{border-radius:10px;transition:transform .08s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn.primary{box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
+.note{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:0 10px 10px 0}
+details summary{list-style:none;position:relative;padding-right:24px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-75%) rotate(45deg);transition:transform .15s}
+details[open]>summary::after{transform:translateY(-25%) rotate(-135deg)}
+.brand h1{display:flex;align-items:center;gap:8px}
+.brand h1::before{content:"";width:26px;height:26px;flex:none;border-radius:50% 50% 45% 55%/55% 45% 55% 45%;background:radial-gradient(circle at 30% 35%,#e9b44c 0 16%,transparent 17%),radial-gradient(circle at 62% 30%,#c0392b 0 15%,transparent 16%),radial-gradient(circle at 70% 62%,#2b4f86 0 15%,transparent 16%),radial-gradient(circle at 38% 68%,#3f7d6e 0 14%,transparent 15%),#d8b98a;box-shadow:inset -3px -3px 0 rgba(0,0,0,.08)}
+nav.tabs{gap:0;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 2px 7px;font-size:.74rem;line-height:1.15;border-bottom-width:3px;flex:1 1 0;min-width:46px;white-space:nowrap}
+nav.tabs button .ti{font-size:1.25rem;line-height:1.2;filter:grayscale(.6);opacity:.75;transition:all .15s}
+nav.tabs button[aria-selected="true"] .ti{filter:none;opacity:1;transform:scale(1.1)}
+.hubHero{display:flex;gap:14px;align-items:center;padding:18px 16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,var(--hc),color-mix(in srgb,var(--hc) 55%,#120a04));position:relative;overflow:hidden;box-shadow:0 8px 24px color-mix(in srgb,var(--hc) 30%,transparent)}
+.hubHero::before,.hubHero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+.hubHero::before{width:180px;height:60px;right:-30px;top:10px;transform:rotate(-18deg);border-radius:60% 40% 55% 45%}
+.hubHero::after{width:120px;height:120px;right:40px;bottom:-70px;background:rgba(255,255,255,.07)}
+.hhIc{font-size:1.9rem;width:58px;height:58px;flex:none;border-radius:18px;background:rgba(255,255,255,.18);display:grid;place-items:center;backdrop-filter:blur(2px)}
+.hhTx{position:relative;z-index:1;min-width:0}
+.hubHero h2{color:#fff;font-size:1.55rem;margin:0}
+.hubHero p{opacity:.9;font-size:.9rem;margin:2px 0 0}
+.hubGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.hubTile{font:inherit;color:var(--ink);text-align:left;cursor:pointer;background:var(--surface);border-radius:16px;padding:14px 12px 12px;display:flex;flex-direction:column;gap:6px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 1px 2px rgba(40,25,10,.05),0 6px 16px rgba(40,25,10,.06);position:relative;overflow:hidden;min-height:122px;transition:transform .1s,box-shadow .15s}
+.hubTile::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--tc)}
+.hubTile::after{content:"";position:absolute;right:-24px;bottom:-24px;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,var(--tc) 9%,transparent)}
+.hubTile:active{transform:scale(.97)}
+.hubTile:focus-visible{outline:3px solid var(--tc);outline-offset:2px}
+.htIc{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:1.35rem;background:color-mix(in srgb,var(--tc) 16%,transparent)}
+.hubTile b{font:700 1rem/1.2 var(--f-display)}
+.htD{font-size:.8rem;color:var(--muted);line-height:1.3}
+.hubAll{grid-column:1/-1;font:600 .85rem var(--f-body);color:var(--muted);background:none;border:1px dashed var(--line);border-radius:12px;padding:10px;cursor:pointer}
+.hubBack{display:flex;align-items:center;gap:10px}
+.hubHero{order:-2}.teach{order:-1}
+section.hubFocus>.hubHero,section.hubFocus>.teach{display:none}
+.hubBack .hbT{font:700 1rem var(--f-display)}
+.hubOff{display:none!important}
+.teach{background:linear-gradient(135deg,color-mix(in srgb,#e9b44c 16%,var(--surface)),var(--surface) 70%);border-color:color-mix(in srgb,#e9b44c 35%,var(--line))}
+section.view>.panel>h2:first-child,section.view>.panel>.row:first-child h2{font-size:1.25rem}
+
 #drClose{display:none}#v-kysy.drawer #drClose{display:inline-flex}
 </style>
 
@@ -141,13 +185,13 @@ body.drawerOpen{padding-bottom:58vh}
   <div class="wrap">
     <div class="brand"><h1>Maalarin apuri</h1><span>Ideasta ja luonnoksesta valmiiseen maalaukseen</span></div>
     <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="kuva" aria-selected="true">1 Kuva</button>
-      <button role="tab" data-tab="luonnos" aria-selected="false">2 Luonnos</button>
-      <button role="tab" data-tab="merkitse" aria-selected="false">3 Merkitse</button>
-      <button role="tab" data-tab="ohje" aria-selected="false">4 Mittaa</button>
-      <button role="tab" data-tab="varit" aria-selected="false">5 Värit</button>
-      <button role="tab" data-tab="valmis" aria-selected="false">6 Valmis</button>
-      <button role="tab" data-tab="kysy" aria-selected="false">7 Kysy</button>
+      <button role="tab" data-tab="kuva" aria-selected="true"><span class="ti" aria-hidden="true">🖼️</span>Kuva</button>
+      <button role="tab" data-tab="luonnos" aria-selected="false"><span class="ti" aria-hidden="true">✏️</span>Luonnos</button>
+      <button role="tab" data-tab="merkitse" aria-selected="false"><span class="ti" aria-hidden="true">📍</span>Merkitse</button>
+      <button role="tab" data-tab="ohje" aria-selected="false"><span class="ti" aria-hidden="true">📏</span>Mittaa</button>
+      <button role="tab" data-tab="varit" aria-selected="false"><span class="ti" aria-hidden="true">🎨</span>Värit</button>
+      <button role="tab" data-tab="valmis" aria-selected="false"><span class="ti" aria-hidden="true">🏁</span>Valmis</button>
+      <button role="tab" data-tab="kysy" aria-selected="false"><span class="ti" aria-hidden="true">💬</span>Kysy</button>
     </nav>
   </div>
 </header>
@@ -2705,7 +2749,7 @@ let drawerOn=false;
 function drawer(on){drawerOn=on;const v=$('#v-kysy');v.classList.toggle('drawer',on);document.body.classList.toggle('drawerOpen',on);if(on){v.hidden=false;$('#aiFab').textContent='✕ Sulje tekoäly'}else{v.hidden=tab!=='kysy';$('#aiFab').textContent='💬 Tekoäly'}$('#aiFab').hidden=tab==='kysy'&&!on}
 function show(t){if(t==='kysy'&&drawerOn)drawer(false);tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
  ['kuva','luonnos','merkitse','ohje','varit','valmis','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(t==='valmis')setTimeout(()=>{try{vmRender()}catch(e){console.error(e)}},20);if(t==='kuva')setTimeout(()=>{try{rfRender()}catch(e){console.error(e)}},20);if(t!=='luonnos')try{lnEtsOff()}catch(e){}if(t==='luonnos')setTimeout(()=>{try{lnRender()}catch(e){console.error(e)}},20);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';setTimeout(()=>{try{tchRender(t)}catch(e){console.error(e)}},40);
- if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit'){setTimeout(renderColors,30);setTimeout(()=>{try{tyyRender();matRender();hmRender();svRender()}catch(e){console.error(e)}},60)}}
+ if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit'){setTimeout(renderColors,30);setTimeout(()=>{try{tyyRender();matRender();hmRender();svRender()}catch(e){console.error(e)}},60)}try{hubRender(t);setTimeout(()=>hubRender(t),160)}catch(e){}}
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 {const fb=document.createElement('button');fb.id='aiFab';fb.textContent='💬 Tekoäly';fb.setAttribute('aria-label','Avaa tekoälykeskustelu');document.body.appendChild(fb);fb.onclick=()=>drawer(!drawerOn);$('#drClose').onclick=()=>drawer(false)}
 window.addEventListener('resize',()=>{if(tab==='merkitse')sizeEditor()});
@@ -4350,6 +4394,64 @@ function svRender(){const B=$('#svBody');if(!B)return;if(B.dataset.done){svTech(
  $('#svKo').addEventListener('toggle',()=>{if($('#svKo').open&&!$('#svK').dataset.i){$('#svK').dataset.i='1';svKInit()}});
  $('#svGo').onclick=()=>svAsk($('#svQ').value.trim());
  svTech()}
+
+/* ---------- osionäkymä (kortit) ---------- */
+const HUBC={
+ kuva:{h:['🖼️','Kuva','Valitse kuva, anna kankaan koko ja kokoa referenssit.','#2f5d8a'],t:{
+  methPanel:['🧰','Välineet ja mittaustavat','Kerro, mitä välineitä sinulla on','#7a5c3a'],
+  editPanel:['🪄','Muokkaa kuvaa','Suorista, rajaa ja säädä sävyjä','#6a4c93'],
+  'Näin ohjelma toimii':['📖','Näin ohjelma toimii','Välilehdet lyhyesti','#3f7d6e'],
+  rfPanel:['🗂️','Referenssit ja moodboard','Kokoa kuvat yhteen paikkaan','#b0573a']}},
+ luonnos:{h:['✏️','Luonnos','Ideasta sommitelmaksi. Inspiraatio, luonnostelu ja piirtämisen opas.','#8a4b25'],t:{
+  inspP:['✨','Inspiraatio','Päivän haaste, aiheideat ja mestariteokset','#c2873a'],
+  lnFlowP:['🧭','Työnkulku','Missä vaiheessa maalaus on','#3f7d6e'],
+  lnSrcP:['🌍','Mistä maalaat?','Valokuva, elävä malli tai mielikuvitus','#2f5d8a'],
+  piP:['📷','Maalausidea valokuvasta','Tyyli, tunnelma ja sommittelu','#b0573a'],
+  lnHelpP:['🔍','Kuva-apu luonnosteluun','Apuviivat ja muodot kuvan päällä','#5b6b2e'],
+  lnWaysP:['✍️','Luonnostelutavat','Miten oikeat maalarit luonnostelevat','#6a4c93'],
+  opP:['🧑‍🏫','Piirtämisen opas','Vaiheittain kuvin ja kysy opettajalta','#a23b4a'],
+  lnSkP:['🗒️','Omat luonnokset','Valokuvaa ja säilytä luonnoksesi','#7a5c3a']}},
+ merkitse:{h:['📍','Merkitse','Mittapisteet ja apuviivat kuvaan.','#a23b4a'],t:{}},
+ ohje:{h:['📏','Mittaa','Mitat kankaalle piste pisteeltä.','#3f7d6e'],t:{}},
+ varit:{h:['🎨','Värit ja maalaus','Suunnitelma, värit, siveltimet ja tekniikat.','#2b4f86'],t:{
+  plPanel:['🗺️','Maalaussuunnitelma','Kerrokset ja vaiheet järjestyksessä','#8a4b25'],
+  mtPanel:['🛠️','Maalaustyökalut','Sävyt, värit ja tarkistukset','#3f7d6e'],
+  hmPanel:['🌈','Väriharmoniat','Väriympyrä ja värien yhteispeli','#b0573a'],
+  tyPanel:['🖼️','Maalaustyylit','Impressionismista realismiin','#6a4c93'],
+  svPanel:['🖌️','Siveltimen käyttö','Vedot, tekniikat ja sivellintyypit','#a23b4a'],
+  'Omat värini':['🧪','Omat värini','Värisarjat ja tuubit','#c2873a'],
+  'Tummuuskartta pohjamaalaukseen':['◐','Tummuuskartta','Pohjamaalauksen valöörit','#5a4a3a'],
+  'Värialueet ja sekoitukset':['🎨','Värialueet ja sekoitukset','Mitä sekoitat mihinkin','#2f5d8a'],
+  dabPanel:['💧','Tarkista sekoitus','Vertaa väritäplää kuvaan','#3a7ca5'],
+  arPanel:['🧩','Aluerajat kankaalle','Valo, varjo ja värialueet','#5b6b2e'],
+  matPanel:['🛒','Materiaalit','Ostoslista ja tarvikkeet','#7a5c3a']}},
+ valmis:{h:['🏁','Valmis','Edistyminen, viimeistely ja oma taiteilijan polku.','#3f6b3a'],t:{
+  vmProgP:['📈','Edistyminen','Vaiheet ja kuvat matkan varrelta','#3f7d6e'],
+  vmFinP:['✨','Viimeistely','Lakkaus, signeeraus ja kehystys','#c2873a'],
+  vmPortP:['📁','Portfolio','Valmiit työt ja muistiinpanot','#2f5d8a'],
+  artP:['🏛️','Taiteen maailma','Taiteilijat, teokset ja aikakaudet','#6a4c93'],
+  vmOpiP:['🎓','Opi ja harjoittele','Harjoitukset ja oppimispolku','#a23b4a']}}
+};
+const HUBO={};let HUBALL=false;try{HUBALL=localStorage.getItem('pm_huball')==='1'}catch(e){}
+function hubKey(p){if(p.id)return p.id;const h=p.querySelector('h2,h3');return h?h.textContent.trim():''}
+function hubTileKey(t,p){const C=HUBC[t];if(!C)return null;if(p.id&&C.t[p.id])return p.id;const h=p.querySelector('h2,h3');const k=h?h.textContent.trim():'';return C.t[k]?k:null}
+function hubPanels(t){const sec=$('#v-'+t);return sec?[...sec.children].filter(e=>e.classList.contains('panel')&&!e.classList.contains('teach')):[]}
+function hubRender(t){const C=HUBC[t],sec=$('#v-'+t);if(!C||!sec)return;
+ let hero=sec.querySelector(':scope>.hubHero');if(!hero){hero=document.createElement('div');hero.className='hubHero';hero.style.setProperty('--hc',C.h[3]);hero.innerHTML=`<div class="hhIc" aria-hidden="true">${C.h[0]}</div><div class="hhTx"><h2>${C.h[1]}</h2><p>${C.h[2]}</p></div>`;sec.prepend(hero)}
+ const P=hubPanels(t),tp=P.filter(p=>hubTileKey(t,p));if(!tp.length)return;
+ let grid=sec.querySelector(':scope>.hubGrid');if(!grid){grid=document.createElement('div');grid.className='hubGrid';sec.insertBefore(grid,tp[0]);
+  grid.addEventListener('click',e=>{const b=e.target.closest('[data-hubk]');if(b){HUBO[t]=b.dataset.hubk;hubRender(t);window.scrollTo({top:0,behavior:'smooth'});return}if(e.target.closest('[data-huball]')){HUBALL=!HUBALL;try{localStorage.setItem('pm_huball',HUBALL?'1':'0')}catch(e){}hubRender(t)}})}
+ let back=sec.querySelector(':scope>.hubBack');if(!back){back=document.createElement('div');back.className='hubBack';back.innerHTML='<button class="btn" type="button">← Kaikki osiot</button><span class="hbT"></span>';back.querySelector('button').onclick=()=>{HUBO[t]=null;hubRender(t);setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),20)}}
+ let open=HUBO[t];const op=open&&tp.find(p=>hubTileKey(t,p)===open);if(open&&(!op||op.hidden)){open=HUBO[t]=null}
+ grid.innerHTML=tp.map(p=>{const k=hubTileKey(t,p),c=C.t[k];return p.hidden?'':`<button type="button" class="hubTile" data-hubk="${escH(k)}" style="--tc:${c[3]}"><span class="htIc" aria-hidden="true">${c[0]}</span><b>${c[1]}</b><span class="htD">${c[2]}</span></button>`}).join('')+`<button type="button" class="hubAll" data-huball>${HUBALL?'▲ Piilota osiot':'☰ Näytä kaikki osiot allekkain'}</button>`;
+ grid.classList.toggle('hubOff',!!open);
+ P.forEach(p=>{const k=hubTileKey(t,p);p.classList.toggle('hubOff',open?p!==op:(k?!HUBALL:false))});
+ sec.classList.toggle('hubFocus',!!open);
+ if(open){op.before(back);back.querySelector('.hbT').textContent=C.t[open][0]+' '+C.t[open][1];back.classList.remove('hubOff')}else back.classList.add('hubOff')}
+function hubReveal(el){try{const p=el.closest&&el.closest('section.view>.panel');if(!p||!p.classList.contains('hubOff'))return;const t=p.parentElement.id.slice(2);if(!HUBC[t])return;HUBO[t]=hubTileKey(t,p)||null;hubRender(t)}catch(e){}}
+(function(){const o=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){hubReveal(this);return o.apply(this,a)};
+ $$('nav.tabs button').forEach(b=>{b.addEventListener('click',()=>{if(b.dataset.tab===tab&&HUBO[tab]){HUBO[tab]=null}},true)});
+ setTimeout(()=>{Object.keys(HUBC).forEach(hubRender)},300)})();
 
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
