@@ -4,4 +4,4 @@ Selain- ja puhelinohjelma kuvan siirtämiseen kankaalle pistemittausmenetelmäll
 
 Toimii kokonaan ilman tekoälyä ja ilman nettiä (asennettava PWA). Tekoäly on valinnainen: Claude-, ChatGPT- tai Gemini-avain, tai jako mihin tahansa tekoälysovellukseen.
 
-Avaa: https://taddeus2.github.io/pistemittari/
+Avaa: https://taddeus2.github.io/maalarin-apuri/

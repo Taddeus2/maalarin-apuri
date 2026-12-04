@@ -283,7 +283,7 @@ body.drawerOpen{padding-bottom:58vh}
     </details>
     <details class="small">
       <summary>Ohjelmaksi puhelimeen</summary>
-      <p style="margin-top:6px">Avaa osoite taddeus2.github.io/pistemittari puhelimen selaimessa. iPhonessa: Jaa → <b>Lisää Koti-valikkoon</b>. Androidissa: valikko ⋮ → <b>Lisää aloitusnäyttöön</b>. Tietokoneella osoiterivin <b>Asenna</b>-nappi. Ohjelma toimii myös ilman nettiä ja päivittyy itsestään, kun netti on päällä. Kaikki laskenta tapahtuu laitteessa, eikä kuvaa lähetetä mihinkään, ellet itse jaa sitä tekoälylle.</p>
+      <p style="margin-top:6px">Avaa osoite taddeus2.github.io/maalarin-apuri puhelimen selaimessa. iPhonessa: Jaa → <b>Lisää Koti-valikkoon</b>. Androidissa: valikko ⋮ → <b>Lisää aloitusnäyttöön</b>. Tietokoneella osoiterivin <b>Asenna</b>-nappi. Ohjelma toimii myös ilman nettiä ja päivittyy itsestään, kun netti on päällä. Kaikki laskenta tapahtuu laitteessa, eikä kuvaa lähetetä mihinkään, ellet itse jaa sitä tekoälylle.</p>
     </details>
   </div>
   <div class="panel" id="rfPanel">
@@ -486,6 +486,7 @@ body.drawerOpen{padding-bottom:58vh}
    <h2>Maalaustyylit</h2>
    <div id="tyBody"></div>
   </div>
+  <div class="panel" id="svPanel"><h2>🖌️ Siveltimen käyttö</h2><div id="svBody"></div></div>
   <div class="panel" id="matPanel">
    <h2>Materiaalit ja ostoslista</h2>
    <div id="matBody"></div>
@@ -2704,7 +2705,7 @@ let drawerOn=false;
 function drawer(on){drawerOn=on;const v=$('#v-kysy');v.classList.toggle('drawer',on);document.body.classList.toggle('drawerOpen',on);if(on){v.hidden=false;$('#aiFab').textContent='✕ Sulje tekoäly'}else{v.hidden=tab!=='kysy';$('#aiFab').textContent='💬 Tekoäly'}$('#aiFab').hidden=tab==='kysy'&&!on}
 function show(t){if(t==='kysy'&&drawerOn)drawer(false);tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
  ['kuva','luonnos','merkitse','ohje','varit','valmis','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(t==='valmis')setTimeout(()=>{try{vmRender()}catch(e){console.error(e)}},20);if(t==='kuva')setTimeout(()=>{try{rfRender()}catch(e){console.error(e)}},20);if(t!=='luonnos')try{lnEtsOff()}catch(e){}if(t==='luonnos')setTimeout(()=>{try{lnRender()}catch(e){console.error(e)}},20);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';setTimeout(()=>{try{tchRender(t)}catch(e){console.error(e)}},40);
- if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit'){setTimeout(renderColors,30);setTimeout(()=>{try{tyyRender();matRender();hmRender()}catch(e){console.error(e)}},60)}}
+ if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit'){setTimeout(renderColors,30);setTimeout(()=>{try{tyyRender();matRender();hmRender();svRender()}catch(e){console.error(e)}},60)}}
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 {const fb=document.createElement('button');fb.id='aiFab';fb.textContent='💬 Tekoäly';fb.setAttribute('aria-label','Avaa tekoälykeskustelu');document.body.appendChild(fb);fb.onclick=()=>drawer(!drawerOn);$('#drClose').onclick=()=>drawer(false)}
 window.addEventListener('resize',()=>{if(tab==='merkitse')sizeEditor()});
@@ -4169,6 +4170,186 @@ function opRender(){const B=$('#opBody');if(!B||B.dataset.done)return;B.dataset.
  $('#opAskT').onclick=()=>{const T=OPAS.find(x=>x.id===OPC.id);$('#opQ').value=`Kerro lisää aiheesta "${T.n}", erityisesti vaiheesta "${T.s[OPC.i][0]}". Mitä virheitä aloittelijat tekevät ja miten harjoittelen?`;$('#opQ').focus()};
  $('#opGo').onclick=()=>opAsk($('#opQ').value.trim());B.querySelectorAll('[data-opq]').forEach(b=>b.onclick=()=>{$('#opQ').value=b.dataset.opq;opAsk(b.dataset.opq)});
  $('#opImg').checked=!!work;opDraw()}
+
+/* ---------- siveltimen käyttö ---------- */
+let SVSEED=1;function svR(){SVSEED=(SVSEED+0x6D2B79F5)|0;let t=SVSEED;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+function svHex(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function svMix(a,b,t){const A=svHex(a),B=svHex(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function svSh(col,d){const A=svHex(col);return `rgb(${A.map(v=>Math.max(0,Math.min(255,Math.round(v+d*255)))).join(',')})`}
+function svN(x,y){return .5+.3*Math.sin(x*.9+Math.sin(y*.7)*2)*Math.sin(y*1.9)+.2*Math.abs(Math.sin(x*12.9898+y*78.233)*43758.5453%1)}
+function svBg(c,W,H,col){c.fillStyle=col||'#efe9dc';c.fillRect(0,0,W,H);c.globalAlpha=.06;c.strokeStyle='#7a6a50';c.lineWidth=.6;for(let x=0;x<W;x+=3){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}for(let y=0;y<H;y+=3){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}c.globalAlpha=1}
+/* polyline -> tiheä pisteistö */
+function svPath(P,st){const o=[];for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/(st||1.5)));for(let k=0;k<n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}o.push(P[P.length-1]);return o}
+function svCurve(x0,y0,cx,cy,x1,y1,n){const o=[];n=n||40;for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*x0+2*u*t*cx+t*t*x1,u*u*y0+2*u*t*cy+t*t*y1])}return o}
+/* harjasveto: jokainen harjas jättää oman jälkensä, maali loppuu matkalla */
+function svStroke(c,P,o){o=Object.assign({w:16,col:'#2b4a7a',load:1,dry:.004,n:14,ang:null,wf:()=>1,tex:0,alpha:.9,jit:.12,lw:1.5},o);const p=svPath(P),N=o.n;
+ for(let i=0;i<N;i++){let a=o.load*(.75+.5*svR());const d=(svR()-.5)*o.jit,cs=svSh(o.col,d),of=(i/(N-1||1)-.5)+(svR()-.5)*.04;let pv=null;
+  for(let k=0;k<p.length;k++){const t=k/(p.length-1),q=p[Math.min(k+1,p.length-1)],r=p[Math.max(k-1,0)];let dx=q[0]-r[0],dy=q[1]-r[1];const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
+   const an=typeof o.ang==='function'?o.ang(t):o.ang,ax=an==null?[-dy,dx]:[Math.cos(an),Math.sin(an)],w=o.w*o.wf(t),pos=[p[k][0]+ax[0]*of*w,p[k][1]+ax[1]*of*w];
+   a-=o.dry*1.5*(1+svR()*.6);const ok=a>0&&svR()<Math.min(1,a/.3)&&(o.tex===0||svN(pos[0],pos[1])<a*1.3+(1-o.tex)*.8);
+   if(ok&&pv){c.globalAlpha=o.alpha*Math.min(1,a*1.6+.15);c.strokeStyle=cs;c.lineWidth=Math.max(.7,w/N*o.lw);c.lineCap='round';c.beginPath();c.moveTo(pv[0],pv[1]);c.lineTo(pos[0],pos[1]);c.stroke()}
+   pv=ok?pos:null}}c.globalAlpha=1}
+function svDab(c,x,y,r,col){for(let i=0;i<14;i++){const a=svR()*6.28,d=Math.sqrt(svR())*r;c.globalAlpha=.75+svR()*.25;c.fillStyle=svSh(col,(svR()-.5)*.12);c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d*.8,.8+svR()*1.4,0,6.28);c.fill()}c.globalAlpha=1}
+function svLbl(c,x,y,t){c.font='600 11px system-ui,sans-serif';c.fillStyle='#5a4a3a';c.fillText(t,x,y)}
+function svArea(c,x,y,w,h,col,ang){for(let yy=y;yy<y+h;yy+=7)svStroke(c,[[x,yy],[x+w,yy+(svR()-.5)*3]],{w:12,col,load:1.4,dry:.001,n:12,ang:ang==null?Math.PI/2:ang,alpha:.95,jit:.06})}
+
+const SVT=[
+ {id:'lape',n:'Lappeellaan, kevyesti märän päälle',ic:'🖌️',
+  how:'Lataa sivellin reilusti maalilla molemmilta puolilta. Laske sivellin lähes vaakaan, niin että koko lape koskettaa pintaa. Vedä yksi rauhallinen veto kevyellä otteella: maali liukuu siveltimestä alla olevan märän maalin päälle. Nosta sivellin pois ja jätä veto rauhaan.',
+  jalki:'Puhdas, kerroksellinen väri. Uusi väri jää alla olevan päälle eikä sekoitu siihen. Veto näyttää varmalta ja tuoreelta.',
+  kayta:'Valoalueet ja korostukset märän pohjan päälle, alla prima -maalaus, pinnan värivaihtelut, viimeiset varmat vedot. Hyvä perusveto lähes kaikkeen.',
+  ala:'Jos painat liikaa, kaivat alla olevan maalin esiin ja väri samenee. Jos käytät vain tätä, pinta voi tuntua tasaiselta ja mekaaniselta.',
+  med:{vesi:'Vesiväreillä vastaava on märkää märälle: väri leviää pehmeästi. Kevyt, kostea sivellin ilman painamista.',akryyli:'Akryyli kuivuu nopeasti. Tee veto heti tai käytä hidastinta, muuten veto tarttuu puolikuivaan pintaan.'},
+  draw(c){svArea(c,10,12,140,92,'#3c5a80');svArea(c,170,12,140,92,'#3c5a80');
+   svStroke(c,svCurve(20,60,80,40,140,58),{w:26,col:'#f1d27a',load:1.6,dry:.0015,n:18,alpha:.97,jit:.05});
+   svStroke(c,svCurve(180,60,240,40,300,58),{w:26,col:svMix('#f1d27a','#3c5a80',.45),load:1.2,dry:.004,n:18,alpha:.85,jit:.2});
+   svStroke(c,svCurve(185,62,240,44,296,60),{w:22,col:'#3c5a80',load:.6,dry:.006,n:8,alpha:.6});
+   svLbl(c,14,122,'kevyt paino: puhdas väri');svLbl(c,172,122,'liikaa painoa: väri samenee')}},
+ {id:'karki',n:'Kärjellä',ic:'✒️',
+  how:'Pidä pyöreää sivellintä pystymmässä ja kosketa pintaa vain kärjellä. Paina vedon alussa ja kevennä lopussa, niin viiva ohenee.',
+  jalki:'Ohut, eläväpaksuinen viiva, joka voi ohentua tyhjiin.',
+  kayta:'Oksat, ruohonkorret, hiukset, mastot, köydet, ääriviivat ja viimeiset pienet yksityiskohdat.',
+  ala:'Ei isoihin alueisiin. Kun koko maalaus tehdään kärjellä, siitä tulee näpertelevä ja levoton, kuin lyijykynällä väritetty.',
+  draw(c){svBg(c,320,130,'#eae3d2');for(let i=0;i<6;i++){const x=40+i*45;svStroke(c,svCurve(x,115,x+(svR()-.5)*40,60,x+(svR()-.5)*60,12),{w:7,col:'#3a2a1c',n:6,load:1.2,dry:.002,wf:t=>Math.max(.05,1-t*.95),alpha:.95})}}},
+ {id:'syrja',n:'Syrjällä (litteän siveltimen reuna)',ic:'📏',
+  how:'Käännä litteä sivellin niin, että vain kapea reuna koskettaa pintaa, ja vedä reunan suuntaan.',
+  jalki:'Terävä, suora ja ohut viiva tai terävä reuna kahden värialueen välille.',
+  kayta:'Horisontti, rakennusten kulmat, mastot, ikkunanpuitteet ja kaikki kohdat, joihin tarvitaan kova reuna.',
+  ala:'Liian monet terävät reunat tekevät kuvasta jäykän. Säästä terävät reunat kohtiin, joihin haluat katseen.',
+  draw(c){svBg(c,320,130,'#eae3d2');svStroke(c,[[20,40],[150,40]],{w:22,col:'#7a3b2e',n:16,ang:Math.PI/2,load:1.4,dry:.002});svStroke(c,[[20,80],[150,80]],{w:22,col:'#7a3b2e',n:16,ang:0,load:1.4,dry:.002,lw:3});
+   svStroke(c,[[200,115],[200,15]],{w:22,col:'#2e3b55',n:16,ang:Math.PI/2,load:1.4,dry:.002,lw:3});svStroke(c,[[235,115],[290,20]],{w:22,col:'#2e3b55',n:16,ang:Math.atan2(-95,55),load:1.4,dry:.002,lw:3});
+   svLbl(c,22,22,'lape');svLbl(c,22,103,'syrjä');svLbl(c,210,122,'syrjä pysty ja vino')}},
+ {id:'kaanto',n:'Kääntö vedon aikana',ic:'🌀',
+  how:'Aloita litteä tai kissankieli lappeellaan ja käännä sivellintä sormissa vedon aikana, niin että lopussa vain reuna koskettaa pintaa.',
+  jalki:'Leveästä kapeaan muuttuva muoto: lehti, terälehti, nauha, aallonharja.',
+  kayta:'Lehdet, kukat, verhojen ja kankaiden laskokset, aallot, pilvien reunat.',
+  ala:'Jos jokainen lehti tehdään samalla kääntöliikkeellä, ne näyttävät leimasimella painetuilta. Vaihtele kokoa ja suuntaa.',
+  draw(c){svBg(c,320,130,'#eae3d2');[[30,95,0],[110,100,.4],[190,90,-.2],[250,100,.2]].forEach(([x,y,r],i)=>svStroke(c,svCurve(x,y,x+30,y-60-i*4,x+60,y-50),{w:24,col:i%2?'#4e7a3a':'#6a8f3c',n:16,ang:t=>Math.PI/2+r-t*1.4,load:1.4,dry:.002}))}},
+ {id:'kuiva',n:'Kuivasivellin',ic:'🌾',
+  how:'Ota hyvin vähän maalia ja pyyhi sivellintä vielä rättiin. Vedä kevyesti lappeellaan kuivan pohjan yli.',
+  jalki:'Rikkonainen, rosoinen jälki, joka tarttuu vain kankaan kohoumiin. Alla oleva väri näkyy läpi.',
+  kayta:'Auringon kimallus vedessä, puun syyt, vanha seinä, kallion pinta, kuiva ruoho, hiusten valo.',
+  ala:'Ei sileisiin pintoihin, kuten ihoon tai taivaaseen. Märälle pohjalle se ei toimi, koska märkä maali vain tahraantuu.',
+  med:{vesi:'Vesiväreillä kuivasivellin toimii erittäin hyvin karhealla paperilla.'},
+  draw(c){svArea(c,0,0,320,130,'#24405e');for(let j=0;j<3;j++)svStroke(c,[[20+j*6,50+j*6],[300-j*20,52+j*6]],{w:30,col:'#f6e7b0',n:44,load:.7,dry:.0012,tex:1,alpha:.9,lw:1});for(let j=0;j<2;j++)svStroke(c,[[40,95+j*7],[260,94+j*7]],{w:22,col:'#d9e2ea',n:32,load:.55,dry:.0014,tex:1,alpha:.85,lw:1})}},
+ {id:'hankaus',n:'Hankaus (scumbling)',ic:'🌫️',
+  how:'Hiero ohut, peittävä ja yleensä vaaleampi kerros pienin pyörivin liikkein kuivan, tummemman kerroksen päälle, niin että alla oleva näkyy osittain.',
+  jalki:'Utuinen, pehmeä ja ilmava pinta. Väri värähtelee, koska kaksi kerrosta näkyy yhtä aikaa.',
+  kayta:'Usva, sumu, ilmaperspektiivi kaukana, pölyinen valo, pehmeät taustat.',
+  ala:'Ei syviin varjoihin, joissa se tekee pinnasta sameaa ja liitumaista.',
+  draw(c){svBg(c,320,130,'#eae3d2');c.fillStyle='#5a3e5e';c.fillRect(10,10,300,100);c.fillStyle='#2e2a40';c.beginPath();c.moveTo(10,110);c.lineTo(80,50);c.lineTo(150,95);c.lineTo(220,40);c.lineTo(310,100);c.lineTo(310,110);c.fill();
+   for(let k=0;k<40;k++){const cx=170+svR()*130,cy=20+svR()*80,z=[];for(let i=0;i<=30;i++){const a=i*.5;z.push([cx+Math.cos(a)*(6+i*.25),cy+Math.sin(a)*(4+i*.2)])}svStroke(c,z,{w:12,col:'#d8c8d6',n:14,load:.8,dry:.002,tex:.9,alpha:.16,lw:1.4})}svLbl(c,14,124,'vasen: ei hankausta');svLbl(c,190,124,'oikea: hankaus')}},
+ {id:'hai',n:'Häivytys',ic:'☁️',
+  how:'Maalaa kaksi väriä vierekkäin märkinä. Vedä puhtaalla, kuivalla siveltimellä kevyesti rajan yli edestakaisin muutaman kerran ja lopeta ajoissa.',
+  jalki:'Pehmeä siirtymä värista toiseen. Pyöreys ja ilma.',
+  kayta:'Taivaan liukuvärit, pyöreät muodot kuten poski tai omena, kaukaiset reunat, valon pehmeä taittuminen.',
+  ala:'Liika häivytys tekee maalauksesta muovisen ja elottoman, ja väri harmaantuu. Jätä osa reunoista teräviksi.',
+  draw(c){svBg(c,320,130,'#eae3d2');svArea(c,10,12,70,95,'#e48a3c');svArea(c,82,12,70,95,'#4a6aa0');svArea(c,170,12,70,95,'#e48a3c');svArea(c,240,12,70,95,'#4a6aa0');
+   for(let x=206;x<276;x+=3)for(let y=12;y<107;y+=6){const t=Math.max(0,Math.min(1,(x-206+(svR()-.5)*10)/70));svStroke(c,[[x,y],[x+6,y+(svR()-.5)*2]],{w:8,col:svMix('#e48a3c','#4a6aa0',t*t*(3-2*t)),n:6,load:1,dry:.002,alpha:.55,ang:Math.PI/2+(svR()-.5)})}
+   svLbl(c,14,124,'kova reuna');svLbl(c,174,124,'häivytetty reuna')}},
+ {id:'impasto',n:'Impasto (paksu maali)',ic:'🧈',
+  how:'Ota paljon maalia jäykällä harjassiveltimellä tai palettiveitsellä ja aseta se paikalleen yhdellä vedolla. Älä silittele.',
+  jalki:'Kohokuvio, joka heittää omaa varjoaan ja nappaa valoa. Väri on kirkas ja tuntuu läheltä.',
+  kayta:'Kirkkaimmat valot ja korostukset, lähimmät kohteet, aurinko vedessä, kukat etualalla.',
+  ala:'Ei varjoihin eikä kaukaisiin alueisiin: paksu maali tuo kohteen eteen. Öljyissä paksun pitää tulla vasta lopussa (rasva laihan päälle).',
+  med:{vesi:'Vesiväreillä impastoa ei ole. Valo syntyy jättämällä paperi valkoiseksi.',akryyli:'Akryylissä impastogeeli auttaa ja säästää maalia.'},
+  draw(c){svBg(c,320,130,'#eae3d2');[[20,40,'#e8a33c'],[30,80,'#f5d36a'],[160,50,'#f8f0d8'],[170,90,'#e8a33c']].forEach(([x,y,col])=>{const P=svCurve(x,y,x+60,y-20,x+130,y+5);c.save();c.translate(2,2.5);svStroke(c,P,{w:26,col:'#6a5030',n:14,load:2,dry:.0005,alpha:.45});c.restore();svStroke(c,P,{w:26,col,n:16,load:2,dry:.0005,alpha:1,jit:.08,lw:1.8});c.save();c.translate(-1,-1.2);svStroke(c,P,{w:22,col:'#ffffff',n:7,load:.8,dry:.004,alpha:.5,lw:.6});c.restore()})}},
+ {id:'taputus',n:'Taputus ja tupsutus',ic:'🌳',
+  how:'Napauta sivellintä pystysuoraan tai kevyesti vinossa pintaan, älä vedä. Kuluneet, harottavat siveltimet toimivat parhaiten.',
+  jalki:'Rikkonaisia täpliä ja tupsuja, joista syntyy kuvio.',
+  kayta:'Lehvästö, pensaat, kukkaniityt, sammal, vaahto, sorapinta.',
+  ala:'Jos koko puu taputetaan samalla siveltimellä samaan suuntaan, siitä tulee vaahtomuovipallo. Jätä aukkoja, joista taivas näkyy, ja tee valo- ja varjopuolelle eri sävyt.',
+  draw(c){svBg(c,320,130,'#dfe8ee');for(let i=0;i<140;i++){const a=svR()*6.28,r=Math.sqrt(svR())*48,x=160+Math.cos(a)*r*1.4,y=55+Math.sin(a)*r,top=y<55;const col=top?(svR()<.5?'#7fa04a':'#a6c05a'):(svR()<.5?'#3f5e2c':'#2e4622');svDab(c,x,y,4+svR()*4,col)}svStroke(c,[[160,128],[160,80]],{w:9,col:'#4a3424',n:8,load:1.5,dry:.001})}},
+ {id:'murto',n:'Murrettu väri (vierekkäiset vedot)',ic:'🎨',
+  how:'Älä sekoita väriä valmiiksi paletilla. Laita lyhyitä vetoja eri väreistä vierekkäin, niin silmä sekoittaa ne katsoessa.',
+  jalki:'Värähtelevä, valoisa pinta, joka on eläväisempi kuin tasainen sekoitettu väri.',
+  kayta:'Valon välke, vesi, kesäinen kasvillisuus, impressionistinen tyyli, värikkäät varjot.',
+  ala:'Jos värit ovat sävyiltään (vaaleudeltaan) liian erilaisia, pinta muuttuu levottomaksi täpläksi. Pidä vierekkäiset vedot samassa sävyssä.',
+  draw(c){svBg(c,320,130,'#eae3d2');c.fillStyle='#7f9a6a';c.fillRect(10,12,140,95);const C=['#9ab05a','#6f8fb0','#c9a04a','#7fa07a','#a68fb0'];for(let y=14;y<104;y+=9)for(let x=172;x<300;x+=14){svStroke(c,[[x,y],[x+11,y+(svR()-.5)*4]],{w:8,col:C[Math.floor(svR()*C.length)],n:7,load:1.2,dry:.004,alpha:.95})}svLbl(c,14,124,'sekoitettu valmiiksi');svLbl(c,172,124,'vierekkäiset vedot')}},
+ {id:'muoto',n:'Muodon mukaiset vedot',ic:'🍎',
+  how:'Anna vedon suunnan kulkea muodon pinnan mukaan: pyöreän ympäri, nurmikolla pystyyn, vedessä vaakaan, kankaassa laskosten suuntaan.',
+  jalki:'Vedot kertovat muodosta ilman ylimääräistä varjostusta. Kohde tuntuu kolmiulotteiselta.',
+  kayta:'Pyöreät esineet, kasvot, kädet, vesi ja maasto. Klassinen tapa, jota esimerkiksi Sargent käytti mestarillisesti.',
+  ala:'Taivas ja tausta kannattaa usein maalata rauhallisemmin, jotta ne pysyvät taustalla.',
+  draw(c){svBg(c,320,130,'#eae3d2');c.fillStyle='#b8452e';c.beginPath();c.arc(70,62,44,0,6.28);c.fill();svLbl(c,22,124,'täyttö ilman suuntaa');
+   c.fillStyle='#9a3020';c.beginPath();c.arc(230,62,44,0,6.28);c.fill();for(let k=0;k<11;k++){const f=k/10,r=42*(1-f*.85),cx=230-f*14,cy=62-f*14,P=[],a0=svR()*6.28;for(let i=0;i<=40;i++){const a=a0+i*.16;P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}svStroke(c,P,{w:8,col:svMix('#6a1e14','#f2925c',f),n:9,load:1.6,dry:.0015,alpha:.95})}
+   svDab(c,212,40,5,'#fde0c0');svLbl(c,190,124,'vedot kiertävät muotoa')}},
+ {id:'lasuuri',n:'Lasuuri (ohut läpikuultava kerros)',ic:'🍷',
+  how:'Ohenna läpikuultava väri, esimerkiksi crimson, ultramariini tai burnt umber, öljyissä maalausmediumilla. Vedä ohut kerros pehmeällä siveltimellä täysin kuivan kerroksen päälle.',
+  jalki:'Syvä, hehkuva väri, joka muuttaa alla olevaa sävyä mutta säilyttää sen muodot.',
+  kayta:'Varjojen syventäminen, värin lämmittäminen tai viilentäminen, hehkuvat punaiset ja siniset, koko maalauksen yhtenäistäminen.',
+  ala:'Ei märän päälle. Peittävät värit, kuten titaanivalkoinen ja kadmiumvärit, eivät sovi lasuuriksi, koska ne samentavat.',
+  med:{vesi:'Vesiväreissä lasuuri on perustekniikka: ohut kerros kuivan päälle.',akryyli:'Akryylissä lasuuri onnistuu hyvin lasuurimediumilla, ja kerros kuivuu minuuteissa.'},
+  draw(c){svBg(c,320,130,'#eae3d2');for(const x0 of [14,170]){c.fillStyle='#d9d2c0';c.fillRect(x0,12,136,95);c.fillStyle='#8a8070';c.beginPath();c.arc(x0+50,60,26,0,6.28);c.fill();c.fillStyle='#b0a690';c.fillRect(x0+85,30,30,60)}c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.55;c.fillStyle='#c23a3a';c.fillRect(170,12,136,95);c.restore();svLbl(c,14,124,'kuivunut pohja');svLbl(c,172,124,'+ crimson-lasuuri')}},
+ {id:'raaputus',n:'Raaputus (sgraffito)',ic:'🪡',
+  how:'Raaputa märkään maaliin siveltimen varrella, palettiveitsen kärjellä tai hammastikulla, niin että alla oleva vaalea pohja paljastuu.',
+  jalki:'Teräviä, ohuita ja vaaleita viivoja, joita siveltimellä olisi vaikea tehdä.',
+  kayta:'Ruohonkorret valoa vasten, hiukset, oksien valot, puun syyt, allekirjoitus.',
+  ala:'Toimii vain, kun alla on vaalea ja kuiva kerros. Käytä säästeliäästi, korostuksena.',
+  draw(c){svBg(c,320,130,'#f0e6c8');svArea(c,10,30,300,90,'#3e5a2a');for(let i=0;i<40;i++){const x=15+svR()*290;c.strokeStyle='#e8dcb0';c.lineWidth=1.1;c.beginPath();c.moveTo(x,120);c.quadraticCurveTo(x+(svR()-.5)*10,90,x+(svR()-.5)*24,50+svR()*30);c.stroke()}}}
+];
+const SVB=[
+ {n:'Litteä (flat)',d:'Pitkät harjakset, suora pää.',k:'Isot alueet, lape- ja syrjävedot, terävät reunat, rakennukset.',draw:(c,x)=>svStroke(c,[[x,40],[x+60,42]],{w:18,col:'#2e3b55',n:14,ang:Math.PI/2,load:1.4,dry:.002})},
+ {n:'Pyöreä (round)',d:'Suippo kärki.',k:'Viivat, oksat, yksityiskohdat ja paineella vaihtuva viiva.',draw:(c,x)=>svStroke(c,svCurve(x,48,x+30,26,x+62,40),{w:10,col:'#2e3b55',n:8,load:1.4,dry:.002,wf:t=>.2+Math.sin(Math.PI*t)*.9})},
+ {n:'Kissankieli (filbert)',d:'Litteä, mutta pyöristetty pää.',k:'Monipuolisin: pehmeät reunat, lehdet, kasvot, häivytys. Hyvä ensimmäinen sivellin.',draw:(c,x)=>svStroke(c,[[x,40],[x+60,41]],{w:18,col:'#2e3b55',n:14,ang:Math.PI/2,load:1.4,dry:.002,wf:t=>Math.min(1,.45+Math.sin(Math.PI*t)*1.1)})},
+ {n:'Lyhyt litteä (bright)',d:'Lyhyet, jäykät harjakset.',k:'Lyhyet ja tarkat vedot, paksu maali ja impasto.',draw:(c,x)=>{for(let i=0;i<3;i++)svStroke(c,[[x+i*22,40],[x+i*22+16,41]],{w:14,col:'#2e3b55',n:12,ang:Math.PI/2,load:2,dry:.001})}},
+ {n:'Viuhka (fan)',d:'Harjakset viuhkana.',k:'Ruoho, lehvästön tekstuuri, kevyt pehmennys. Helposti maneeri: käytä vähän.',draw:(c,x)=>{for(let i=0;i<9;i++)svStroke(c,[[x+i*7,58],[x+i*7+(i-4)*1.5,22+svR()*10]],{w:2,col:'#3e5a2a',n:2,load:1,dry:.008})}},
+ {n:'Riggeri (liner)',d:'Hyvin pitkät, ohuet karvat.',k:'Pitkät tasaiset viivat: köydet, mastot, oksat, ruohonkorret.',draw:(c,x)=>svStroke(c,svCurve(x,56,x+20,20,x+64,30),{w:3,col:'#2e3b55',n:3,load:1.5,dry:.001})},
+ {n:'Kulmasivellin',d:'Vinosti leikattu pää.',k:'Kulmat, kapeat kohdat ja vaihtuvaleveä veto yhdellä siveltimellä.',draw:(c,x)=>svStroke(c,[[x,40],[x+60,40]],{w:18,col:'#2e3b55',n:14,ang:Math.PI/3,load:1.4,dry:.002})},
+ {n:'Pehmeä häivytys (mop)',d:'Iso, pehmeä ja pörröinen.',k:'Häivytys ja lasuurit. Vesiväreillä isot märät alueet.',draw:(c,x)=>{c.save();c.filter='blur(3px)';svStroke(c,[[x,40],[x+60,40]],{w:20,col:'#2e3b55',n:14,load:.8,dry:.002,alpha:.6});c.restore()}}
+];
+const SVOP=`<p><b>Olet oikeassa:</b> lappeellaan, reilusti maalia ja kevyellä otteella märän päälle on paras perusveto. Se tuottaa puhtaan värin, eikä alla oleva maali sotkeennu. Useimmat aloittelijat maalaavat kärjellä kuin lyijykynällä, joten lapeveto on iso askel eteenpäin.</p>
+<p>Jos sitä kuitenkin käyttää kaikkeen, maalaus alkaa näyttää tasaiselta. Elävä maalaus syntyy vaihtelusta. Minun ohjeeni ovat nämä:</p>
+<ol><li><b>Iso ensin, pieni lopussa.</b> Aloita isoimmalla siveltimellä, joka tuntuu liian isolta, ja pidä se kädessä pidempään kuin luulet. Pieni sivellin vasta viimeiseen kymmenesosaan.</li>
+<li><b>Vaihtele reunoja.</b> Terävä reuna sinne, minne katseen pitää mennä, pehmeä tai kadonnut reuna muualle. Tämä on mielestäni suurin ero harrastajan ja ammattilaisen maalauksen välillä.</li>
+<li><b>Ohut varjoissa, paksu valoissa.</b> Varjot ohuesti ja läpikuultavasti, valot paksusti ja peittävästi. Paksu maali tuo kohteen eteen.</li>
+<li><b>Yksi veto ja jätä.</b> Älä silittele vetoa, kun se on paikallaan. Jokainen ylimääräinen hipaisu vie tuoreutta. Jos veto meni pieleen, pyyhi se pois ja tee uusi.</li>
+<li><b>Vedon suunta kertoo muodon.</b> Pyöreän ympäri, veden vaakaan, ruohon pystyyn.</li>
+<li><b>Puhdista sivellin usein</b> tai käytä eri siveltimiä vaaleille ja tummille. Likainen sivellin on yleisin syy sameisiin väreihin.</li>
+<li><b>Säästä erikoistekniikat.</b> Kuivasivellin, raaputus, viuhka ja impasto toimivat mausteina pienellä alueella. Jos niitä on joka puolella, ne muuttuvat maneereiksi.</li></ol>
+<p class="small muted">Lyhyesti: lapeveto on maalauksen runko. Reunojen, paksuuden ja koon vaihtelu tekee siitä elävän.</p>`;
+const SVF=[['Paino','Kevyt paino jättää värin päälle. Kova paino sekoittaa sen alla olevaan ja levittää vedon.'],['Maalin määrä','Paljon maalia antaa sileän, peittävän ja varman vedon. Vähän maalia antaa rosoisen kuivasivellinjäljen.'],['Maalin juoksevuus','Juokseva maali antaa sileän ja liukuvan vedon. Jäykkä maali antaa tekstuurin ja harjasten jäljen.'],['Siveltimen kulma','Lappeellaan veto on leveä ja pehmeä. Pystyssä tai syrjällä veto on kapea ja tarkka.'],['Vedon nopeus','Nopea veto on elävä ja hieman rikkonainen. Hidas veto on tasainen ja hallittu, joskus jäykkä.'],['Ote varresta','Kaukaa varresta pidetty sivellin antaa vapaat ja rennot vedot isoihin alueisiin. Läheltä pidetty antaa tarkkuuden yksityiskohtiin.']];
+let SVSEL='lape';
+function svDraw(cv,fn){const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);SVSEED=7;svBg(c,cv.width/2,cv.height/2);fn(c)}
+function svTech(){const T=SVT.find(t=>t.id===SVSEL)||SVT[0],m=planGet().m,B=$('#svTech');if(!B)return;
+ B.innerHTML=`<canvas id="svCv" width="640" height="260" style="width:100%;max-width:520px;border-radius:8px;border:1px solid var(--line);display:block"></canvas>
+ <h3 style="margin:8px 0 2px">${T.ic} ${T.n}</h3>
+ <p><b>Näin:</b> ${T.how}</p><p><b>Jälki:</b> ${T.jalki}</p><p><b>✓ Käytä:</b> ${T.kayta}</p><p><b>✗ Varo:</b> ${T.ala}</p>${T.med&&T.med[m]?`<p class="note">${T.med[m]}</p>`:''}`;
+ svDraw($('#svCv'),T.draw)}
+function svAsk(q){const m=$('#svMsg'),P=planGet(),full=`Olet kokenut maalauksen opettaja. Vastaa suomeksi käytännönläheisesti siveltimen käytöstä: miten sivellintä pidetään, millä kulmalla ja paineella, paljonko maalia, ja millaista jälkeä syntyy. Kerro myös, milloin tekniikkaa ei kannata käyttää, ja anna yksi lyhyt harjoitus. Maalaan ${({oljy:'öljyväreillä',akryyli:'akryyleillä',vesi:'vesiväreillä'})[P.m]}. Mainitse vain asioita, joista olet varma. Älä muuta ohjelman tietoja äläkä käytä työkaluja.
+\nKysymykseni: ${q}`;
+ if(!aiReady()){const fb=()=>{m.innerHTML='Tekoälyä ei ole valittu ohjelmassa. Kopioi kysymys alta ja liitä se tekoälylle, tai valitse tekoäly 7 Kysy -välilehden asetuksista.<textarea rows="5" style="width:100%;margin-top:6px"></textarea>';m.querySelector('textarea').value=full};try{navigator.clipboard.writeText(full).then(()=>{m.textContent='Tekoälyä ei ole valittu ohjelmassa. Kysymys kopioitiin: liitä se tekoälylle, esimerkiksi Claudelle.'},fb)}catch(e){fb()}return}
+ const ref=$('#aRef').checked;$('#aRef').checked=false;$('#askBox').value=full;aiwShow='🖌️ '+q;drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500);m.textContent='Kysymys lähetetty. Vastaus tulee tekoälyikkunaan.'}
+/* kokeilualusta */
+let SVK={p:[],down:false};
+function svKInit(){const cv=$('#svK');if(!cv)return;const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);SVSEED=3;svBg(c,cv.width/2,cv.height/2);
+ const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*(cv.width/2)/r.width,(e.clientY-r.top)*(cv.height/2)/r.height]};
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);SVK={p:[pt(e)],down:true}};
+ cv.onpointermove=e=>{if(!SVK.down)return;const q=pt(e),l=SVK.p[SVK.p.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])<3)return;SVK.p.push(q);c.globalAlpha=.25;c.strokeStyle='#888';c.lineWidth=1;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(q[0],q[1]);c.stroke();c.globalAlpha=1};
+ cv.onpointerup=cv.onpointercancel=()=>{if(!SVK.down)return;SVK.down=false;if(SVK.p.length<2)return;const b=$('#svKb').value,pr=+$('#svKp').value,ld=+$('#svKl').value,col=$('#svKc').value,w=(b==='round'?6:b==='rigger'?2:16)*(.6+pr*.25);
+  const o={w,col,n:b==='rigger'?3:b==='round'?8:14,load:ld<2?.8:ld*.45,dry:ld<2?.0015:.002,tex:ld<2?1:0,alpha:.95};if(b==='flat')o.ang=Math.PI/2;if(b==='edge'){o.ang=0;o.lw=3}if(b==='round')o.wf=t=>.25+Math.sin(Math.PI*t)*.85;svStroke(c,SVK.p,o)};
+ $('#svKclr').onclick=()=>{SVSEED=3;svBg(c,cv.width/2,cv.height/2)}}
+function svRender(){const B=$('#svBody');if(!B)return;if(B.dataset.done){svTech();return}B.dataset.done='1';
+ B.innerHTML=`<p class="small">Siveltimellä voi tehdä paljon muutakin kuin levittää väriä. Valitse tekniikka, niin näet esimerkkivedon ja ohjeen. Oma mielipiteeni on alempana.</p>
+ <div class="seg" id="svSeg" style="flex-wrap:wrap">${SVT.map(t=>`<button class="btn" data-svt="${t.id}" aria-pressed="${t.id===SVSEL}">${t.ic} ${t.n.split(' (')[0].split(',')[0]}</button>`).join('')}</div>
+ <div id="svTech" style="margin-top:8px"></div>
+ <details id="svOp" open><summary><b>💬 Mielipiteeni: lapeveto ja vaihtelu</b></summary><div style="margin-top:6px">${SVOP}</div></details>
+ <details id="svFx"><summary><b>⚙️ Kuusi asiaa, jotka muuttavat jälkeä</b></summary><ul class="small">${SVF.map(f=>`<li><b>${f[0]}:</b> ${f[1]}</li>`).join('')}</ul></details>
+ <details id="svBr"><summary><b>🖌️ Sivellintyypit ja niiden jälki</b></summary><div id="svBrL" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${SVB.map((b,i)=>`<div style="display:flex;gap:10px;align-items:center"><canvas data-svb="${i}" width="180" height="140" style="width:90px;height:70px;flex:none;border-radius:6px;border:1px solid var(--line)"></canvas><div class="small"><b>${b.n}</b> ${b.d}<br>${b.k}</div></div>`).join('')}
+ <p class="small"><b>Karvat:</b> jäykkä harjas (sianharjas) jaksaa liikuttaa paksua öljyväriä ja jättää näkyvän vedon. Pehmeä synteettinen tai soopelikarva antaa sileän jäljen lasuureihin, yksityiskohtiin ja vesiväreihin. Akryyleille synteettinen kestää parhaiten.</p></div></details>
+ <details id="svLoad"><summary><b>🧴 Siveltimen lataus ja hoito</b></summary><ul class="small"><li>Kasta sivellin maaliin noin puoleenväliin karvoja, älä holkkiin asti. Holkkiin kuivunut maali pilaa siveltimen muodon.</li><li>Lataa molemmat puolet vetämällä sivellintä maalikasan reunaa pitkin. Lapeveto tarvitsee reilusti maalia.</li><li>Pyyhi sivellin rättiin aina värin vaihtuessa. Öljyissä huuhtele tärpätittömällä liuottimella tai öljyllä, ja pese lopuksi saippualla.</li><li>Akryylit pitää pestä heti, koska kuivunut akryyli ei lähde.</li><li>Kuivaa sivellin karvat ylöspäin tai vaakatasossa, muoto suoristettuna.</li></ul></details>
+ <details id="svKo"><summary><b>✍️ Kokeile vetoja sormella</b></summary><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px">
+  <div class="row" style="flex-wrap:wrap;gap:6px"><label class="small">Sivellin <select id="svKb"><option value="flat">Litteä lappeellaan</option><option value="edge">Litteä syrjällä</option><option value="round">Pyöreä</option><option value="rigger">Riggeri</option></select></label>
+  <label class="small">Paino <input type="range" id="svKp" min="0" max="4" value="2" style="width:80px"></label><label class="small">Maalia <input type="range" id="svKl" min="1" max="4" value="3" style="width:80px"></label><input type="color" id="svKc" value="#2e4a7a"> <button class="btn" id="svKclr">Tyhjennä</button></div>
+  <canvas id="svK" width="640" height="320" style="width:100%;max-width:520px;touch-action:none;border-radius:8px;border:1px solid var(--line)"></canvas>
+  <p class="small muted">Vedä sormella. Veto piirtyy, kun nostat sormen. Kokeile, miten vähäinen maali tekee kuivasivellinjäljen.</p></div></details>
+ <details id="svHa"><summary><b>🏋️ Harjoitukset</b></summary><ol class="small"><li><b>Vetoarkki:</b> täytä A4 riveillä: lape, syrjä, kärki, kääntö, kuiva, taputus. Jokaisella rivillä kolme painoa ja kolme maalimäärää.</li><li><b>Yhden vedon lehdet:</b> maalaa 20 lehteä, jokainen yhdellä vedolla. Älä korjaa.</li><li><b>Märkää märälle:</b> maalaa tumma pohja ja vedä sen päälle vaaleita lapevetoja niin kevyesti, että väri pysyy puhtaana.</li><li><b>Kolme sivellintä:</b> maalaa pieni maisema 30 minuutissa vain kolmella isolla siveltimellä.</li><li><b>Reunat:</b> maalaa omena ja tee siihen tarkoituksella yksi terävä, yksi pehmeä ja yksi kadonnut reuna.</li></ol></details>
+ <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><label class="small"><b>🎓 Kysy siveltimestä</b><textarea id="svQ" rows="2" placeholder="esim. Miten maalaan aallonharjan vaahdon?" style="width:100%;font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea></label><div class="row"><button class="btn primary" id="svGo">Kysy opettajalta</button></div><div id="svMsg" class="small"></div></div>`;
+ B.querySelectorAll('[data-svt]').forEach(b=>b.onclick=()=>{SVSEL=b.dataset.svt;B.querySelectorAll('[data-svt]').forEach(x=>x.setAttribute('aria-pressed',x===b));svTech()});
+ $('#svBr').addEventListener('toggle',()=>{if(!$('#svBr').open)return;B.querySelectorAll('[data-svb]').forEach(cv=>{const b=SVB[+cv.dataset.svb];svDraw(cv,c=>b.draw(c,15))})});
+ $('#svKo').addEventListener('toggle',()=>{if($('#svKo').open&&!$('#svK').dataset.i){$('#svK').dataset.i='1';svKInit()}});
+ $('#svGo').onclick=()=>svAsk($('#svQ').value.trim());
+ svTech()}
 
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
