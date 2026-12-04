@@ -123,7 +123,7 @@ th{color:var(--muted);font-weight:500;font-size:.8rem}
 .legend{display:flex;flex-direction:column;gap:6px}
 .lg{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center}
 .sw{width:28px;height:28px;border-radius:6px;border:1px solid var(--line)}
-.mix{display:grid;grid-template-columns:2.2ch 34px 34px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mtrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.mtrow>span:last-child{flex:1;min-width:0}.mix{display:grid;grid-template-columns:2.2ch 34px 34px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .pgrp{border:1px solid var(--line,#444);border-radius:10px;padding:6px 8px;margin:6px 0}.pgrp>summary{cursor:pointer;padding:4px 0}
 .paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .paints label{display:flex;gap:8px;align-items:center;font-size:.88rem}
@@ -429,6 +429,12 @@ body.drawerOpen{padding-bottom:58vh}
    <h2>Maalaussuunnitelma</h2>
    <p class="small muted">Kun pisteet ja luonnos ovat kankaalla: valitse väline, tyyli ja pohjamaalauksen värit. Ohjelma tekee vaiheet omasta kuvastasi esikatseluineen ja sekoituksineen.</p>
    <div id="plBody"></div>
+  </div>
+  <div class="panel" id="mtPanel">
+   <h2>Maalaustyökalut</h2>
+   <p class="small muted">Värinpoimija, paletin valmistelu, rajattu paletti, reunat, valööritarkistin ja sessiopäiväkirja. Avaa vain se mitä tarvitset.</p>
+   <p id="mtBanner" class="note" hidden></p>
+   <div id="mtBody"></div>
   </div>
   <div class="panel" id="arPanel">
     <h2>Aluerajat kankaalle</h2>
@@ -1948,7 +1954,7 @@ function renderBox(){
 /* ---------- colours ---------- */
 let colorDirty=true;
 function renderColors(){
- setTimeout(()=>{try{planRender()}catch(e){console.error(e)}},0);if(!colorDirty)return;colorDirty=false;AR.dirty=true;setTimeout(arRender,0);
+ setTimeout(()=>{try{planRender()}catch(e){console.error(e)}},0);setTimeout(()=>{try{toolsRender()}catch(e){console.error(e)}},50);if(!colorDirty)return;colorDirty=false;AR.dirty=true;setTimeout(arRender,0);
  const W=320,H=Math.round(W*work.height/work.width),c=document.createElement('canvas');c.width=W;c.height=H;
  const g=c.getContext('2d');g.drawImage(work,0,0,W,H);const d=g.getImageData(0,0,W,H).data,n=W*H;
  const lab=new Float32Array(n*3),lin=new Float32Array(n*3);
@@ -3011,6 +3017,111 @@ function plClassic(){const P=plPaint,sw=parts=>{const r=plMix(parts);return`<spa
  ${row([[P('ultra'),1],[P('okra'),1],[P('valk'),2]],'hillitty harmaanvihreä kaukaisille puille ja vedelle.')}
  ${row([[P('kpun'),1],[P('kkel'),2]],'lämmin oranssi auringonlaskuun ja valoihin.')}
  <p class="small muted" style="margin:2px 0 0"><b>Zornin paletti</b>: keltaokra, kadmiumpunainen, musta ja valkoinen. Pelkillä näillä neljällä saa yllättävän täyden kuvan, ja sinulla on ne kaikki. Hyvä harjoitus, kun haluat tottua valööreihin ja lämpötilaan.</p></div>`}
+
+
+/* ---------- maalaustyökalut: värinpoimija, paletti, valööritarkistin, reunat, päiväkirja, rajattu paletti ---------- */
+const mtPal=()=>usePaints().map(p=>{const s=hex2rgb(p.c).map(s2l);return{...p,lg:s.map(v=>Math.log(Math.max(v,.002)))}});
+const mtRecipe=m=>m?m.parts.map(([p,q])=>`${q} ${p.n.toLowerCase()}`).join(' + '):'–';
+const mtSw=(rgb,t)=>`<span class="sw" style="background:${rgbStr(rgb.map(Math.round))}" ${t?`title="${t}"`:''}></span>`;
+function mtLabAt(cv,x,y,r){const g=cv.getContext('2d'),x0=Math.max(0,Math.round(x-r)),y0=Math.max(0,Math.round(y-r)),w=Math.min(cv.width-x0,2*r+1),h=Math.min(cv.height-y0,2*r+1),d=g.getImageData(x0,y0,w,h).data;let a=[0,0,0],n=0;for(let i=0;i<d.length;i+=4){a[0]+=s2l(d[i]);a[1]+=s2l(d[i+1]);a[2]+=s2l(d[i+2]);n++}a=a.map(v=>v/n);return{lin:a,lab:lin2lab(...a),srgb:a.map(l2s)}}
+function mtImgCanvas(maxW){const k=Math.min(1,maxW/work.width),c=document.createElement('canvas');c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);c.getContext('2d').drawImage(work,0,0,c.width,c.height);return c}
+function toolsRender(){const B=$('#mtBody');if(!B||!work)return;
+ if(!B.dataset.done){B.dataset.done='1';B.innerHTML=`
+ <details id="mtPick"><summary><b>🎯 Värinpoimija</b> <span class="small muted">– napauta kuvaa, saat sekoituksen omista väreistäsi</span></summary><canvas id="mtPickCv" class="mapimg" style="touch-action:manipulation;cursor:crosshair;margin-top:6px"></canvas><div id="mtPickRes" class="small"></div></details>
+ <details id="mtPrep"><summary><b>🎨 Paletin valmistelu</b> <span class="small muted">– sekoita nämä valmiiksi ennen maalausta</span></summary><div id="mtPrepRes"></div></details>
+ <details id="mtLim"><summary><b>🧪 Rajattu paletti</b> <span class="small muted">– 3–4 väriä + valkoinen, jotka riittävät kuvaasi</span></summary><div id="mtLimRes" class="small"></div></details>
+ <details id="mtEdge"><summary><b>✏️ Reunat</b> <span class="small muted">– missä terävä, missä pehmeä reuna</span></summary><canvas id="mtEdgeCv" class="mapimg" style="margin-top:6px"></canvas><div class="legend small"><div class="lg"><span class="sw" style="background:#ff3b30"></span><span>terävä reuna: selvä raja, maalaa puhtaasti ja kovalla reunalla</span></div><div class="lg"><span class="sw" style="background:#36a3ff"></span><span>pehmeä reuna: sävyt liukuvat, häivytä kuivalla siveltimellä tai sormella</span></div></div><p class="small muted">Vinkki: anna terävimmät reunat katseen kohteelle (esim. purje ja hahmo valoa vasten). Pehmeät ja kadonneet reunat muualla saavat kuvan näyttämään luonnolliselta ja ohjaavat katsetta.</p></details>
+ <details id="mtVal"><summary><b>🔍 Valööritarkistin</b> <span class="small muted">– kuva kankaasta, ohjelma näyttää liian tummat ja vaaleat kohdat</span></summary>
+  <p class="small muted" style="margin-top:6px">Ota kuva maalauksesta suoraan edestä tasaisessa valossa. Napauta sitten maalausalueen kulmat järjestyksessä 1 vasen ylä, 2 oikea ylä, 3 vasen ala, 4 oikea ala.</p>
+  <div class="row"><label class="btn primary" for="mtValFile" style="display:inline-flex;align-items:center">Ota tai valitse kuva</label><input type="file" id="mtValFile" accept="image/*" hidden><button class="btn" id="mtValRe" hidden>Napauta kulmat uudelleen</button></div>
+  <canvas id="mtValCv" class="mapimg" style="touch-action:manipulation;cursor:crosshair" hidden></canvas><p id="mtValMsg" class="small"></p><canvas id="mtValOut" class="mapimg" hidden></canvas>
+  <div class="legend small" id="mtValLg" hidden><div class="lg"><span class="sw" style="background:#e0245e"></span><span>liian tumma: vaalenna</span></div><div class="lg"><span class="sw" style="background:#1d9bf0"></span><span>liian vaalea: tummenna</span></div></div></details>
+ <details id="mtDia"><summary><b>📓 Sessiopäiväkirja</b> <span class="small muted">– kuivumisajat ja milloin voi jatkaa</span></summary><div id="mtDiaRes" class="small"></div></details>`;
+  B.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)mtOpen(d.id)}));
+  $('#mtValFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{MTV={img:im,C:[]};mtValDraw()};im.src=URL.createObjectURL(f)};
+  $('#mtValRe').onclick=()=>{if(MTV){MTV.C=[];$('#mtValOut').hidden=true;$('#mtValLg').hidden=true;mtValDraw()}};
+  $('#mtValCv').onclick=e=>{if(!MTV||MTV.C.length>=4)return;const c=e.target,b=c.getBoundingClientRect();MTV.C.push([(e.clientX-b.left)/b.width*c.width/MTV.k,(e.clientY-b.top)/b.height*c.height/MTV.k]);mtValDraw();if(MTV.C.length===4)mtValCompare()}}
+ B.querySelectorAll('details').forEach(d=>{if(d.open)mtOpen(d.id)});mtDiaBanner()}
+function mtOpen(id){try{({mtPick:mtPickInit,mtPrep:mtPrep,mtLim:mtLimited,mtEdge:mtEdges,mtDia:mtDiary,mtVal:()=>{}})[id]()}catch(e){console.error(e)}}
+// 1) värinpoimija
+let MTP=null;
+function mtPickInit(){const cv=$('#mtPickCv'),src=mtImgCanvas(900);cv.width=src.width;cv.height=src.height;const g=cv.getContext('2d');g.drawImage(src,0,0);MTP={src};
+ cv.onclick=e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*cv.width,y=(e.clientY-b.top)/b.height*cv.height,s=mtLabAt(MTP.src,x,y,3),pal=mtPal();
+  g.drawImage(MTP.src,0,0);g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(x,y,9,0,7);g.stroke();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke();
+  const m=pal.length?bestMix(s.lab,pal):null,cm=[x/cv.width*S.cw,y/cv.height*S.ch],L=s.lab[0];
+  const tl=['hyvin tumma','tumma','keskitumma','keskisävy','vaalea','hyvin vaalea'][Math.min(5,Math.floor(L/17))];
+  $('#mtPickRes').innerHTML=`<div class="mtrow" style="margin-top:6px">${mtSw(s.srgb,'Kuvan väri')}${m?mtSw(m.srgb,'Sekoitus'):''}<span><b class="num">${mtRecipe(m)}</b><br><span class="muted">kohta x ${fL(cm[0])}, y ${fL(cm[1])} ${UL()} · tummuus ${Math.round(L)}/100 (${tl})${m&&m.de>12?' · <span style="color:var(--warn)">ei tarkkaa vastinetta omista väreistäsi, säädä silmämääräisesti</span>':''}</span></span></div>
+  <p class="muted" style="margin:4px 0 0">Sekoita ensin pääväri ja lisää pienempi määrä vähitellen. Vertaa täplää kuvaan siristäen.</p>`}}
+// 2) paletin valmistelu: valööriasteikko + pääsävyt määrineen
+function mtPrep(){const R=$('#mtPrepRes');if(!lastCl.length){R.innerHTML='<p class="small muted">Avaa ensin Värialueet ja sekoitukset.</p>';return}
+ const tot=lastCl.reduce((s,c)=>s+c.n,0),area=S.cw*S.ch,pal=mtPal(),P=planGet();
+ const amt=cm2=>cm2<40?'herneen kokoinen':cm2<200?'pähkinän kokoinen':cm2<600?'iso nokare':'paljon, sekoita tuubin pätkä';
+ const main=lastCl.slice().sort((a,b)=>b.n-a.n).slice(0,8).sort((a,b)=>a.lab[0]-b.lab[0]);
+ // valööriasteikko pohjamaalauksen väreistä
+ const ramp=plRamp(P.up,P.m);
+ R.innerHTML=`<p class="small" style="margin-top:6px"><b>1. Valööriasteikko</b> (${PLU[P.up].toLowerCase()}): sekoita viisi tummuutta riviin paletin reunaan. Niihin voit verrata jokaista sekoitusta.</p>
+ <div class="row" style="gap:4px">${ramp.map((r,k)=>`<span title="${r.txt}" style="display:inline-flex;flex-direction:column;align-items:center;font-size:12px">${mtSw(r.rgb)}${k+1}</span>`).join('')}</div>
+ <p class="small" style="margin:10px 0 4px"><b>2. Pääsävyt</b> tummimmasta vaaleimpaan. Määrä on arvio kuvan pinta-alasta kankaallasi.</p>
+ ${main.map(c=>{const m=c.mix||(pal.length?bestMix(c.lab,pal):null),cm2=c.n/tot*area;return`<div class="mtrow">${mtSw(c.srgb,'Kuvan väri')}${m?mtSw(m.srgb,'Sekoitus'):''}<span><b class="num">${mtRecipe(m)}</b> <span class="small muted">${fmt(c.n/tot*100,0)} % kuvasta · ${amt(cm2)}</span></span></div>`}).join('')}
+ <p class="small muted" style="margin-top:6px">${P.m==='oljy'?'Öljyvärit pysyvät avoinna paletilla päivän. Peitä paletti kelmulla tai laita pakastimeen yöksi.':P.m==='akryyli'?'Akryylit kuivuvat paletilla nopeasti. Käytä märkää palettia tai sekoita pienempiä eriä.':'Vesiväreissä sekoita isot laveeraukset kuppeihin valmiiksi, jotta väri ei lopu kesken.'}</p>`}
+// 3) rajattu paletti: paras 3 värin yhdistelmä + valkoinen
+function mtFastDe(lab,pal){let best=1e9;const tri=(parts)=>{let t=0;parts.forEach(q=>t+=q[1]);const lg=[0,0,0];parts.forEach(([p,q])=>{for(let c=0;c<3;c++)lg[c]+=p.lg[c]*q/t});const lb=lin2lab(...lg.map(Math.exp)),de=Math.hypot(lb[0]-lab[0],lb[1]-lab[1],lb[2]-lab[2]);if(de<best)best=de};
+ pal.forEach(p=>tri([[p,1]]));for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++)for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)tri([[pal[i],a],[pal[j],b]]);
+ for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++)for(let k=j+1;k<pal.length;k++)for(let a=1;a<=4;a++)for(let b=1;b<=4;b++)for(let c=1;c<=4;c++)tri([[pal[i],a],[pal[j],b],[pal[k],c]]);return best}
+function mtLimited(){const R=$('#mtLimRes');if(!lastCl.length){R.innerHTML='<p class="muted">Avaa ensin Värialueet ja sekoitukset.</p>';return}const pal=mtPal(),wh=pal.find(p=>/white|valkoi/i.test(p.n)),cs=pal.filter(p=>p!==wh);
+ if(cs.length<3){R.innerHTML='<p class="muted">Valitse Omat värini -kohdasta vähintään 3 väriä.</p>';return}R.innerHTML='<p class="muted">Lasketaan…</p>';
+ setTimeout(()=>{const tot=lastCl.reduce((s,c)=>s+c.n,0),res=[];
+  for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++)for(let k=j+1;k<cs.length;k++){const p=[cs[i],cs[j],cs[k]].concat(wh?[wh]:[]);let e=0;lastCl.forEach(c=>e+=Math.min(30,mtFastDe(c.lab,p))*c.n/tot);res.push({p,e})}
+  res.sort((a,b)=>a.e-b.e);const full=lastCl.reduce((s,c)=>s+Math.min(30,mtFastDe(c.lab,pal))*c.n/tot,0);
+  const zorn=['okra','kpun','musta'].map(k=>{const re=PLP[k][0];return cs.find(p=>re.test(p.n)||re.test(p.id))});
+  let zt='';if(zorn.every(Boolean)){const p=zorn.concat(wh?[wh]:[]);const e=lastCl.reduce((s,c)=>s+Math.min(30,mtFastDe(c.lab,p))*c.n/tot,0);zt=`<p style="margin:8px 0 0"><b>Zornin paletti</b> (okra, kadmiumpunainen, musta + valkoinen): keskiero ${fmt(e,1)}.</p>`}
+  const q=e=>e<4?'erinomainen':e<7?'hyvä':e<11?'kohtalainen':'heikko';
+  R.innerHTML=`<p style="margin-top:6px">Rajattu paletti pitää värit sopusoinnussa, koska jokainen sävy syntyy samoista pigmenteistä. Kaikilla väreilläsi kuvan keskiero on ${fmt(full,1)} (pienempi on parempi).</p>
+  ${res.slice(0,3).map((r,i)=>`<div class="mtrow" style="margin-top:6px"><b class="num">${i+1}</b>${r.p.map(p=>`<span class="sw" style="background:${p.c}" title="${escH(p.n)}"></span>`).join('')}<span><b>${r.p.map(p=>p.n.toLowerCase()).join(', ')}</b> <span class="muted">keskiero ${fmt(r.e,1)}, ${q(r.e)}</span></span></div>`).join('')}${zt}
+  <p class="muted" style="margin:6px 0 0">Voit kokeilla palettia: poista Omat värini -kohdasta muut ruksit, niin Värialueet ja sekoitukset lasketaan vain näillä.</p>`},30)}
+// 4) reunat: hieno vs. karkea gradientti
+function mtEdges(){const cv=$('#mtEdgeCv'),src=mtImgCanvas(520),W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data,n=W*H,L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=lin2lab(s2l(d[i*4]),s2l(d[i*4+1]),s2l(d[i*4+2]))[0];
+ const blur=(A,r)=>{const T=new Float32Array(n),O=new Float32Array(n);for(let y=0;y<H;y++){let s=0,c=0;for(let x=-r;x<W+r;x++){if(x+r<W){s+=A[y*W+x+r];c++}if(x-r-1>=0){s-=A[y*W+x-r-1];c--}if(x>=0&&x<W)T[y*W+x]=s/c}}for(let x=0;x<W;x++){let s=0,c=0;for(let y=-r;y<H+r;y++){if(y+r<H){s+=T[(y+r)*W+x];c++}if(y-r-1>=0){s-=T[(y-r-1)*W+x];c--}if(y>=0&&y<H)O[y*W+x]=s/c}}return O};
+ const grad=(A,s)=>{const G=new Float32Array(n);for(let y=s;y<H-s;y++)for(let x=s;x<W-s;x++){const i=y*W+x;G[i]=Math.hypot(A[i+s]-A[i-s],A[i+s*W]-A[i-s*W])/(2*s)}return G};
+ const A1=blur(L,1),A4=blur(L,4),G1=grad(A1,1),G4=grad(A4,3);cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),o=im.data;
+ for(let i=0;i<n;i++){const v=L[i]*1.6+70,p=i*4;o[p]=o[p+1]=o[p+2]=Math.min(255,v);o[p+3]=255;const e=G4[i];if(e>1.1){const r=G1[i]/(e+1e-6);if(r>2.2&&G1[i]>4){o[p]=255;o[p+1]=59;o[p+2]=48}else if(r<1.6){o[p]=54;o[p+1]=163;o[p+2]=255}}}
+ g.putImageData(im,0,0)}
+// 5) valööritarkistin
+let MTV=null;
+function mtH(src,dst){const M=[],v=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,w]=dst[i];M.push([x,y,1,0,0,0,-u*x,-u*y]);v.push(u);M.push([0,0,0,x,y,1,-w*x,-w*y]);v.push(w)}const h=arSolve(M,v);if(!h)return null;return(x,y)=>{const z=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/z,(h[3]*x+h[4]*y+h[5])/z]}}
+function mtValDraw(){const cv=$('#mtValCv'),im=MTV.img,k=Math.min(1,900/im.width);MTV.k=k;cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.hidden=false;$('#mtValRe').hidden=false;const g=cv.getContext('2d');g.drawImage(im,0,0,cv.width,cv.height);
+ MTV.C.forEach((c,i)=>{const x=c[0]*k,y=c[1]*k;g.fillStyle='#ffd23f';g.strokeStyle='#000';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.stroke();g.fillStyle='#000';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,x,y)});
+ $('#mtValMsg').textContent=MTV.C.length<4?`Napauta kulma ${['1 (vasen ylä)','2 (oikea ylä)','3 (vasen ala)','4 (oikea ala)'][MTV.C.length]}.`:''}
+function mtValCompare(){const W=160,H=Math.max(8,Math.round(W*work.height/work.width)),C0=MTV.C,sp=Math.hypot(C0[1][0]-C0[0][0],C0[1][1]-C0[0][1]),kk=Math.min(1,W*3/Math.max(1,sp)),Hm=mtH([[0,0],[W,0],[0,H],[W,H]],C0.map(p=>[p[0]*kk,p[1]*kk]));if(!Hm){$('#mtValMsg').textContent='Kulmat eivät kelpaa, napauta uudelleen.';return}
+ const pc=document.createElement('canvas');pc.width=Math.max(1,Math.round(MTV.img.width*kk));pc.height=Math.max(1,Math.round(MTV.img.height*kk));const pg=pc.getContext('2d');pg.drawImage(MTV.img,0,0,pc.width,pc.height);const pd=pg.getImageData(0,0,pc.width,pc.height).data;
+ const rc=mtImgCanvas(W),rd=document.createElement('canvas');rd.width=W;rd.height=H;rd.getContext('2d').drawImage(rc,0,0,W,H);const r=rd.getContext('2d').getImageData(0,0,W,H).data;
+ const n=W*H,La=new Float32Array(n),Lb=new Float32Array(n);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,[px,py]=Hm(x+.5,y+.5),X=Math.round(px),Y=Math.round(py);let a=[0,0,0],c=0;for(let j=-1;j<=1;j++)for(let q=-1;q<=1;q++){const xx=X+q,yy=Y+j;if(xx<0||yy<0||xx>=pc.width||yy>=pc.height)continue;const o=(yy*pc.width+xx)*4;a[0]+=s2l(pd[o]);a[1]+=s2l(pd[o+1]);a[2]+=s2l(pd[o+2]);c++}
+  La[i]=c?lin2lab(a[0]/c,a[1]/c,a[2]/c)[0]:50;Lb[i]=lin2lab(s2l(r[i*4]),s2l(r[i*4+1]),s2l(r[i*4+2]))[0]}
+ // valotus tasataan: molemmat 2–98 % välille
+ const bl=A=>{const B=new Float32Array(n);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,c=0;for(let j=-1;j<=1;j++)for(let q=-1;q<=1;q++){const xx=x+q,yy=y+j;if(xx<0||yy<0||xx>=W||yy>=H)continue;s+=A[yy*W+xx];c++}B[y*W+x]=s/c}return B};const nm=A=>{const s=Array.from(A).sort((a,b)=>a-b),lo=s[Math.floor(n*.02)],hi=s[Math.floor(n*.98)];return A.map(v=>(v-lo)/(hi-lo+1e-6)*100)},Pa=nm(bl(La)),Pb=nm(bl(Lb));
+ const out=$('#mtValOut');out.width=W*3;out.height=H*3;const g=out.getContext('2d');g.drawImage(rc,0,0,W*3,H*3);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,0,W*3,H*3);let dk=0,lt=0;
+ for(let i=0;i<n;i++){const df=Pa[i]-Pb[i];if(Math.abs(df)>15){const x=i%W,y=(i/W)|0;g.fillStyle=df<0?'rgba(224,36,94,.65)':'rgba(29,155,240,.65)';g.fillRect(x*3,y*3,3,3);df<0?dk++:lt++}}
+ out.hidden=false;$('#mtValLg').hidden=false;$('#mtValMsg').innerHTML=`Liian tummaa ${fmt(dk/n*100,0)} % ja liian vaaleaa ${fmt(lt/n*100,0)} % pinnasta (yli 15 tummuusyksikön ero).${dk+lt<n*.05?' <b>Valöörit ovat hyvin kohdallaan.</b>':''} Kirkkaus on tasattu, joten kameran valotus ei vaikuta. Värikkäät alueet ovat suuntaa antavia.`}
+// 6) sessiopäiväkirja ja kuivuminen
+const MTDRY={oljy:{ohut:24,keski:72,paksu:168},akryyli:{ohut:.25,keski:.5,paksu:2},vesi:{ohut:.25,keski:.5,paksu:1}};
+const mtDur=h=>h<1?Math.round(h*60)+' min':h<48?Math.round(h)+' h':Math.round(h/24)+' vrk';
+function mtDiary(){const R=$('#mtDiaRes'),P=planGet(),D=S.diary||(S.diary=[]),steps=plSteps(P,plRamp(P.up,P.m),plAnalyse()||{white:0});
+ const last=D[D.length-1],now=Date.now();let st='';if(last){const ready=last.t+last.h*3600e3;st=ready>now?`<p class="note">⏳ Edellinen kerros (${escH(last.what)}) kuivuu. Seuraavan voi maalata aikaisintaan <b>${new Date(ready).toLocaleString('fi-FI',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</b> (${mtDur((ready-now)/3600e3)} päästä).</p>`:`<p class="note">✅ Edellinen kerros (${escH(last.what)}) on kuivunut. Voit jatkaa.</p>`}
+ R.innerHTML=`${st}<div class="row" style="gap:6px 10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
+  <label class="field" style="flex:1 1 200px">Mitä maalasit<select id="mtDW">${steps.map((s,i)=>`<option>${escH(s.t)}</option>`).join('')}<option>Muu</option></select></label>
+  <label class="field" style="flex:0 1 140px">Kerros<select id="mtDT"><option value="ohut">ohut / lasuuri</option><option value="keski" selected>tavallinen</option><option value="paksu">paksu (impasto)</option></select></label>
+  <label class="field" style="flex:1 1 100%">Muistiinpano<input id="mtDN" placeholder="esim. taivas valmis, okra loppui"></label>
+  <button class="btn primary" id="mtDAdd">Lisää merkintä (${PLM[P.m].toLowerCase()})</button>${last?'<button class="btn" id="mtDIcs">📅 Muistutus kalenteriin</button>':''}</div>
+ <p class="muted" style="margin:6px 0">Kuivumisaika on arvio kosketuskuivaksi (${P.m==='oljy'?'öljy: ohut noin 1 vrk, tavallinen 3 vrk, paksu viikko tai enemmän. Lämpö ja ilmanvaihto nopeuttavat':P.m==='akryyli'?'akryyli: minuuteista pariin tuntiin':'vesiväri: kunnes paperi ei tunnu viileältä'}). Kuivumisen tila näkyy, kun avaat tämän osion.</p>
+ ${D.length?`<ol reversed style="padding-left:20px;margin:0">${D.slice().reverse().map(e=>`<li>${new Date(e.t).toLocaleString('fi-FI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · <b>${escH(e.what)}</b> · ${({ohut:'ohut',keski:'tavallinen',paksu:'paksu'})[e.th]||''} ${PLM[e.m]?PLM[e.m].toLowerCase():''}${e.note?' · '+escH(e.note):''}</li>`).join('')}</ol><button class="btn" id="mtDDel" style="margin-top:6px">Poista viimeisin merkintä</button>`:''}`;
+ $('#mtDAdd').onclick=()=>{const th=$('#mtDT').value;D.push({t:Date.now(),what:$('#mtDW').value,th,m:P.m,h:MTDRY[P.m][th],note:$('#mtDN').value.trim()});save();mtDiary();mtDiaBanner()};
+ if($('#mtDDel'))$('#mtDDel').onclick=()=>{D.pop();save();mtDiary();mtDiaBanner()};
+ if($('#mtDIcs'))$('#mtDIcs').onclick=()=>{const L=D[D.length-1],t=new Date(L.t+L.h*3600e3),f=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),e=new Date(t.getTime()+30*60e3);
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pistemittari//FI\r\nBEGIN:VEVENT\r\nUID:${L.t}@pistemittari\r\nDTSTAMP:${f(new Date())}\r\nDTSTART:${f(t)}\r\nDTEND:${f(e)}\r\nSUMMARY:Maalaus: ${L.what} kuivunut, voi jatkaa\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Maalaus kuivunut\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='maalaus-muistutus.ics';document.body.appendChild(a);a.click();a.remove()}}
+function mtDiaBanner(){const b=$('#mtBanner');if(!b)return;const D=S.diary||[],L=D[D.length-1];if(!L){b.hidden=true;return}const ready=L.t+L.h*3600e3,now=Date.now();b.hidden=false;
+ b.innerHTML=ready>now?`⏳ <b>${escH(L.what)}</b> kuivuu vielä ${mtDur((ready-now)/3600e3)}.`:`✅ <b>${escH(L.what)}</b> on kuivunut ${now-ready<36*3600e3?'':'('+new Date(ready).toLocaleDateString('fi-FI')+') '}– voit maalata seuraavan kerroksen.`}
 
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
