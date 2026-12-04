@@ -295,6 +295,7 @@ body.drawerOpen{padding-bottom:58vh}
 
 <!-- 2 LUONNOS -->
 <section class="view" id="v-luonnos" hidden>
+  <div class="panel" id="inspP"><h2>✨ Inspiraatio</h2><div id="inspBody"></div></div>
   <div class="panel" id="lnFlowP">
    <h2>Maalauksen työnkulku</h2>
    <p class="small muted">Vaiheet ideasta valmiiseen maalaukseen. Ruksaa tehdyt, niin näet missä olet. Avaa-napista pääset suoraan oikeaan kohtaan.</p>
@@ -318,6 +319,7 @@ body.drawerOpen{padding-bottom:58vh}
    <p class="small muted">Näin taiteilijat luonnostelevat. Jokaisessa on ohjeet, välineet ja vinkit. Avaa tapa ja kokeile sen apuvälinettä omaan kuvaasi.</p>
    <div id="lnWays"></div>
   </div>
+  <div class="panel" id="opP"><h2>✏️ Piirtämisen opas ja kysy opettajalta</h2><div id="opBody"></div></div>
   <div class="panel" id="lnSkP">
    <h2>Omat luonnokset</h2>
    <p class="small muted">Piirrä luonnos puhelimella kuvan päälle tai ota kuva paperille tekemästäsi luonnoksesta. Vertaa sitä referenssiin. Luonnokset tallentuvat tähän työhön.</p>
@@ -3455,7 +3457,7 @@ function lnGal(){const G=$('#lnGal');if(!G)return;const D=(S.sketches||[]).slice
  G.innerHTML=D.length?D.map(o=>`<div class="lncard"><img alt="" src="${o.img}" style="background:#fff"><div class="small"><b>${escH(o.name)}</b><br><span class="muted">${o.kind==='piirros'?'piirros':'valokuva'} · ${fmtDate(o.t)}</span></div><div class="row" style="gap:4px"><button class="btn" data-lcv="${o.id}">Vertaa</button>${o.kind==='piirros'?`<button class="btn" data-lce="${o.id}">Jatka</button>`:''}<button class="btn" data-lcd="${o.id}">${lnDelArm===o.id?'Vahvista':'Poista'}</button></div></div>`).join(''):'<p class="small muted">Ei vielä luonnoksia. Piirrä puhelimella tai ota kuva paperille tekemästäsi luonnoksesta.</p>';
  G.querySelectorAll('[data-lcv]').forEach(b=>b.onclick=()=>lnCmpOpen(b.dataset.lcv));G.querySelectorAll('[data-lce]').forEach(b=>b.onclick=()=>lnDrawOpen(b.dataset.lce));
  G.querySelectorAll('[data-lcd]').forEach(b=>b.onclick=()=>{const id=b.dataset.lcd;if(lnDelArm!==id){lnDelArm=id;lnGal();setTimeout(()=>{if(lnDelArm===id){lnDelArm=null;lnGal()}},4000);return}lnDelArm=null;S.sketches=(S.sketches||[]).filter(x=>x.id!==id);save();lnGal()})}
-function lnRender(){lnFlowRender();lnWaysRender();try{piInit();piSync();piDraw()}catch(e){console.error(e)}if(!$('#lnSrc').dataset.done){$('#lnSrc').dataset.done='1';lnSrcRender()}const has=!!work;$('#lnNoImg').hidden=has;$('#lnHelpP').hidden=!has;$('#lnSkP').hidden=!has;if(!has)return;
+function lnRender(){try{inspRender()}catch(e){console.error(e)}try{opRender()}catch(e){console.error(e)}lnFlowRender();lnWaysRender();try{piInit();piSync();piDraw()}catch(e){console.error(e)}if(!$('#lnSrc').dataset.done){$('#lnSrc').dataset.done='1';lnSrcRender()}const has=!!work;$('#lnNoImg').hidden=has;$('#lnHelpP').hidden=!has;$('#lnSkP').hidden=!has;if(!has)return;
  lnHelpInit();lnSkInit();lnHelpSync();lnBuildBase();lnDraw();lnGal()}
 
 /* ---------- aiheen lähde ja ideat ---------- */
@@ -3502,10 +3504,9 @@ function lnIdeaHTML(){return `<div class="row"><label class="small">Aihepiiri <s
  <div id="lnIdeaL"></div>`}
 function lnSrcRender(){const B=$('#lnSrc');if(!B)return;
  B.innerHTML=`<div class="seg">${LNSRCS.map(s=>`<button class="btn" data-lnsrc="${s[0]}" aria-pressed="${s[0]===LNSRC}">${s[1]}</button>`).join('')}</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${lnSrcBody()}</div>
- <details id="lnIdeaD" style="margin-top:8px"><summary><b>🎲 Aiheideat</b> <span class="small muted">– jos et keksi mitä maalaisit</span></summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lnIdeaHTML()}</div></details>`;
+ <p class="small muted" style="margin-top:8px">🎲 Aiheideat ja päivän haaste löytyvät ylempää Inspiraatio-osiosta.</p>`;
  B.querySelectorAll('[data-lnsrc]').forEach(b=>b.onclick=()=>{lnEtsOff();LNSRC=b.dataset.lnsrc;try{localStorage.setItem('pm_lnsrc',LNSRC)}catch(e){}lnSrcRender()});
  B.querySelectorAll('[data-lnh2]').forEach(b=>b.onclick=()=>lnGo('luonnos','lnw-'+b.dataset.lnh2));
- $('#lnIdeaGo').onclick=()=>lnIdea($('#lnIdeaCat').value);lnIdeaShow();lnIdeaList();
  if($('#etsOn')){$('#etsOn').onclick=lnEtsOn;$('#etsOff').onclick=lnEtsOff;$('#etsShot').onclick=lnEtsShot}}
 /* etsin */
 let ETS=null;
@@ -4046,6 +4047,129 @@ function hmRender(){const B=$('#hmBody');if(!B||!work)return;const c=cpFit(work,
  if($('#hmP')){$('#hmP').onchange=gr;gr()}}
 
 setTimeout(()=>{try{tchRender(typeof tab==='string'?tab:'kuva')}catch(e){}},1200);
+/* ---------- inspiraatio ---------- */
+const INSP_Q=[['Paul Cézanne','Käsittele luontoa sylinterin, pallon ja kartion avulla.','kirjeessä Émile Bernardille 1904'],['Wassily Kandinsky','Väri on kosketin, silmä on vasara ja sielu on piano monine kielineen.','kirjasta Taiteen henkisyydestä, 1911'],['Vincent van Gogh','Tähtien näkeminen saa minut aina uneksimaan.','kirjeessä veljelleen Theolle 1888'],['Chuck Close','Inspiraatio on amatööreille. Me muut vain tulemme paikalle ja ryhdymme töihin.',''],['Edward Hopper','Jos voisin sanoa sen sanoin, ei olisi mitään syytä maalata.',''],['Bob Ross','Emme tee virheitä, vaan iloisia vahinkoja.','tv-ohjelmasta The Joy of Painting'],['Claude Monet','Väri on koko päivän pakkomielteeni, iloni ja tuskani.',''],['Edgar Degas','Taide ei ole sitä, mitä näet, vaan sitä, mitä saat muut näkemään.',''],['Pablo Picasso','Jokainen lapsi on taiteilija. Ongelma on, miten pysyä taiteilijana aikuisena.',''],['Henri Matisse','Luovuus vaatii rohkeutta.','']];
+const INSP_S={talvi:['lumen siniset varjot auringonpaisteessa','kaamoksen sininen hetki','ikkunasta hangelle lankeava valo','huurteiset koivut','jäätyneen järven railot','kynttilä ikkunalaudalla','revontulet metsän yllä','talvinen pihapiiri ja savuava piippu'],kevat:['sulava lumi ja tumma maa','pajunkissat maljakossa','tulviva puro','valkovuokot metsässä','kevätaurinko seinää vasten','ensimmäinen vihreä harso koivikossa','muuttolinnut järven jäällä'],kesa:['yötön yö järvellä','laituri ja vene','juhannuskokko','kesäsade ikkunassa','mansikat kulhossa','purjeveneet tuulessa','niittykukat ja pörriäiset','helle rannalla'],syksy:['ruska tunturissa','sumu pellolla aamulla','omenat puussa','sienet sammalessa','lyhty pimenevässä illassa','märkä katu ja heijastukset','muuttolintujen aura']};
+const INSP_M=[
+ {t:'Impressio, nouseva aurinko',a:'Claude Monet, 1872',d:'Oranssi aurinko sumuisen sinisenharmaan sataman yllä. Hehkuva vastaväri tekee pienestä auringosta kuvan keskipisteen.',o:{st:'imp',aika:'aamu',saa:'sumu',tun:['rauhallinen']}},
+ {t:'Nighthawks',a:'Edward Hopper, 1942',d:'Valaistu kahvila pimeällä kadulla. Kylmä yö ja lämmin keinovalo, yksinkertaiset muodot, yksinäinen tunnelma.',o:{st:'flat',aika:'yo',saa:'',tun:['melankolinen']}},
+ {t:'Tyttö ja helmikorvakoru',a:'Johannes Vermeer, n. 1665',d:'Pehmeä valo pimeää taustaa vasten. Vähän värejä, sininen ja keltainen aksentti, hiljainen hetki.',o:{st:'chiaro',aika:'',saa:'',tun:['salaperäinen']}},
+ {t:'Lumimyrsky merellä',a:'J. M. W. Turner, 1842',d:'Pyörre valoa, sumua ja vettä. Muodot liukenevat, liike ja valo ratkaisevat.',o:{st:'tonal',aika:'',saa:'myrsky',tun:['dramaattinen']}},
+ {t:'Yhdeksäs aalto',a:'Ivan Aivazovski, 1850',d:'Läpikuultava aalto auringon valossa myrskyn jälkeen. Lämmin valo ja dramaattinen meri.',o:{st:'real',aika:'kulta',saa:'myrsky',tun:['dramaattinen']}},
+ {t:'Talvimaisemat',a:'Pekka Halonen',d:'Lumen siniset ja violetit varjot sekä lämmin auringonvalo hangella. Rauhallinen suomalainen talvi.',o:{st:'real',aika:'paiva',vuo:'talvi',saa:'kirkas',tun:['rauhallinen']}},
+ {t:'Leikkiviä poikia rannalla',a:'Albert Edelfelt, 1884',d:'Kirkas kesävalo, vesi ja ulkona maalatut värit. Hetki tavallisesta elämästä.',o:{st:'real',aika:'paiva',vuo:'kesa',saa:'kirkas',tun:['iloinen']}},
+ {t:'Nokturnit',a:'James McNeill Whistler, 1870-luku',d:'Hämärän sininen joki ja muutama valopiste. Lähes yksivärinen ja hiljainen.',o:{st:'tonal',aika:'sini',saa:'sumu',tun:['unenomainen']}},
+ {t:'Tähtikirkas yö',a:'Vincent van Gogh, 1889',d:'Pyörteinen taivas, paksut vedot ja sininen keltaisen valon kanssa. Liike ja tunne.',o:{st:'post',aika:'yo',saa:'',tun:['unenomainen']}},
+ {t:'Haavoittunut enkeli',a:'Hugo Simberg, 1903',d:'Kevään hillitty maisema ja koskettava tarina. Yksinkertainen tekniikka, vahva tunnelma.',o:{st:'flat',aika:'',vuo:'kevat',saa:'',tun:['melankolinen']}}];
+const inspDay=()=>Math.floor(Date.now()/864e5);
+let INSP_R=null;
+function inspSeason(){const m=new Date().getMonth();return m<2||m===11?'talvi':m<5?'kevat':m<8?'kesa':'syksy'}
+function inspChallenge(seed){let s=seed;const r=a=>{s=(s*9301+49297)%233280;return a[Math.floor(s/233280*a.length)]};const ss=INSP_S[inspSeason()],ar=r(ART_A);
+ return{aihe:r(ss),art:ar,raj:r(LNID.haaste),valo:r(LNID.valo)}}
+function inspPal(){const P=usePaints().filter(p=>!/white|valkoi/i.test(p.n)),w=usePaints().find(p=>/white|valkoi/i.test(p.n));if(P.length<2)return null;const a=P.slice().sort(()=>Math.random()-.5).slice(0,3);return{a,w}}
+function inspRender(){const B=$('#inspBody');if(!B)return;const ch=INSP_R||inspChallenge(inspDay()),q=INSP_Q[inspDay()%INSP_Q.length],sn={talvi:'talvi',kevat:'kevät',kesa:'kesä',syksy:'syksy'}[inspSeason()];
+ const open=new Set([...B.querySelectorAll('details[open]')].map(d=>d.id));
+ B.innerHTML=`<div class="note"><p class="small" style="margin:0"><b>🎯 ${INSP_R?'Haaste':'Päivän haaste'}:</b> Maalaa <b>${ch.aihe}</b>, ${ch.valo}. Maalaa kuin <b>${ch.art.n}</b>: ${ch.art.o.charAt(0).toLowerCase()+ch.art.o.slice(1)} Rajoite: ${ch.raj}.</p></div>
+ <div class="row"><button class="btn" id="inspNew">🎲 Uusi haaste</button><button class="btn" id="inspSave">☆ Tallenna</button></div>
+ <p class="small muted" style="margin:0">“${q[1]}” – ${q[0]}${q[2]?`, ${q[2]}`:''}</p>
+ <details id="inspSea" ${open.has('inspSea')?'open':''}><summary><b>🍂 Tämän vuodenajan aiheita (${sn})</b></summary><ul class="small">${INSP_S[inspSeason()].map(x=>`<li>${x}</li>`).join('')}</ul><p class="small muted">Muut vuodenajat: ${Object.entries(INSP_S).filter(([k])=>k!==inspSeason()).map(([k,v])=>`<b>${{talvi:'talvi',kevat:'kevät',kesa:'kesä',syksy:'syksy'}[k]}:</b> ${v.slice(0,4).join(', ')}`).join('. ')}.</p></details>
+ <details id="inspId" ${open.has('inspId')?'open':''}><summary><b>🎲 Aiheideoiden arpoja</b></summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lnIdeaHTML()}</div></details>
+ <details id="inspLike" ${open.has('inspLike')?'open':''}><summary><b>🖌️ Maalaa kuin…</b></summary><div class="small">${ART_A.slice().sort(()=>Math.random()-.5).slice(0,4).map(a=>`<p><b>${a.n}</b> (${a.t.toLowerCase()}): ${a.o}</p>`).join('')}<p class="muted">Avaa uudelleen, niin saat uudet esikuvat. Lisää taiteilijoita löytyy 6 Valmis -välilehden Taiteen maailmasta.</p></div></details>
+ <details id="inspMas" ${open.has('inspMas')?'open':''}><summary><b>🖼️ Mestariteoksen tunnelma omaan aiheeseesi</b></summary><div class="small">${INSP_M.map((m,i)=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${m.t}</b> <span class="muted">${m.a}</span><br>${m.d}<div class="row" style="margin-top:4px"><button class="btn" data-inspm="${i}">Käytä Maalausideassa</button></div></div>`).join('')}</div></details>
+ <details id="inspPal" ${open.has('inspPal')?'open':''}><summary><b>🎨 Satunnainen paletti ja rajoite</b></summary><div class="small" id="inspPalR" style="margin-top:6px"></div><div class="row"><button class="btn" id="inspPalGo">🎲 Arvo paletti</button></div></details>
+ <details id="inspQ" ${open.has('inspQ')?'open':''}><summary><b>💬 Taiteilijoiden ajatuksia</b></summary><ul class="small">${INSP_Q.map(q=>`<li>“${q[1]}” – <b>${q[0]}</b>${q[2]?` <span class="muted">(${q[2]})</span>`:''}</li>`).join('')}</ul><p class="small muted">Lainaukset ovat vapaita suomennoksia. Osa niistä on perimätietoa, jonka tarkkaa alkuperää ei tunneta.</p></details>
+ <div class="note small">${artDayHTML()}</div>`;
+ $('#inspNew').onclick=()=>{INSP_R=inspChallenge(Math.floor(Math.random()*1e6));inspRender()};
+ $('#inspSave').onclick=()=>{const L=lnIdeasGet();L.unshift({a:ch.aihe,v:ch.valo,t:'oma valintasi',s:'kuin '+ch.art.n,h:ch.raj,ts:Date.now()});try{localStorage.setItem('pm_ideas',JSON.stringify(L.slice(0,40)))}catch(e){}$('#inspSave').textContent='Tallennettu ✓';lnIdeaList()};
+ $('#lnIdeaGo').onclick=()=>lnIdea($('#lnIdeaCat').value);lnIdeaShow();lnIdeaList();
+ B.querySelectorAll('[data-inspm]').forEach(b=>b.onclick=()=>{const o=INSP_M[+b.dataset.inspm].o;Object.assign(PI,{st:o.st||'',aika:o.aika||'',vuo:o.vuo||'',saa:o.saa||'',tun:o.tun||[]});if(PI.lvl<2)PI.lvl=2;try{piInit();piSync();piDraw()}catch(e){}lnGo('luonnos','piP')});
+ $('#inspPalGo').onclick=()=>{const p=inspPal(),R=$('#inspPalR');if(!p){R.textContent='Valitse ensin omat värisi 5 Värit -välilehdellä.';return}const [a,b,c]=p.a,mx=[[[a,1],[b,1]],[[b,1],[c,1]],[[a,1],[c,1]],[[a,1],[b,1],[c,1]]];
+  R.innerHTML=`<p>Maalaa seuraava työ vain näillä${p.w?' ja valkoisella':''}:</p><div class="row" style="gap:12px;align-items:flex-start">${p.a.map(x=>`<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:11px;max-width:84px;text-align:center;overflow-wrap:anywhere;hyphens:auto" lang="fi"><span class="sw" style="width:36px;height:36px;background:${x.c}"></span>${escH(x.n)}</span>`).join('')}</div><p>Sekoituksia:</p><div class="row" style="gap:6px">${mx.map(m=>{const s=plMix(m);return`<span class="sw" style="width:30px;height:30px;background:${rgbStr(s.map(Math.round))}"></span>${p.w?`<span class="sw" style="width:30px;height:30px;background:${rgbStr(plMix([...m,[p.w,m.length]]).map(Math.round))}"></span>`:''}`}).join('')}</div><p>Rajoite: <b>${lnPick(LNID.haaste)}</b>.</p>`};
+ B.querySelectorAll('[data-lnsrc]').forEach(()=>{})}
+
+/* ---------- piirtämisen opas ---------- */
+const OPD={L:(g,a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()},E:(g,x,y,rx,ry,r=0)=>{g.beginPath();g.ellipse(x,y,rx,ry,r,0,7);g.stroke()},Q:(g,p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length-2;i+=4)g.quadraticCurveTo(p[i],p[i+1],p[i+2],p[i+3]);g.stroke()},T:(g,t,x,y)=>{g.save();g.font='600 11px system-ui,sans-serif';g.fillStyle=g.strokeStyle;g.fillText(t,x,y);g.restore()},P:(g,pts,close)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>g.lineTo(p[0],p[1]));if(close)g.closePath();g.stroke()}};
+const OPAS=[
+ {id:'hahmo',n:'Ihmishahmo ja mittasuhteet',s:[
+  ['Korkeus ja jako','Vedä pystyviiva hahmon korkeudelle ja jaa se kahdeksaan yhtä suureen osaan. Yksi osa on pään korkeus.',g=>{const{L,T}=OPD;L(g,160,20,160,300);for(let i=0;i<=8;i++){L(g,150,20+i*35,170,20+i*35);if(i)T(g,String(i),176,24+i*35)}}],
+  ['Pää','Piirrä pää ensimmäiseen osaan soikiona. Se on yksikkö, johon kaikkea verrataan.',g=>OPD.E(g,160,37,12,17)],
+  ['Hartiat ja lantio','Hartiat noin puolentoista pään kohdalla, leveys noin kaksi pään korkeutta. Lantio vähän alle kolmen pään, hartioita kapeampi (naisilla usein yhtä leveä).',g=>{OPD.L(g,125,72,195,72);OPD.L(g,137,128,183,128)}],
+  ['Vartalo','Rintakehä on muna, lantio laatikko. Napa on noin kolmen pään kohdalla ja haara puolivälissä, neljän pään kohdalla.',g=>{OPD.E(g,160,95,26,32);OPD.P(g,[[137,128],[183,128],[178,160],[142,160]],true)}],
+  ['Kädet ja jalat','Kyynärpää on vyötärön tasalla, ranne haaran tasalla. Polvi on noin kuuden pään kohdalla. Jalat ovat yhtä pitkät kuin vartalo päästä haaraan.',g=>{const L=OPD.L;L(g,125,72,118,125);L(g,118,125,114,160);L(g,195,72,202,125);L(g,202,125,206,160);L(g,148,160,146,230);L(g,146,230,145,298);L(g,172,160,174,230);L(g,174,230,175,298)}],
+  ['Tarkista','Vertaa omaa kuvaasi: istuva, kumartunut tai perspektiivissä oleva hahmo poikkeaa säännöstä. Mittaa siksi aina Kuva-avun Päämitat-työkalulla.',g=>{g.setLineDash([4,4]);OPD.L(g,100,300,220,300);g.setLineDash([])}]]},
+ {id:'ele',n:'Eleluonnos (gesture)',s:[
+  ['Liikelinja','Yksi kaari koko hahmon läpi: päästä painoa kantavaan jalkaan. Se kertoo asennon tunteen.',g=>OPD.Q(g,[175,30,120,140,160,300])],
+  ['Pää ja kallistukset','Pieni soikio päälle. Hartiat ja lantio viivoina, jotka kallistuvat eri suuntiin.',g=>{OPD.E(g,170,40,11,15,.2);OPD.L(g,130,80,185,92);OPD.L(g,128,165,178,150)}],
+  ['Raajat kaarina','Kädet ja jalat nopeina kaarina. Ei yksityiskohtia, vain suunta ja rytmi.',g=>{OPD.Q(g,[185,92,215,130,205,170]);OPD.Q(g,[130,80,105,120,120,150]);OPD.Q(g,[150,160,175,230,165,300]);OPD.Q(g,[160,160,125,220,100,285])}],
+  ['Massat','Lisää rintakehän ja lantion massat kevyesti. Lopeta 30–120 sekunnissa.',g=>{OPD.E(g,158,110,22,28,.15);OPD.E(g,153,158,20,14,-.2)}]]},
+ {id:'muodot',n:'Hahmo perusmuodoista',s:[
+  ['Pallo, muna ja laatikko','Pää on pallo, rintakehä muna ja lantio laatikko. Niiden asento ja kallistus tekee asennon.',g=>{OPD.E(g,160,45,18,22);OPD.E(g,160,115,30,38);OPD.P(g,[[138,160],[182,160],[178,195],[142,195]],true)}],
+  ['Kaula ja selkäranka','Yhdistä muodot taipuisalla selkärangalla ja kaulasylinterillä.',g=>{OPD.L(g,155,66,155,78);OPD.L(g,165,66,165,78);OPD.Q(g,[160,78,166,135,160,178])}],
+  ['Raajat sylintereinä','Raajat ovat kapenevia sylintereitä ja nivelet palloja. Näin näet, mikä raaja on edessä.',g=>{[[130,90,120,140],[190,90,200,140],[150,195,146,250],[170,195,174,250]].forEach(([a,b,c,d])=>{OPD.L(g,a-6,b,c-5,d);OPD.L(g,a+6,b,c+5,d);OPD.E(g,c,d,6,4)});OPD.L(g,141,250,143,298);OPD.L(g,151,250,149,298);OPD.L(g,169,250,171,298);OPD.L(g,179,250,177,298)}]]},
+ {id:'paa',n:'Pää edestä',s:[
+  ['Kallon pallo','Piirrä ympyrä. Se on kallo ilman leukaa.',g=>OPD.E(g,160,125,70,70)],
+  ['Keskiviiva ja kulmakarvat','Pystyviiva keskelle. Kulmakarvojen linja kulkee pallon keskeltä.',g=>{OPD.L(g,160,40,160,285);OPD.L(g,95,125,225,125)}],
+  ['Nenä ja leuka','Nenän alaosa on pallon alareunassa. Leuka on yhtä kaukana nenästä kuin nenä kulmakarvoista.',g=>{OPD.L(g,125,195,195,195);OPD.Q(g,[92,150,110,250,160,265,210,250,228,150])}],
+  ['Silmät','Silmät ovat koko pään puolivälissä. Silmien väliin mahtuu yksi silmä.',g=>{OPD.E(g,133,160,14,6);OPD.E(g,187,160,14,6)}],
+  ['Suu ja korvat','Suu on noin kolmanneksen nenästä leukaan. Korvat ovat kulmakarvojen ja nenän alaosan välissä.',g=>{OPD.L(g,140,218,180,218);OPD.E(g,88,160,8,30);OPD.E(g,232,160,8,30)}]]},
+ {id:'kulmat',n:'Pää eri kulmista',s:[
+  ['Pallo ja ristiviivat','Piirrä pallo ja sen pinnalle kaareva keskiviiva ja silmälinja. Kaarten suunta kertoo, mihin pää kääntyy.',g=>{OPD.E(g,70,150,45,45);OPD.E(g,70,150,4,45);OPD.E(g,70,150,45,6);OPD.E(g,165,150,45,45);OPD.E(g,183,150,20,45);OPD.E(g,165,150,45,6);OPD.E(g,260,150,45,45);OPD.E(g,260,150,4,45);OPD.E(g,260,165,45,14)}],
+  ['Leuka mukaan','Lisää leuka keskiviivan jatkeeksi. Kolme neljäsosaa -kulmassa leuka siirtyy kääntymissuuntaan, ylös katsoessa silmälinja kaartuu ylöspäin.',g=>{OPD.Q(g,[40,175,55,215,72,212,92,200,108,170]);OPD.Q(g,[150,180,170,215,192,208,205,195,210,165]);OPD.Q(g,[228,175,245,205,262,200,285,195,300,170])}]]},
+ {id:'kasi',n:'Käsi',s:[
+  ['Kämmen laatikkona','Kämmen on lähes neliö. Sormet ovat yhtä pitkät kuin kämmen.',g=>OPD.P(g,[[120,170],[200,170],[205,260],[118,262]],true)],
+  ['Lapanen','Piirrä sormet ensin yhdeksi lapaseksi. Keskisormi on pisin.',g=>OPD.Q(g,[120,170,115,80,160,75,205,80,200,170])],
+  ['Rystyset kaarina','Rystyset ja nivelet ovat kaaria, eivät suoria viivoja.',g=>{OPD.Q(g,[122,170,160,160,200,170]);OPD.Q(g,[120,135,160,123,203,135]);OPD.Q(g,[118,105,160,93,204,105])}],
+  ['Peukalo','Peukalo lähtee ranteen läheltä kiilana ja ulottuu etusormen ensimmäiseen niveleen.',g=>OPD.Q(g,[200,250,250,215,240,175])]]},
+ {id:'asento',n:'Asento ja painopiste',s:[
+  ['Kontrapposti','Kun paino on toisella jalalla, lantio nousee sen puolelta ja hartiat laskevat. Linjat kallistuvat vastakkain.',g=>{OPD.L(g,120,80,200,95);OPD.L(g,130,165,190,150)}],
+  ['Luotilinja','Kaulakuopasta alas vedetty luotilinja osuu seisovaan jalkaan. Muuten hahmo näyttää kaatuvan.',g=>{g.setLineDash([5,4]);OPD.L(g,160,70,160,300);g.setLineDash([]);OPD.E(g,160,60,12,10);OPD.L(g,175,152,160,298);OPD.L(g,140,160,120,290)}]]},
+ {id:'elain',n:'Eläimet perusmuodoista',s:[
+  ['Rinta ja lantio','Neljällä jalalla seisova eläin: kaksi soikiota, rintakehä ja lantio.',g=>{OPD.E(g,115,150,40,35);OPD.E(g,215,150,32,30)}],
+  ['Selkä ja kaula','Yhdistä selkälinjalla ja vatsalla. Kaula lähtee rinnan yläosasta.',g=>{OPD.Q(g,[110,115,165,125,215,120]);OPD.Q(g,[120,185,165,180,210,178]);OPD.L(g,90,125,70,80);OPD.L(g,110,120,90,75)}],
+  ['Pää ja jalat','Pää kiilana. Jalkojen nivelet ovat eri kohdissa kuin ihmisellä: takajalan kinner osoittaa taaksepäin.',g=>{OPD.P(g,[[60,70],[95,72],[45,110],[40,95]],true);OPD.L(g,100,180,100,260);OPD.L(g,130,180,130,260);OPD.P(g,[[205,175],[230,215],[220,260]]);OPD.P(g,[[230,170],[250,210],[242,260]])}]]},
+ {id:'puu',n:'Puut',s:[
+  ['Runko ja oksat','Runko kapenee ylöspäin. Oksat haarautuvat Y-muodossa ja ohenevat jokaisessa haarassa.',g=>{OPD.P(g,[[150,300],[155,180],[140,120]]);OPD.P(g,[[175,300],[168,180],[185,110]]);OPD.L(g,158,190,110,140);OPD.L(g,165,185,215,135)}],
+  ['Lehvästön massat','Ajattele lehvästö muutamana isona massana, ei yksittäisinä lehtinä.',g=>{OPD.E(g,110,120,45,35);OPD.E(g,165,85,55,45);OPD.E(g,220,125,45,35)}],
+  ['Valo ja varjo','Valon puoli vaaleampi, varjon puoli ja lehvästön alapinnat tummemmat. Jätä taivasaukkoja.',g=>{g.setLineDash([3,4]);OPD.Q(g,[120,150,165,135,215,150]);g.setLineDash([]);OPD.E(g,150,95,8,6);OPD.E(g,195,115,6,5)}]]},
+ {id:'vesi',n:'Vesi ja heijastukset',s:[
+  ['Horisontti ja kohde','Vedä horisontti. Kohde, esimerkiksi purje, on sen yläpuolella.',g=>{OPD.L(g,20,160,300,160);OPD.P(g,[[160,60],[160,150],[205,150]],true)}],
+  ['Heijastus suoraan alas','Heijastus on aina pystysuoraan kohteen alla, yhtä pitkä tai lyhyempi.',g=>{g.setLineDash([4,3]);OPD.P(g,[[160,170],[160,255],[200,170]]);g.setLineDash([])}],
+  ['Laineet','Laineet katkovat heijastuksen vaakasuoriksi viiruiksi. Kauempana laineet ovat pienempiä ja tiheämpiä.',g=>{[[60,175,20],[120,190,26],[200,205,30],[90,230,36],[180,250,40],[110,280,46]].forEach(([x,y,w])=>OPD.L(g,x,y,x+w,y))}]]},
+ {id:'pilvet',n:'Pilvet',s:[
+  ['Tasainen pohja','Kumpupilvillä on tasainen pohja ja pyöreä yläosa.',g=>{OPD.L(g,80,170,240,170);OPD.Q(g,[80,170,85,120,120,125,135,85,170,95,200,80,215,120,245,125,240,170])}],
+  ['Valo ylhäältä','Aurinko valaisee yläosan. Pohja ja sivut ovat varjossa ja viileämpiä.',g=>{g.setLineDash([3,4]);OPD.Q(g,[90,155,160,145,230,155]);g.setLineDash([])}],
+  ['Perspektiivi','Pilvet pienenevät ja tihenevät horisonttia kohti. Taivas vaalenee alhaalla.',g=>{OPD.L(g,20,270,300,270);[[60,230,40],[200,240,30],[120,255,22],[250,258,16]].forEach(([x,y,w])=>{OPD.L(g,x-w,y,x+w,y);OPD.Q(g,[x-w,y,x,y-w*.9,x+w,y])})}]]},
+ {id:'rak',n:'Rakennukset ja perspektiivi',s:[
+  ['Horisontti ja pakopisteet','Vedä horisontti silmien korkeudelle. Merkitse kaksi pakopistettä sen päihin, tarvittaessa kuvan ulkopuolelle.',g=>{OPD.L(g,10,140,310,140);OPD.E(g,15,140,4,4);OPD.E(g,305,140,4,4)}],
+  ['Lähin kulma','Piirrä rakennuksen lähin pystysuora kulma.',g=>OPD.L(g,170,90,170,230)],
+  ['Viivat pakopisteisiin','Vedä kulman ylä- ja alapäästä viivat molempiin pakopisteisiin.',g=>{g.setLineDash([4,4]);[[170,90],[170,230]].forEach(([x,y])=>{OPD.L(g,x,y,15,140);OPD.L(g,x,y,305,140)});g.setLineDash([])}],
+  ['Seinät ja katto','Rajaa seinät pystyviivoilla. Katon harja on päätyseinän keskikohdan yläpuolella.',g=>{OPD.L(g,90,112,90,188);OPD.L(g,250,112,250,188);OPD.P(g,[[90,112],[125,55],[170,90]])}]]},
+];
+let OPC={id:'hahmo',i:0};
+function opDraw(){const cv=$('#opCv');if(!cv)return;const T=OPAS.find(x=>x.id===OPC.id),g=cv.getContext('2d'),k=cv.width/320;g.setTransform(k,0,0,k,0,0);g.fillStyle='#fbfaf6';g.fillRect(0,0,320,320);g.lineCap='round';g.lineJoin='round';
+ T.s.forEach((s,i)=>{if(i>OPC.i)return;g.strokeStyle=i===OPC.i?'#c0392b':'#7a7a7a';g.lineWidth=i===OPC.i?2.4:1.6;s[2](g)});g.setTransform(1,0,0,1,0,0);
+ const s=T.s[OPC.i];$('#opTx').innerHTML=`<b>Vaihe ${OPC.i+1}/${T.s.length}: ${s[0]}</b><br>${s[1]}`;$('#opPrev').disabled=OPC.i===0;$('#opNext').disabled=OPC.i===T.s.length-1;
+ $$('#opTop [data-opt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.opt===OPC.id))}
+function opAsk(q){if(!q)return;const P=planGet(),wi=$('#opImg').checked,full=`Olet kärsivällinen piirustuksen ja maalauksen opettaja. Vastaa suomeksi selkeästi vaihe vaiheelta, kuin opettaisit vierelläni. Kerro tarvittaessa myös, miten tunnetut taiteilijat ovat tehneet saman, ja ehdota yksi harjoitus. Mainitse vain asioita, joista olet varma. Maalaan yleensä ${({oljy:'öljyväreillä',akryyli:'akryyleillä',vesi:'vesiväreillä'})[P.m]}. Älä muuta ohjelman tietoja äläkä käytä työkaluja.${wi?' Referenssikuvani on liitteenä, jos se näkyy: käytä sitä esimerkkinä.':''}
+
+Kysymykseni: ${q}`;
+ const m=$('#opMsg');if(!aiReady()){const fb=()=>{m.innerHTML='Tekoälyä ei ole valittu ohjelmassa. Kopioi kysymys alta ja liitä se tekoälylle, tai valitse tekoäly 7 Kysy -välilehden asetuksista.<textarea rows="5" style="width:100%;margin-top:6px"></textarea>';m.querySelector('textarea').value=full};try{navigator.clipboard.writeText(full).then(()=>{m.textContent='Tekoälyä ei ole valittu ohjelmassa. Kysymys kopioitiin: liitä se tekoälylle, esimerkiksi Claudelle.'},fb)}catch(e){fb()}return}
+ const ref=$('#aRef').checked;$('#aRef').checked=wi&&!!work;$('#askBox').value=full;aiwShow='🎓 '+q;drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500);m.textContent='Kysymys lähetetty. Vastaus tulee tekoälyikkunaan.'}
+function opRender(){const B=$('#opBody');if(!B||B.dataset.done)return;B.dataset.done='1';
+ B.innerHTML=`<div style="display:flex;flex-direction:column;gap:6px"><label class="small"><b>🎓 Kysy opettajalta mitä vain</b><textarea id="opQ" rows="3" placeholder="esim. Miten luonnostelen ihmisen, joka istuu laiturilla selkä minuun päin?" style="width:100%;font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea></label>
+ <div class="row"><button class="btn primary" id="opGo">Kysy</button><label class="small"><input type="checkbox" id="opImg"> Liitä referenssikuvani</label></div>
+ <div class="row" style="gap:4px">${['Miten piirrän ihmisen?','Miten luonnostelen kasvot?','Miten piirrän kädet?','Miten maalaan veden heijastukset?','Miten maalaan pilviä?','Miten piirrän puun?'].map(q=>`<button class="btn" data-opq="${q}" style="min-height:30px;padding:3px 10px;font-size:.82rem">${q}</button>`).join('')}</div><p class="small" id="opMsg"></p></div>
+ <h3 style="margin:8px 0 0">Vaiheittaiset ohjeet</h3>
+ <div class="seg" id="opTop">${OPAS.map(t=>`<button class="btn" data-opt="${t.id}">${t.n}</button>`).join('')}</div>
+ <canvas id="opCv" width="640" height="640" style="width:min(100%,360px);display:block;margin:0 auto;border:1px solid var(--line);border-radius:8px"></canvas>
+ <p class="small" id="opTx"></p>
+ <div class="row"><button class="btn" id="opPrev">← Edellinen</button><button class="btn" id="opNext">Seuraava →</button><button class="btn" id="opAskT">Kysy tästä lisää</button></div>`;
+ $$('#opTop [data-opt]').forEach(b=>b.onclick=()=>{OPC={id:b.dataset.opt,i:0};opDraw()});
+ $('#opPrev').onclick=()=>{OPC.i=Math.max(0,OPC.i-1);opDraw()};$('#opNext').onclick=()=>{const T=OPAS.find(x=>x.id===OPC.id);OPC.i=Math.min(T.s.length-1,OPC.i+1);opDraw()};
+ $('#opAskT').onclick=()=>{const T=OPAS.find(x=>x.id===OPC.id);$('#opQ').value=`Kerro lisää aiheesta "${T.n}", erityisesti vaiheesta "${T.s[OPC.i][0]}". Mitä virheitä aloittelijat tekevät ja miten harjoittelen?`;$('#opQ').focus()};
+ $('#opGo').onclick=()=>opAsk($('#opQ').value.trim());B.querySelectorAll('[data-opq]').forEach(b=>b.onclick=()=>{$('#opQ').value=b.dataset.opq;opAsk(b.dataset.opq)});
+ $('#opImg').checked=!!work;opDraw()}
+
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
 function rootsCrop(){if(!src)return null;const a=src.width/src.height,c=S.cw/S.ch;let sx=0,sy=0,sw=src.width,sh=src.height;if(a>c){sw=sh*c;sx=(src.width-sw)*S.crop}else if(a<c){sh=sw/c;sy=(src.height-sh)*S.crop}return{sx,sy,sw,sh,W:src.width,H:src.height}}
