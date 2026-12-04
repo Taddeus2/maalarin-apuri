@@ -3,12 +3,12 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
-<title>Pistemittari</title>
+<title>Maalarin apuri</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#8a4b25">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pistemittari">
+<meta name="apple-mobile-web-app-title" content="Maalarin apuri">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -38,7 +38,7 @@ header.top .wrap{padding-block:10px 0;display:flex;flex-direction:column;gap:6px
 .brand h1{font:700 1.35rem/1.1 var(--f-display);margin:0;letter-spacing:-.01em}
 .brand span{color:var(--muted);font-size:.82rem}
 nav.tabs{display:flex;gap:2px;overflow-x:auto}
-nav.tabs button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:8px 10px;font:600 .95rem var(--f-body);color:var(--muted);cursor:pointer}
+nav.tabs button{flex:1 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:8px 7px;font:600 .95rem var(--f-body);color:var(--muted);cursor:pointer}
 nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 section.view{display:flex;flex-direction:column;gap:16px;padding-top:16px}
 h2{font:700 1.15rem/1.2 var(--f-display);margin:0;text-wrap:balance}
@@ -123,7 +123,7 @@ th{color:var(--muted);font-weight:500;font-size:.8rem}
 .legend{display:flex;flex-direction:column;gap:6px}
 .lg{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center}
 .sw{width:28px;height:28px;border-radius:6px;border:1px solid var(--line)}
-.mtrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.mtrow>span:last-child{flex:1;min-width:0}.mix{display:grid;grid-template-columns:2.2ch 34px 34px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.lnflow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.lnflow li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--line)}.lnflow li label{display:flex;gap:8px;align-items:flex-start;flex:1;min-width:0}.lnflow input{flex:none;width:18px;height:18px;margin-top:2px}.lnflow li.done b{text-decoration:line-through;color:var(--muted)}.lnflow li.now{background:var(--bg);border-radius:6px}.lngal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.lncard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px}.lncard img{width:100%;height:auto;border-radius:6px;display:block}.lnTm{min-width:3.5em}#lnWays details{border-bottom:1px solid var(--line);padding:6px 0}#lnSrc details{border-bottom:1px solid var(--line);padding:4px 0}.mtrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.mtrow>span:last-child{flex:1;min-width:0}.mix{display:grid;grid-template-columns:2.2ch 34px 34px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .pgrp{border:1px solid var(--line,#444);border-radius:10px;padding:6px 8px;margin:6px 0}.pgrp>summary{cursor:pointer;padding:4px 0}
 .paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .paints label{display:flex;gap:8px;align-items:center;font-size:.88rem}
@@ -139,13 +139,14 @@ body.drawerOpen{padding-bottom:58vh}
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1>Pistemittari</h1><span>Kuva kankaalle viivaimella ja narulla</span></div>
+    <div class="brand"><h1>Maalarin apuri</h1><span>Ideasta ja luonnoksesta valmiiseen maalaukseen</span></div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="kuva" aria-selected="true">1 Kuva</button>
-      <button role="tab" data-tab="merkitse" aria-selected="false">2 Merkitse</button>
-      <button role="tab" data-tab="ohje" aria-selected="false">3 Mittaa</button>
-      <button role="tab" data-tab="varit" aria-selected="false">4 Värit</button>
-      <button role="tab" data-tab="kysy" aria-selected="false">5 Kysy</button>
+      <button role="tab" data-tab="luonnos" aria-selected="false">2 Luonnos</button>
+      <button role="tab" data-tab="merkitse" aria-selected="false">3 Merkitse</button>
+      <button role="tab" data-tab="ohje" aria-selected="false">4 Mittaa</button>
+      <button role="tab" data-tab="varit" aria-selected="false">5 Värit</button>
+      <button role="tab" data-tab="kysy" aria-selected="false">6 Kysy</button>
     </nav>
   </div>
 </header>
@@ -284,6 +285,35 @@ body.drawerOpen{padding-bottom:58vh}
       <p style="margin-top:6px">Avaa osoite taddeus2.github.io/pistemittari puhelimen selaimessa. iPhonessa: Jaa → <b>Lisää Koti-valikkoon</b>. Androidissa: valikko ⋮ → <b>Lisää aloitusnäyttöön</b>. Tietokoneella osoiterivin <b>Asenna</b>-nappi. Ohjelma toimii myös ilman nettiä ja päivittyy itsestään, kun netti on päällä. Kaikki laskenta tapahtuu laitteessa, eikä kuvaa lähetetä mihinkään, ellet itse jaa sitä tekoälylle.</p>
     </details>
   </div>
+</section>
+
+<!-- 2 LUONNOS -->
+<section class="view" id="v-luonnos" hidden>
+  <div class="panel" id="lnFlowP">
+   <h2>Maalauksen työnkulku</h2>
+   <p class="small muted">Vaiheet ideasta valmiiseen maalaukseen. Ruksaa tehdyt, niin näet missä olet. Avaa-napista pääset suoraan oikeaan kohtaan.</p>
+   <div id="lnFlow"></div>
+  </div>
+  <div class="panel" id="lnSrcP">
+   <h2>Mistä maalaat?</h2>
+   <div id="lnSrc"></div>
+  </div>
+  <div class="panel" id="lnHelpP">
+   <h2>Kuva-apu luonnosteluun</h2>
+   <p class="small muted">Valööriluonnos, siristys, ääriviivat, negatiivinen tila ja peilikuva omasta kuvastasi. Mittaa kulmia, vertaa mittoja, etsi pakopisteet ja hahmon mittasuhteet. Mitat ovat kankaasi mitoissa.</p>
+   <div id="lnHelp"></div>
+  </div>
+  <div class="panel" id="lnWaysP">
+   <h2>Luonnostelutavat</h2>
+   <p class="small muted">Näin taiteilijat luonnostelevat. Jokaisessa on ohjeet, välineet ja vinkit. Avaa tapa ja kokeile sen apuvälinettä omaan kuvaasi.</p>
+   <div id="lnWays"></div>
+  </div>
+  <div class="panel" id="lnSkP">
+   <h2>Omat luonnokset</h2>
+   <p class="small muted">Piirrä luonnos puhelimella kuvan päälle tai ota kuva paperille tekemästäsi luonnoksesta. Vertaa sitä referenssiin. Luonnokset tallentuvat tähän työhön.</p>
+   <div id="lnSk"></div>
+  </div>
+  <p class="small muted" id="lnNoImg" hidden>Valitse ensin kuva 1 Kuva -välilehdellä, niin saat kuva-avun ja omat luonnokset käyttöön.</p>
 </section>
 
 <!-- 2 MERKITSE -->
@@ -660,7 +690,7 @@ $('#wFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
    if(!w.id)w.id='w'+Date.now()+Math.random().toString(36).slice(2,6);const old=await IDB.get(w.id);if(old&&old!==true&&(old.updated||0)>(w.updated||0)){w.id='w'+Date.now()+Math.random().toString(36).slice(2,6);w.name=(w.name||'Työ')+' (tuotu)'}
    w.sample=false;if(await IDB.put(w)){ok++;lastId=w.id;names.push(w.name||'Nimetön')}else bad++}}catch(er){bad++}}
  if(lastId)await openWork(lastId);renderWorks();
- $('#wMsg').textContent=ok?`Tuotu ${ok} työtä: ${names.join(', ')}.${bad?` ${bad} tiedostoa ei kelvannut.`:''} Avaa muut Omat työt -listasta.`:'Tiedosto ei ole Pistemittarin työ, tai tallennus ei onnistu tässä selaimessa.'};
+ $('#wMsg').textContent=ok?`Tuotu ${ok} työtä: ${names.join(', ')}.${bad?` ${bad} tiedostoa ei kelvannut.`:''} Avaa muut Omat työt -listasta.`:'Tiedosto ei ole Maalarin apurin työ, tai tallennus ei onnistu tässä selaimessa.'};
 async function openWork(id){const w=await IDB.get(id);if(!w||w===true)return;
  S={cw:50,ch:52,crop:.5,pts:[],guides:[],box:null,cur:0,paints:curPaints().map(p=>p.id),sample:false,img:null,...w};sel=-1;libMerge(w.vlib);if(w.opt)optApply(w.opt);if(w.vset&&LIB.sets.some(x=>x.id===w.vset)){LIB.act=w.vset;libSave()}
  const im=new Image();im.onload=()=>{setSrcFromImage(im);buildWork();syncInputs();restoreCheck();renderWorks();try{localStorage.setItem(KEY+'-last',id)}catch(e){}};im.src=w.img}
@@ -698,7 +728,7 @@ async function drvPut(w){const fo=await drvFolder();if(!DRV.files)await drvList(
  const B='pm'+Math.random().toString(36).slice(2),body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({pistemittari:1,tyo:w})}\r\n--${B}--`;
  const res=await drvApi((ex?`files/${ex.id}`:'files')+'?uploadType=multipart&fields=id,name,modifiedTime,size,appProperties',{upload:true,method:ex?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
  DRV.files=[res,...DRV.files.filter(x=>x.id!==res.id)];return res}
-async function drvOpen(fid){const r=await drvApi(`files/${fid}?alt=media`,{raw:true}),o=await r.json(),w=o&&o.tyo;if(!w||!w.img||!Array.isArray(w.pts))throw new Error('Tiedosto ei ole Pistemittarin työ.');
+async function drvOpen(fid){const r=await drvApi(`files/${fid}?alt=media`,{raw:true}),o=await r.json(),w=o&&o.tyo;if(!w||!w.img||!Array.isArray(w.pts))throw new Error('Tiedosto ei ole Maalarin apurin työ.');
  if(!w.id)w.id='w'+Date.now()+Math.random().toString(36).slice(2,6);const old=await IDB.get(w.id);
  if(old&&old!==true&&(old.updated||0)>(w.updated||0)){await openWork(w.id);return'Tällä laitteella oli uudempi versio, joten avasin sen. Tallenna se kirjastoon, niin Drive päivittyy.'}
  w.sample=false;if(!(await IDB.put(w)))throw new Error('Tallennus tähän selaimeen ei onnistunut.');await openWork(w.id);return`Avattu kirjastosta: ${escH(w.name||'Nimetön')}.`}
@@ -2329,7 +2359,7 @@ function extDone(m){$('#askCopyMsg').textContent=m}
 $('#askCopy').onclick=()=>{const t=extPrompt(),ta=$('#askCopyTxt');ta.value=t;
  try{navigator.clipboard.writeText(t).then(()=>extDone('Kopioitu. Avaa tekoälysovellus ja liitä teksti.'),()=>{ta.hidden=false;ta.select();extDone('Kopioi alla oleva teksti käsin.')})}catch(e){ta.hidden=false;ta.select();extDone('Kopioi alla oleva teksti käsin.')}};
 $('#askShare').onclick=async()=>{const t=extPrompt();if(!navigator.share){extDone('Tämä selain ei tue jakamista. Käytä Kopioi-nappia.');return}
- const data={title:'Pistemittari',text:t};try{if($('#aRef').checked&&work){const bl=await refImage(),file=new File([bl],'pistemittari.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]}))data.files=[file]}}catch(e){}
+ const data={title:'Maalarin apuri',text:t};try{if($('#aRef').checked&&work){const bl=await refImage(),file=new File([bl],'pistemittari.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[file]}))data.files=[file]}}catch(e){}
  try{await navigator.share(data);extDone('Jaettu. Kun tekoäly vastaa, kopioi vastaus ja liitä se alle.')}catch(e){if(e&&e.name==='AbortError')return;try{delete data.files;await navigator.share(data);extDone('Jaettu ilman kuvaa.')}catch(e2){extDone('Jakaminen ei onnistunut tässä näkymässä. Käytä Kopioi-nappia.')}}};
 $('#extApply').onclick=async()=>{const t=$('#extAns').value,R=$('#extRes');const k=t.indexOf('PISTEMITTARI-MUUTOKSET'),from=t.indexOf('[',k<0?0:k),to=t.lastIndexOf(']');
  if(from<0||to<from){R.textContent='Vastauksesta ei löytynyt muutoksia. Tekoäly ei siis ehdottanut muutoksia, tai osa vastauksesta jäi kopioimatta.';return}
@@ -2582,7 +2612,7 @@ $('#aiwGo').onclick=async()=>{if(!work)return;aiwPreview();if(!aiReady()){aiwM('
  $('#askBox').value=aiwPrompt(true);aiwShow='Merkitse pisteet: '+($('#aiwWhat').value.trim()||'alueen ääriviivat')+' (noin '+$('#aiwN').value+' pistettä, ruudukkokuva liitteenä)';drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500);};
 $('#aiwShare').onclick=async()=>{if(!work)return;aiwPreview();const t=aiwPrompt(false),bl=await aiwBlob(),file=new File([bl],'alue_ruudukko.jpg',{type:'image/jpeg'});
  if(!navigator.share){aiwM('Tämä selain ei tue jakamista. Käytä Kopioi ohje ja Tallenna ruudukkokuva -nappeja.');return}
- const d={title:'Pistemittari',text:t};if(navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];
+ const d={title:'Maalarin apuri',text:t};if(navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];
  try{await navigator.share(d);aiwM(d.files?'Jaettu kuvan kanssa. Kopioi tekoälyn vastaus ja liitä se alle.':'Jaettu ilman kuvaa: tallenna ruudukkokuva ja liitä se tekoälylle erikseen.')}catch(e){if(e&&e.name!=='AbortError')aiwM('Jakaminen ei onnistunut. Käytä Kopioi ohje ja Tallenna ruudukkokuva -nappeja.')}};
 $('#aiwCopy').onclick=()=>{const t=aiwPrompt(false);try{navigator.clipboard.writeText(t).then(()=>aiwM('Ohje kopioitu. Liitä se tekoälylle yhdessä ruudukkokuvan kanssa.'),()=>{const x=$('#aiwTxt');x.hidden=false;x.value=t;x.select();aiwM('Kopioi alla oleva ohje käsin.')})}catch(e){const x=$('#aiwTxt');x.hidden=false;x.value=t;x.select();aiwM('Kopioi alla oleva ohje käsin.')}};
 $('#aiwImg').onclick=async()=>{const bl=await aiwBlob();if(!bl)return;const file=new File([bl],'alue_ruudukko.jpg',{type:'image/jpeg'});
@@ -2624,7 +2654,7 @@ let tab='kuva';
 let drawerOn=false;
 function drawer(on){drawerOn=on;const v=$('#v-kysy');v.classList.toggle('drawer',on);document.body.classList.toggle('drawerOpen',on);if(on){v.hidden=false;$('#aiFab').textContent='✕ Sulje tekoäly'}else{v.hidden=tab!=='kysy';$('#aiFab').textContent='💬 Tekoäly'}$('#aiFab').hidden=tab==='kysy'&&!on}
 function show(t){if(t==='kysy'&&drawerOn)drawer(false);tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
- ['kuva','merkitse','ohje','varit','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';
+ ['kuva','luonnos','merkitse','ohje','varit','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(t!=='luonnos')try{lnEtsOff()}catch(e){}if(t==='luonnos')setTimeout(()=>{try{lnRender()}catch(e){console.error(e)}},20);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';
  if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit')setTimeout(renderColors,30);}
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 {const fb=document.createElement('button');fb.id='aiFab';fb.textContent='💬 Tekoäly';fb.setAttribute('aria-label','Avaa tekoälykeskustelu');document.body.appendChild(fb);fb.onclick=()=>drawer(!drawerOn);$('#drClose').onclick=()=>drawer(false)}
@@ -3122,6 +3152,326 @@ function mtDiary(){const R=$('#mtDiaRes'),P=planGet(),D=S.diary||(S.diary=[]),st
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='maalaus-muistutus.ics';document.body.appendChild(a);a.click();a.remove()}}
 function mtDiaBanner(){const b=$('#mtBanner');if(!b)return;const D=S.diary||[],L=D[D.length-1];if(!L){b.hidden=true;return}const ready=L.t+L.h*3600e3,now=Date.now();b.hidden=false;
  b.innerHTML=ready>now?`⏳ <b>${escH(L.what)}</b> kuivuu vielä ${mtDur((ready-now)/3600e3)}.`:`✅ <b>${escH(L.what)}</b> on kuivunut ${now-ready<36*3600e3?'':'('+new Date(ready).toLocaleDateString('fi-FI')+') '}– voit maalata seuraavan kerroksen.`}
+
+/* ---------- luonnos-välilehti ---------- */
+const LN={mode:'kuva',nv:3,sh:0,ov:'',mirror:false,tool:'',marks:[],pend:[],seed:null,tol:14,base:null,cv:null,key:'',edges:null};
+const LNTAB={kuva:'kuva',luonnos:'luonnos',merkitse:'merkitse',ohje:'ohje',varit:'varit',valmis:'valmis',kysy:'kysy'};
+function lnGo(t,id){try{show(t)}catch(e){}if(id)setTimeout(()=>{const el=$('#'+id);if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}},120)}
+/* työnkulku */
+const LNFLOW=[
+ ['ref','Referenssi ja kangas','Valitse kuva, kankaan koko ja rajaus. Kerää tarvittaessa lisäkuvia.','kuva',''],
+ ['som','Sommittelu ja pienoisluonnokset','Kokeile rajausta ja sommittelua pienillä luonnoksilla ja valööriluonnoksella.','luonnos','lnHelpP'],
+ ['luo','Luonnos','Valitse luonnostelutapa: vapaa käsi, vertailumittaus, ruudukko tai pistemittaus.','luonnos','lnWaysP'],
+ ['sii','Siirto kankaalle','Merkitse pisteet ja apuviivat ja mittaa ne kankaalle.','merkitse',''],
+ ['tar','Tarkistus','Peilikuva, luotilinjat ja vertailumittaus ennen maalausta.','luonnos','lnHelpP'],
+ ['poh','Pohjamaalaus','Sävytetty pohja ja pohjamaalaus valitsemallasi tavalla.','varit','plPanel'],
+ ['var','Värikerrokset','Sekoitukset, värialueet ja valööritarkistin.','varit','mtPanel'],
+ ['vii','Viimeistely','Kuivuminen, lakkaus, signeeraus, kehystys ja valokuvaus.','varit','mtPanel'],
+];
+function lnFlowHTML(){const F=S.flow||{};const nx=LNFLOW.findIndex(f=>!F[f[0]]);
+ return `<ol class="lnflow">${LNFLOW.map((f,i)=>`<li class="${F[f[0]]?'done':''}${i===nx?' now':''}"><label><input type="checkbox" data-lnf="${f[0]}" ${F[f[0]]?'checked':''}><span><b>${f[1]}</b>${i===nx?' <span class="tag">nyt</span>':''}<br><span class="small muted">${f[2]}</span></span></label><button class="btn" data-lngo="${f[3]}" data-lnid="${f[4]}">Avaa</button></li>`).join('')}</ol>`}
+function lnFlowRender(){const b=$('#lnFlow');if(!b)return;b.innerHTML=lnFlowHTML();
+ b.querySelectorAll('[data-lnf]').forEach(c=>c.onchange=()=>{S.flow=S.flow||{};S.flow[c.dataset.lnf]=c.checked;save();lnFlowRender()});
+ b.querySelectorAll('[data-lngo]').forEach(x=>x.onclick=()=>lnGo(x.dataset.lngo,x.dataset.lnid))}
+/* luonnostelutavat */
+function lnRatioTxt(){const a=S.cw/S.ch,w=a>=1?8:Math.round(8*a*10)/10,h=a>=1?Math.round(8/a*10)/10:8;return `${fmt(w)} × ${fmt(h)} cm`}
+function lnWays(){const P=(typeof planGet==='function')?planGet():{m:'oljy'},m=P.m;
+ const thin=m==='oljy'?'burnt umberia tai ultramariinin ja burnt umberin seosta hajuttomalla liuottimella ohennettuna (laiha kerros, ei öljyä)':m==='akryyli'?'akryyliä vedellä ohennettuna, kuivuu minuuteissa':'vesiväreillä luonnostellaan yleensä kevyesti HB- tai 2H-lyijykynällä, koska viivat jäävät näkyviin';
+ return [
+ {id:'thumb',i:'🔲',t:'Pienoisluonnokset (thumbnailit)',s:'Pieniä luonnoksia, joissa ratkaistaan sommittelu ennen isoa työtä.',w:'Aina ensimmäisenä. Kymmenen minuuttia tässä säästää tunteja myöhemmin.',v:'Lyijykynä tai tussi ja paperi.',st:[`Piirrä paperille 3–6 laatikkoa kankaasi mittasuhteessa, esimerkiksi ${lnRatioTxt()}.`,'Piirrä jokaiseen vain isot muodot, ei yksityiskohtia.','Kokeile eri vaihtoehtoja: horisontti ylempänä tai alempana, pääkohde eri kohdissa, tiukempi tai väljempi rajaus.','Varjosta 2–3 sävyllä ja valitse vaihtoehto, joka toimii kauempaa katsottuna.'],tp:['Pääkohde kannattaa yleensä sijoittaa pois keskeltä, esimerkiksi kolmannesten tai kultaisen leikkauksen kohdalle.','Kuvan peilaaminen paljastaa, onko sommitelma tasapainossa.'],h:['notan','Valööriluonnos 3 sävyllä'],h2:['ov:third','Kolmannekset kuvan päälle']},
+ {id:'notan',i:'◐',t:'Valööriluonnos (notan)',s:'Kuva yksinkertaistetaan 2–4 sävyyn: valo, keskisävy ja varjo.',w:'Ennen värejä. Jos valööriluonnos toimii, myös maalaus toimii.',v:'Pehmeä lyijykynä, hiili tai harmaat tussit.',st:['Siristä silmiä, niin pienet yksityiskohdat katoavat.','Yhdistä kaikki varjot yhdeksi tummaksi massaksi.','Jätä valot paperinvalkoisiksi ja tee keskisävyt yhdellä tasaisella sävyllä.','Tarkista, että pääkohde erottuu tummimman ja vaaleimman sävyn rajalla.'],tp:['Kaksi sävyä kertoo sommittelun, kolme sävyä tilan ja muodon.'],h:['notan','Näytä valööriluonnos']},
+ {id:'gest',i:'〰️',t:'Eleluonnos (gesture)',s:'Nopea luonnos, joka hakee liikkeen, rytmin ja ison suunnan. Tarkkuus ei ole tärkeää.',w:'Hahmoissa, eläimissä, puissa ja aalloissa, eli aina kun kohteessa on liikettä. Myös lämmittelynä.',v:'Hiili tai pehmeä lyijykynä, iso paperi.',st:['Etsi liikelinja (line of action): yksi kaari, joka kulkee kohteen läpi.','Piirrä koko käsivarrella, ei ranteella.','Lisää isot massat ja painopiste.','Lopeta, kun aika loppuu. Tee monta peräkkäin.'],tp:['Käytä ajastinta: 30 s, 1 min ja 2 min. Lyhyt aika pakottaa näkemään kokonaisuuden.'],h:['timer','Ajastin'],h2:['siris','Siristysnäkymä']},
+ {id:'block',i:'📐',t:'Blokkaus suorilla viivoilla',s:'Kohteen ympärille piirretään ensin muutamalla suoralla viivalla kääre (envelope), joka jaetaan sitten pienempiin tasoihin.',w:'Tarkoissa ja realistisissa töissä. Klassinen ateljeemenetelmä.',v:'Lyijykynä tai hiili, pitkä suora tikku tai kynä kulmien arviointiin.',st:['Merkitse kohteen ylin, alin, vasemmanpuoleisin ja oikeanpuoleisin kohta.','Yhdistä ne suorilla viivoilla. Tämä on kääre.','Arvioi viivojen kulmat. Ajattele kellotaulua: viiva osoittaa esimerkiksi kello kahteen.','Jaa kääre isoihin suoriin tasoihin ja pyöristä kaaret vasta lopuksi.'],tp:['Suorat viivat on helpompi arvioida ja korjata kuin kaaret.','Pidä viivat kevyinä, kunnes mittasuhteet ovat oikein.'],h:['tool:ang','Kulmamittari'],h2:['siris','Isot muodot']},
+ {id:'meas',i:'✏️',t:'Vertailumittaus kynällä',s:'Yksi mitta otetaan yksiköksi ja kaikki muut mitat verrataan siihen.',w:'Kun piirretään elävästä mallista tai kun referenssi ja kangas ovat eri kokoisia.',v:'Lyijykynä tai sivellin ojennetussa kädessä.',st:['Ojenna käsi suoraksi ja lukitse kyynärpää, jotta etäisyys pysyy samana.','Sulje toinen silmä. Mittaa yksikkö kynän kärjen ja peukalon välille, esimerkiksi pään korkeus.','Vertaa muita mittoja: "hahmo on 7,5 päätä", "talo on kaksi kertaa niin leveä kuin korkea".','Kulmat: pidä kynää pystysuorassa tai vaakasuorassa ja katso, kuinka paljon viiva poikkeaa siitä.'],tp:['Kuva-apu tekee saman digitaalisesti: napauta ensin yksikkö ja sitten muut mitat.'],h:['tool:cmp','Vertailumittari']},
+ {id:'plumb',i:'⊥',t:'Luotilinjat ja vaakalinjat',s:'Pysty- ja vaakasuorilla linjoilla tarkistetaan, mitkä kohdat ovat samalla kohdalla.',w:'Aina tarkistuksessa, erityisesti hahmoissa ja arkkitehtuurissa.',v:'Narulla roikkuva paino, kynä tai pitkä viivain.',st:['Valitse tärkeä kohta, esimerkiksi silmä tai maston huippu.','Katso suoraan alas: mikä kohta on samalla pystylinjalla?','Katso vaakasuoraan: mikä on samalla korkeudella?','Tarkista samat linjat omasta luonnoksestasi.'],tp:['Kankaalle voi vetää luotilinjan narulla ja painolla tai T-viivaimella.'],h:['tool:plumb','Luotilinjat kuvaan']},
+ {id:'neg',i:'⬛',t:'Negatiivinen tila',s:'Piirretään kohteen ympärillä ja välissä olevat muodot, ei itse kohdetta.',w:'Kun muoto on vaikea, esimerkiksi tuolin jalat, oksat, köydet tai käsien välit.',v:'Mikä tahansa.',st:['Etsi taustan muodot kohteen ympäriltä: kolmiot, raot ja aukot.','Piirrä ne tarkasti, ikään kuin ne olisivat kohteita.','Kohde syntyy itsestään niiden väliin.'],tp:['Aivot eivät tunnista negatiivisia muotoja esineiksi, joten ne nähdään sellaisina kuin ne ovat.'],h:['neg','Negatiivinen tila kuvasta']},
+ {id:'cont',i:'➰',t:'Ääriviiva ja sokkoääriviiva',s:'Hidas, yhtenäinen viiva kohteen reunaa pitkin. Sokkoversiossa paperiin ei katsota lainkaan.',w:'Havainnointiharjoituksena ennen varsinaista työtä.',v:'Kynä tai tussi.',st:['Kiinnitä katse kohteen reunaan.','Liikuta kynää yhtä hitaasti kuin katse kulkee.','Sokkoversiossa älä katso paperiin. Lopputulos saa näyttää oudolta.'],tp:['Harjoitus opettaa näkemään, mitä oikeasti on edessä, eikä sitä mitä luulee näkevänsä.'],h:['viivat','Kuvan ääriviivat'],h2:['timer','Ajastin']},
+ {id:'brush',i:'🖌️',t:'Luonnostelu siveltimellä (wash-in ja rub-out)',s:'Luonnos tehdään suoraan kankaalle ohuella maalilla.',w:'Maalauksellisissa töissä ja kun kangas on jo sävytetty.',v:`Pieni sivellin, rätti ja ${thin}.`,st:['Piirrä isot muodot ohuella maalilla.','Levitä varjoihin ohut, läpikuultava sävy.','Rub-out: levitä koko kankaalle ohut sävy ja pyyhi valot rätillä pois.','Korjaa virheet pyyhkimällä, kun maali on vielä märkää.'],tp:['Pidä kerros ohuena. Paksu luonnoskerros hidastaa kuivumista ja voi halkeilla öljyvärien alla.'],h:['go:varit:plPanel','Maalaussuunnitelma']},
+ {id:'char',i:'🪵',t:'Hiililuonnos kankaalle',s:'Luonnos piirretään kevyesti hiilellä suoraan kankaalle.',w:'Isoissa töissä, koska hiili on helppo pyyhkiä ja korjata.',v:'Pajuhiili, rätti tai pehmeä harja, fiksatiivi tai ohut maali.',st:['Piirrä kevyesti ja pyyhi virheet rätillä.','Kun luonnos on valmis, harjaa ylimääräinen hiilipöly pois.','Kiinnitä fiksatiivilla tai vedä viivat ohuella maalilla, jotta hiili ei sekoitu väreihin.'],tp:['Älä käytä hiiltä vesiväreissä, koska se likaa värit.'],h:null},
+ {id:'sight',i:'👁️',t:'Sight-size',s:'Kangas ja kohde asetetaan rinnakkain niin, että ne näyttävät katsomispisteestä samankokoisilta. Mitat siirretään 1:1.',w:'Muotokuvissa ja kopioissa, kun halutaan suurta tarkkuutta.',v:'Teline, merkitty katsomispaikka lattiassa, luotinaru.',st:['Aseta referenssi (esimerkiksi tabletti tai näyttö) kankaan viereen samalle korkeudelle.','Merkitse lattiaan paikka, josta katsot aina.','Katso kohdetta ja kangasta vuorotellen samasta paikasta ja vertaa.','Kävele maalauspaikan ja katsomispaikan väliä.'],tp:['Puhelin on yleensä liian pieni sight-sizeen. Tabletti tai tietokoneen näyttö toimii paremmin.'],h:null},
+ {id:'grid',i:'#',t:'Ruudukkomenetelmä',s:'Kuvan ja kankaan päälle tehdään samanlainen ruudukko ja kuva siirretään ruutu kerrallaan.',w:'Kun tarvitaan tarkkuutta nopeasti.',v:'Viivain, 2H-kynä tai teippi.',st:['Mittaa-välilehdellä on ruudukko valmiiksi laskettuna kankaasi mittoihin.'],tp:['Piirrä ruudukko kevyesti, jotta se ei jää näkyviin maalin läpi.'],h:['go:ohje:','Avaa Mittaa-välilehti']},
+ {id:'pts',i:'📍',t:'Pistemittaus ja apuviivat',s:'Tämän ohjelman menetelmä: tärkeät kohdat mitataan kankaalle tarkasti viivaimella ja narulla.',w:'Kun mittasuhteiden pitää olla täsmälleen oikein.',v:'Mittanauha, viivain, naru, 2H-kynä.',st:['Merkitse-välilehdellä valitaan pisteet ja apuviivat.','Mittaa-välilehdellä ne mitataan kankaalle valitsemallasi tavalla.','Yhdistä pisteet vapaalla kädellä.'],tp:['Tätä voi yhdistää muihin tapoihin: mittaa tärkeimmät pisteet ja luonnostele loput vapaalla kädellä.'],h:['go:merkitse:','Avaa Merkitse-välilehti']},
+ {id:'persp',i:'🏛️',t:'Perspektiivi',s:'Yhdensuuntaiset viivat kohtaavat pakopisteessä horisontin korkeudella.',w:'Rakennuksissa, teissä, laivoissa ja sisätiloissa.',v:'Pitkä viivain, naru ja nuppineula pakopisteeseen.',st:['Etsi kuvasta horisontti: se on aina katsojan silmien korkeudella.','Jatka kahta yhdensuuntaista viivaa (esimerkiksi katon ja ikkunan reunat), kunnes ne kohtaavat. Kohtauspiste on pakopiste.','Merkitse pakopiste kankaalle. Jos se on kankaan ulkopuolella, kiinnitä se alustaan nuppineulalla tai teipillä.','Vedä kaikki samansuuntaiset viivat pakopisteeseen narulla.'],tp:['Kahden pisteen perspektiivissä on kaksi pakopistettä samalla horisontilla.'],h:['tool:persp','Pakopisteet kuvaan']},
+ {id:'anat',i:'🧍',t:'Mittasuhteet: hahmo ja kasvot',s:'Hahmon pituus mitataan pään korkeuksina. Kasvoissa on omat apuviivansa.',w:'Kun kuvassa on ihmisiä.',v:'Lyijykynä vertailumittaukseen.',st:['Aikuinen on noin 7–8 päätä pitkä. Taidekuvissa käytetään usein 8 päätä.','Puolivälissä (4 päätä) on haara, 2 päätä on nännien kohdalla ja 3 päätä navan kohdalla.','Polvet ovat noin 6 pään kohdalla.','Kasvoissa silmät ovat pään puolivälissä. Nenän alaosa on noin silmien ja leuan puolivälissä, ja suu noin kolmanneksen nenästä leukaan.'],tp:['Lapsilla pää on suhteessa isompi: pikkulapsi on noin 4 päätä.','Tarkista aina oma kuvasi, koska ihmiset ja asennot vaihtelevat.'],h:['tool:head','Päämitat kuvaan'],h2:['tool:face','Kasvojen apuviivat']},
+ ]}
+function lnWaysRender(){const b=$('#lnWays');if(!b)return;const open=new Set([...b.querySelectorAll('details[open]')].map(d=>d.id));
+ const hb=h=>h?`<button class="btn" data-lnh="${h[0]}">${h[1]}</button>`:'';
+ b.innerHTML=`<p class="note">Klassinen järjestys: pienoisluonnos → valööriluonnos → eleluonnos isoille liikkeille → blokkaus suorilla viivoilla → tarkistus vertailumittauksella ja luotilinjoilla → muotojen tarkennus → siirto kankaalle → vahvistus siveltimellä. Ohita vaiheita vapaasti.</p>`+
+ lnWays().map(w=>`<details id="lnw-${w.id}" ${open.has('lnw-'+w.id)?'open':''}><summary><b>${w.i} ${w.t}</b><br><span class="small muted">${w.s}</span></summary>
+ <div class="small" style="margin:6px 0 10px"><p><b>Milloin:</b> ${w.w}</p><p><b>Välineet:</b> ${w.v}</p><ol>${w.st.map(x=>`<li>${x}</li>`).join('')}</ol>${w.tp.map(x=>`<p class="muted">💡 ${x}</p>`).join('')}<div class="row">${hb(w.h)}${hb(w.h2)}</div></div></details>`).join('');
+ b.querySelectorAll('[data-lnh]').forEach(x=>x.onclick=()=>lnHelpGo(x.dataset.lnh))}
+function lnHelpGo(h){const [a,b,c]=h.split(':');
+ if(a==='go'){lnGo(b,c);return}
+ if(a==='timer'){lnGo('luonnos','lnTimerRow');return}
+ if(a==='tool'){LN.tool=b;LN.pend=[]}else if(a==='ov'){LN.ov=b}else{LN.mode=a;LN.tool=''}
+ lnHelpSync();lnBuildBase();lnDraw();lnGo('luonnos','lnHelpP')}
+/* kuva-apu */
+const LNMODES=[['kuva','Kuva'],['harmaa','Harmaa'],['notan','Valööriluonnos'],['siris','Siristys'],['viivat','Ääriviivat'],['neg','Negatiivinen tila']];
+const LNTOOLS=[['','Ei mittausta'],['ang','Kulma'],['cmp','Vertailu'],['plumb','Luotilinja'],['persp','Pakopiste'],['head','Päämitat'],['face','Kasvot']];
+const LNOV=[['','Ei apuviivoja'],['third','Kolmannekset'],['gold','Kultainen leikkaus'],['diag','Lävistäjät'],['mid','Keskiviivat']];
+const LNTIPS={ang:'Napauta viivan kaksi päätä. Saat kulman ja kellotaulusuunnan.',cmp:'Napauta ensin yksikön kaksi päätä (esimerkiksi pään korkeus), sitten muiden mittojen päät pareittain.',plumb:'Napauta kohtaa. Pysty- ja vaakalinja näyttävät, mitkä kohdat ovat samassa linjassa.',persp:'Napauta kahden yhdensuuntaisen viivan päät (2 + 2 napautusta). Ohjelma jatkaa viivat ja näyttää pakopisteen ja horisontin.',head:'Napauta päälakea ja leukaa. Halutessasi napauta lopuksi jalkapohjia, niin saat hahmon pituuden päinä.',face:'Napauta päälakea ja leukaa. Saat kasvojen keskimääräiset apuviivat.',neg:'Napauta taustaa. Taustan muoto näkyy tummana, kohde valkoisena.'};
+function lnHelpHTML(){return `
+ <div class="seg" id="lnModes">${LNMODES.map(m=>`<button class="btn" data-lnm="${m[0]}">${m[1]}</button>`).join('')}</div>
+ <div class="row" id="lnNotanRow" hidden><span class="small">Sävyjä</span><div class="seg">${[2,3,4].map(n=>`<button class="btn" data-lnnv="${n}">${n}</button>`).join('')}</div><label class="small" style="flex:1;min-width:140px">Tummempi ↔ vaaleampi<input type="range" id="lnSh" min="-25" max="25" value="0" style="width:100%"></label></div>
+ <div class="row" id="lnNegRow" hidden><label class="small" style="flex:1">Toleranssi<input type="range" id="lnTol" min="4" max="40" value="14" style="width:100%"></label></div>
+ <div class="row"><label class="small">Apuviivat <select id="lnOv">${LNOV.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label><label class="small"><input type="checkbox" id="lnMir"> Peilikuva</label></div>
+ <div class="seg" id="lnTools">${LNTOOLS.map(m=>`<button class="btn" data-lnt2="${m[0]}">${m[1]}</button>`).join('')}</div>
+ <p class="small muted" id="lnTip"></p>
+ <canvas id="lnCv" class="mapimg" style="touch-action:manipulation;cursor:crosshair"></canvas>
+ <div class="row"><button class="btn" id="lnUndo">Poista viimeisin</button><button class="btn" id="lnClr">Tyhjennä mittaukset</button></div>
+ <div id="lnRes" class="small"></div>
+ <div class="row" id="lnTimerRow" style="border-top:1px solid var(--line);padding-top:8px">${lnTimerHTML()}</div>`}
+function lnTimerHTML(){return `<span class="small"><b>⏱ Ajastin</b></span>${[[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min'],[600,'10 min']].map(t=>`<button class="btn" data-lnt="${t[0]}">${t[1]}</button>`).join('')}<button class="btn" data-lnt="0">Seis</button><b class="lnTm num"></b>`}
+function lnHelpSync(){$$('#lnModes [data-lnm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lnm===LN.mode));$$('#lnTools [data-lnt2]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lnt2===LN.tool));
+ $$('[data-lnnv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lnnv===LN.nv));$('#lnNotanRow').hidden=LN.mode!=='notan';$('#lnNegRow').hidden=LN.mode!=='neg';$('#lnOv').value=LN.ov;$('#lnMir').checked=LN.mirror;
+ $('#lnTip').textContent=LN.tool?LNTIPS[LN.tool]:LN.mode==='neg'?LNTIPS.neg:'Valitse näkymä ja tarvittaessa mittaus. Napauta kuvaa mittauksen pisteisiin.'}
+function lnSrc(){const k=Math.min(1,900/work.width),c=document.createElement('canvas');c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);c.getContext('2d').drawImage(work,0,0,c.width,c.height);return c}
+const lnLT=(()=>{const t=new Float32Array(256);for(let i=0;i<256;i++)t[i]=s2l(i);return t})();
+function lnLmap(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,L=new Float32Array(W*H);
+ for(let i=0;i<W*H;i++){const y=lnLT[d[i*4]]*.2126+lnLT[d[i*4+1]]*.7152+lnLT[d[i*4+2]]*.0722;L[i]=y>.008856?116*Math.cbrt(y)-16:903.3*y}return L}
+function lnBlur(A,W,H,r){let a=A,b=new Float32Array(W*H);for(let pass=0;pass<2;pass++){for(let y=0;y<H;y++){let s=0,c=0;const o=y*W;for(let x=-r;x<W+r;x++){if(x+r<W&&x+r>=0){s+=a[o+x+r];c++}if(x-r-1>=0&&x-r-1<W){s-=a[o+x-r-1];c--}if(x>=0&&x<W)b[o+x]=s/c}}
+  const t=a===A?new Float32Array(W*H):a;for(let x=0;x<W;x++){let s=0,c=0;for(let y=-r;y<H+r;y++){if(y+r<H&&y+r>=0){s+=b[(y+r)*W+x];c++}if(y-r-1>=0&&y-r-1<H){s-=b[(y-r-1)*W+x];c--}if(y>=0&&y<H)t[y*W+x]=s/c}}a=t}return a}
+function lnBuildBase(){if(!work)return;const key=(S.id||'')+':'+work.width+'x'+work.height+':'+(S.updated?'':'')+(work.__lnk||(work.__lnk=Math.random()));
+ if(LN.key!==key){LN.key=key;LN.src=lnSrc();LN.L=null;LN.marks=[];LN.pend=[];LN.seed=null;LN.edges=null}
+ const s=LN.src,W=s.width,H=s.height,b=document.createElement('canvas');b.width=W;b.height=H;const g=b.getContext('2d');
+ const putL=(f)=>{const im=g.createImageData(W,H);for(let i=0;i<W*H;i++){const v=f(i);im.data[i*4]=v[0];im.data[i*4+1]=v[1];im.data[i*4+2]=v[2];im.data[i*4+3]=255}g.putImageData(im,0,0)};
+ const needL=()=>LN.L||(LN.L=lnLmap(s));
+ if(LN.mode==='kuva')g.drawImage(s,0,0);
+ else if(LN.mode==='harmaa'){const L=needL();putL(i=>{const v=Math.round(L[i]*2.55);return[v,v,v]})}
+ else if(LN.mode==='notan'){const L=lnBlur(needL(),W,H,Math.max(1,Math.round(W/220))),n=LN.nv,so=Array.from(L).sort((a,b)=>a-b),th=[];for(let k=1;k<n;k++)th.push(so[Math.floor(so.length*k/n)]-LN.sh);
+  const cols={2:[[34,34,34],[238,236,230]],3:[[34,34,34],[140,138,134],[238,236,230]],4:[[30,30,30],[95,93,90],[165,163,158],[240,238,232]]}[n];putL(i=>{let k=0;while(k<th.length&&L[i]>th[k])k++;return cols[k]})}
+ else if(LN.mode==='siris'){const t=document.createElement('canvas'),w=Math.max(24,Math.round(W/22));t.width=w;t.height=Math.max(2,Math.round(w*H/W));const tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(s,0,0,t.width,t.height);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(t,0,0,W,H)}
+ else if(LN.mode==='viivat'){const E=lnEdgeMap(s);putL(i=>{const v=255-E[i];return[v,v,v]})}
+ else if(LN.mode==='neg'){if(!LN.seed)g.drawImage(s,0,0);else{const M=lnNegMask(s);putL(i=>M[i]?[48,44,40]:[246,244,238])}}
+ LN.base=b}
+function lnEdgeMap(s){if(LN.edges&&LN.edges.w===s.width)return LN.edges.E;const W=s.width,H=s.height,L=lnBlur(LN.L||(LN.L=lnLmap(s)),W,H,1),G=new Float32Array(W*H);
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=L[i-W+1]+2*L[i+1]+L[i+W+1]-L[i-W-1]-2*L[i-1]-L[i+W-1],gy=L[i+W-1]+2*L[i+W]+L[i+W+1]-L[i-W-1]-2*L[i-W]-L[i-W+1];G[i]=Math.hypot(gx,gy)}
+ const so=Array.from(G).sort((a,b)=>a-b),hi=so[Math.floor(so.length*.97)]||1,lo=so[Math.floor(so.length*.82)],E=new Uint8ClampedArray(W*H);
+ for(let i=0;i<W*H;i++)E[i]=G[i]<=lo?0:Math.min(255,(G[i]-lo)/(hi-lo)*255);LN.edges={w:W,E};return E}
+function lnNegMask(s){const W=s.width,H=s.height,k=Math.max(1,Math.round(W/300)),w=Math.ceil(W/k),h=Math.ceil(H/k),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(s,0,0,w,h);
+ const d=t.getContext('2d').getImageData(0,0,w,h).data,lab=new Float32Array(w*h*3);for(let i=0;i<w*h;i++){const q=lin2lab(lnLT[d[i*4]],lnLT[d[i*4+1]],lnLT[d[i*4+2]]);lab[i*3]=q[0];lab[i*3+1]=q[1];lab[i*3+2]=q[2]}
+ const sx=Math.min(w-1,Math.floor(LN.seed[0]/k)),sy=Math.min(h-1,Math.floor(LN.seed[1]/k)),si=sy*w+sx,m=new Uint8Array(w*h),st=[si],T=LN.tol;m[si]=1;
+ const ref=[lab[si*3],lab[si*3+1],lab[si*3+2]];
+ while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(m[j])continue;
+  const de=Math.hypot(lab[j*3]-ref[0],lab[j*3+1]-ref[1],lab[j*3+2]-ref[2]),dl=Math.hypot(lab[j*3]-lab[i*3],lab[j*3+1]-lab[i*3+1],lab[j*3+2]-lab[i*3+2]);if(de<T*1.8&&dl<T*.5){m[j]=1;st.push(j)}}}
+ const M=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)M[y*W+x]=m[Math.min(h-1,(y/k)|0)*w+Math.min(w-1,(x/k)|0)];return M}
+function lnCm(p){const W=LN.src.width,H=LN.src.height;return[p[0]/W*S.cw,p[1]/H*S.ch]}
+function lnLen(a,b){const A=lnCm(a),B=lnCm(b);return Math.hypot(B[0]-A[0],B[1]-A[1])}
+function lnYtxt(p){const c=lnCm(p),bot=(typeof KOL!=='undefined'&&KOL.vz==='b');return `${fL(c[0])} ${UL()} vasemmasta reunasta, ${fL(bot?S.ch-c[1]:c[1])} ${UL()} ${bot?'alareunasta':'yläreunasta'}`}
+function lnAng(a,b){const A=lnCm(a),B=lnCm(b);let dx=B[0]-A[0],dy=A[1]-B[1];if(dx<0||(dx===0&&dy<0)){dx=-dx;dy=-dy}const deg=Math.atan2(dy,dx)*180/Math.PI;
+ let hr=((3-deg/30)%12+12)%12;hr=Math.round(hr*2)/2;const hs=hr===0?12:hr;const ht=Number.isInteger(hs)?`${hs}`:`${Math.floor(hs)}.30`;
+ const ad=Math.abs(deg),fv=90-ad;return {deg,txt:ad<.5?'vaakasuora':ad>89.5?'pystysuora':`${deg>0?'nousee':'laskee'} oikealle ${fmt(ad,1)}° vaakatasosta, eli ${fmt(fv,1)}° pystysuorasta (kellotaulussa noin klo ${ht})`}}
+function lnInter(a,b,c,d){const x1=a[0],y1=a[1],x2=b[0],y2=b[1],x3=c[0],y3=c[1],x4=d[0],y4=d[1],den=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(den)<1e-9)return null;const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den;return[x1+t*(x2-x1),y1+t*(y2-y1)]}
+function lnTap(p){const T=LN.tool;
+ if(!T){if(LN.mode==='neg'){LN.seed=p;lnBuildBase();lnDraw()}return}
+ LN.pend.push(p);const P=LN.pend;
+ if(T==='plumb'){LN.marks.push({t:'plumb',p});LN.pend=[]}
+ else if(T==='ang'&&P.length===2){LN.marks.push({t:'ang',a:P[0],b:P[1]});LN.pend=[]}
+ else if(T==='cmp'&&P.length===2){const u=LN.marks.find(m=>m.t==='unit');LN.marks.push({t:u?'cmp':'unit',a:P[0],b:P[1]});LN.pend=[]}
+ else if(T==='persp'&&P.length===4){LN.marks.push({t:'persp',l1:[P[0],P[1]],l2:[P[2],P[3]]});LN.pend=[]}
+ else if(T==='face'&&P.length===2){LN.marks.push({t:'face',a:P[0],b:P[1]});LN.pend=[]}
+ else if(T==='head'){if(P.length===2){LN.marks=LN.marks.filter(m=>m.t!=='head');LN.marks.push({t:'head',a:P[0],b:P[1]})}else if(P.length===3){const h=LN.marks.find(m=>m.t==='head');if(h)h.f=P[2];LN.pend=[]}}
+ lnDraw()}
+function lnDraw(){const c=LN.cv;if(!c||!LN.base)return;const W=LN.base.width,H=LN.base.height;if(c.width!==W){c.width=W;c.height=H}const g=c.getContext('2d');
+ g.save();if(LN.mirror){g.translate(W,0);g.scale(-1,1)}g.drawImage(LN.base,0,0);g.restore();
+ const X=p=>[LN.mirror?W-p[0]:p[0],p[1]],lw=Math.max(1.5,W/350),fs=Math.round(Math.max(11,W/38));g.font=`600 ${fs}px system-ui,sans-serif`;g.lineCap='round';
+ const line=(a,b,col,w=lw,dash)=>{a=X(a);b=X(b);g.setLineDash(dash||[]);g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=w+2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.strokeStyle=col;g.lineWidth=w;g.stroke();g.setLineDash([])};
+ const dot=(p,col)=>{p=X(p);g.fillStyle=col;g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.arc(p[0],p[1],lw*2.6,0,7);g.fill();g.stroke()};
+ const lab=(p,t,col='#fff')=>{p=X(p);g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,p[0]+6,p[1]-6);g.fillStyle=col;g.fillText(t,p[0]+6,p[1]-6)};
+ // apuviivat
+ const ovl=(fr,col)=>{fr.forEach(f=>{line([W*f,0],[W*f,H],col,lw*.8,[8,6]);line([0,H*f],[W,H*f],col,lw*.8,[8,6])})};
+ if(LN.ov==='third')ovl([1/3,2/3],'#ffd34d');if(LN.ov==='gold')ovl([.382,.618],'#ffb347');if(LN.ov==='mid')ovl([.5],'#9fe0ff');
+ if(LN.ov==='diag'){line([0,0],[W,H],'#ffd34d',lw*.8);line([W,0],[0,H],'#ffd34d',lw*.8);const pr=(a,b,q)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy);return[a[0]+t*dx,a[1]+t*dy]};line([W,0],pr([0,0],[W,H],[W,0]),'#9fe0ff',lw*.8,[8,6]);line([0,H],pr([0,0],[W,H],[0,H]),'#9fe0ff',lw*.8,[8,6]);line([0,0],pr([W,0],[0,H],[0,0]),'#9fe0ff',lw*.8,[8,6]);line([W,H],pr([W,0],[0,H],[W,H]),'#9fe0ff',lw*.8,[8,6])}
+ const res=[];let ci=0;const unit=LN.marks.find(m=>m.t==='unit');
+ LN.marks.forEach((m,i)=>{
+  if(m.t==='plumb'){line([m.p[0],0],[m.p[0],H],'#ff5a5a',lw,[10,6]);line([0,m.p[1]],[W,m.p[1]],'#ff5a5a',lw,[10,6]);dot(m.p,'#ff5a5a');res.push(`Luotilinja: ${lnYtxt(m.p)}.`)}
+  if(m.t==='ang'){const A=lnAng(m.a,m.b);line(m.a,m.b,'#ffd34d',lw*1.4);dot(m.a,'#ffd34d');dot(m.b,'#ffd34d');lab(m.b,fmt(Math.abs(A.deg),0)+'°');res.push(`Kulma: viiva ${A.txt}.`)}
+  if(m.t==='unit'){line(m.a,m.b,'#4cd964',lw*1.6);dot(m.a,'#4cd964');dot(m.b,'#4cd964');lab(m.b,'1');res.push(`Yksikkö: ${fL(lnLen(m.a,m.b))} ${UL()} kankaalla.`)}
+  if(m.t==='cmp'){ci++;const r=unit?lnLen(m.a,m.b)/lnLen(unit.a,unit.b):0;line(m.a,m.b,'#36a3ff',lw*1.4);dot(m.a,'#36a3ff');dot(m.b,'#36a3ff');lab(m.b,fmt(r,2)+'×');res.push(`Mitta ${ci}: ${fmt(r,2)} × yksikkö (${fL(lnLen(m.a,m.b))} ${UL()} kankaalla).`)}
+  if(m.t==='persp'){const vp=lnInter(m.l1[0],m.l1[1],m.l2[0],m.l2[1]);[m.l1,m.l2].forEach(l=>{dot(l[0],'#c77dff');dot(l[1],'#c77dff')});
+   if(vp){[m.l1,m.l2].forEach(l=>{const far=Math.hypot(l[0][0]-vp[0],l[0][1]-vp[1])>Math.hypot(l[1][0]-vp[0],l[1][1]-vp[1])?l[0]:l[1];line(far,vp,'#c77dff',lw)});line([0,vp[1]],[W,vp[1]],'#ffd34d',lw*1.2,[14,6]);
+    const inside=vp[0]>=0&&vp[0]<=W&&vp[1]>=0&&vp[1]<=H;if(inside){dot(vp,'#c77dff');lab(vp,'pakopiste')}lab([8,Math.min(H-8,Math.max(fs+4,vp[1]))],'horisontti','#ffd34d');
+    const c=lnCm(vp),bot=(typeof KOL!=='undefined'&&KOL.vz==='b');res.push(`Pakopiste: ${fL(c[0])} ${UL()} vasemmasta reunasta${inside?'':' (kankaan ulkopuolella: kiinnitä nuppineula alustaan)'}. Horisontti ${fL(bot?S.ch-c[1]:c[1])} ${UL()} ${bot?'alareunasta':'yläreunasta'}.`)}else res.push('Viivat ovat yhdensuuntaiset, joten pakopistettä ei ole.')}
+  if(m.t==='head'){const d=[m.b[0]-m.a[0],m.b[1]-m.a[1]],hl=Math.hypot(d[0],d[1]);if(hl<2)return;const u=[d[0]/hl,d[1]/hl],n=[-u[1],u[0]],wd=hl*.7;
+   const names=['leuka','nännit','napa','haara','reiden puoliväli','polvet','sääret','jalkapohjat'];
+   for(let k=0;k<=8;k++){const p=[m.a[0]+d[0]*k,m.a[1]+d[1]*k];line([p[0]-n[0]*wd,p[1]-n[1]*wd],[p[0]+n[0]*wd,p[1]+n[1]*wd],k===0||k===1?'#4cd964':'#9fe0ff',lw,k>1?[6,5]:null);if(k>0)lab([p[0]+n[0]*wd,p[1]+n[1]*wd],k+' '+names[k-1])}
+   line(m.a,[m.a[0]+d[0]*8,m.a[1]+d[1]*8],'#9fe0ff',lw*.7,[3,5]);
+   let t=`Pään korkeus ${fL(lnLen(m.a,m.b))} ${UL()} kankaalla. Viivat näyttävät 8 pään mittasuhteet keskimääräiselle aikuiselle.`;
+   if(m.f){const fh=((m.f[0]-m.a[0])*u[0]+(m.f[1]-m.a[1])*u[1])/hl;dot(m.f,'#ff5a5a');lab(m.f,fmt(fh,1)+' päätä','#ff8080');t+=` Hahmo on ${fmt(fh,1)} päätä pitkä${fh<6.5?' (lyhyt suhteessa päähän: lapsi, istuva asento tai perspektiivi)':fh>8.3?' (pitkä: tarkista mittaus)':''}.`}else t+=' Napauta vielä jalkapohjia, niin saat hahmon pituuden.';res.push(t)}
+  if(m.t==='face'){const d=[m.b[0]-m.a[0],m.b[1]-m.a[1]],hl=Math.hypot(d[0],d[1]);if(hl<2)return;const u=[d[0]/hl,d[1]/hl],n=[-u[1],u[0]],wd=hl*.42;
+   [[0,'päälaki'],[.5,'silmät'],[.75,'nenän alaosa'],[.83,'suu'],[1,'leuka']].forEach(([f,t])=>{const p=[m.a[0]+d[0]*f,m.a[1]+d[1]*f];line([p[0]-n[0]*wd,p[1]-n[1]*wd],[p[0]+n[0]*wd,p[1]+n[1]*wd],f===0||f===1?'#4cd964':'#ffd34d',lw,f%1?[6,5]:null);lab([p[0]+n[0]*wd,p[1]+n[1]*wd],t)});
+   line(m.a,m.b,'#9fe0ff',lw*.7,[3,5]);res.push(`Kasvot: pää ${fL(lnLen(m.a,m.b))} ${UL()}. Silmät puolivälissä, nenän alaosa noin silmien ja leuan puolivälissä, suu noin kolmanneksen nenästä leukaan. Pään leveys edestä on noin 2/3 korkeudesta.`)}
+ });
+ LN.pend.forEach(p=>dot(p,'#fff'));
+ if(LN.mode==='neg'&&LN.seed){dot(LN.seed,'#ff5a5a')}
+ const R=$('#lnRes');if(R)R.innerHTML=res.length?'<ol>'+res.map(x=>`<li>${x}</li>`).join('')+'</ol>':''}
+function lnHelpInit(){const b=$('#lnHelp');if(b.dataset.done)return;b.dataset.done='1';b.innerHTML=lnHelpHTML();LN.cv=$('#lnCv');
+ $$('#lnModes [data-lnm]').forEach(x=>x.onclick=()=>{LN.mode=x.dataset.lnm;if(LN.mode==='neg'&&!LN.seed)LN.tool='';lnHelpSync();lnBuildBase();lnDraw()});
+ $$('#lnTools [data-lnt2]').forEach(x=>x.onclick=()=>{LN.tool=x.dataset.lnt2;LN.pend=[];lnHelpSync();lnDraw()});
+ $$('[data-lnnv]').forEach(x=>x.onclick=()=>{LN.nv=+x.dataset.lnnv;lnHelpSync();lnBuildBase();lnDraw()});
+ $('#lnSh').oninput=e=>{LN.sh=+e.target.value;lnBuildBase();lnDraw()};$('#lnTol').onchange=e=>{LN.tol=+e.target.value;lnBuildBase();lnDraw()};
+ $('#lnOv').onchange=e=>{LN.ov=e.target.value;lnDraw()};$('#lnMir').onchange=e=>{LN.mirror=e.target.checked;lnDraw()};
+ $('#lnUndo').onclick=()=>{if(LN.pend.length)LN.pend=[];else LN.marks.pop();lnDraw()};$('#lnClr').onclick=()=>{LN.marks=[];LN.pend=[];lnDraw()};
+ LN.cv.onclick=e=>{const r=LN.cv.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*LN.cv.width;const y=(e.clientY-r.top)/r.height*LN.cv.height;if(LN.mirror)x=LN.cv.width-x;lnTap([x,y])}}
+/* ajastin */
+const LNT={end:0,iv:0};
+function lnTimer(s){clearInterval(LNT.iv);LNT.end=s?Date.now()+s*1000:0;if(s)LNT.iv=setInterval(lnTUpd,250);lnTUpd(s?'':'')}
+function lnTUpd(){const r=Math.max(0,LNT.end-Date.now()),t=Math.ceil(r/1000);
+ if(LNT.end&&!r){clearInterval(LNT.iv);LNT.end=0;$$('.lnTm').forEach(e=>e.textContent='Aika! ✓');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{const A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.35)}catch(e){}return}
+ $$('.lnTm').forEach(e=>e.textContent=LNT.end?`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`:'')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lnt]');if(b)lnTimer(+b.dataset.lnt)});
+/* omat luonnokset */
+const LD={tool:'kyna',size:1,under:.25,grid:false,hist:[],id:null,sk:null,st:null,pts:null,raf:0};
+const LDT={kyna:{w:2.2,c:'#383838',a:.9,n:'Lyijykynä'},hiili:{w:9,c:'#141414',a:.55,n:'Hiili'},tussi:{w:3,c:'#000',a:1,n:'Tussi'},sivellin:{w:14,c:'#5a3a22',a:.35,n:'Ohut maali'},kumi:{w:26,c:'#000',a:1,n:'Pyyhekumi'}};
+function lnSkDims(){const a=work.width/work.height;return a>=1?[1000,Math.round(1000/a)]:[Math.round(1000*a),1000]}
+function lnSkHTML(){return `
+ <div class="row"><button class="btn primary" id="lnNewDraw">✏️ Uusi piirros</button><label class="btn" for="lnPhFile" style="display:inline-flex;align-items:center">📷 Kuva paperiluonnoksesta</label><input type="file" id="lnPhFile" accept="image/*" hidden></div>
+ <p class="small muted" id="lnSkMsg"></p>
+ <div id="lnDraw" hidden style="display:flex;flex-direction:column;gap:8px">
+  <div class="seg" id="lnDT">${Object.entries(LDT).map(([k,v])=>`<button class="btn" data-ldt="${k}">${v.n}</button>`).join('')}</div>
+  <div class="row"><label class="small" style="flex:1;min-width:120px">Koko<input type="range" id="ldSize" min="0.4" max="3" step="0.1" value="1" style="width:100%"></label><label class="small" style="flex:1;min-width:120px">Kuva alla<input type="range" id="ldUnder" min="0" max="0.7" step="0.05" value="0.25" style="width:100%"></label><label class="small"><input type="checkbox" id="ldGrid"> Kolmannekset</label></div>
+  <canvas id="ldCv" class="mapimg" style="touch-action:none;background:#fff;border:1px solid var(--line)"></canvas>
+  <div class="row"><button class="btn" id="ldUndo">↶ Kumoa</button><button class="btn" id="ldClear">Tyhjennä</button>${lnTimerHTML()}</div>
+  <div class="row"><input type="text" id="ldName" maxlength="40" placeholder="Luonnoksen nimi" style="flex:1;min-width:140px;font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><button class="btn primary" id="ldSave">Tallenna</button><button class="btn" id="ldCancel">Sulje</button></div>
+ </div>
+ <div id="lnPh" hidden style="display:flex;flex-direction:column;gap:8px">
+  <p class="small">Napauta luonnoksen kulmat järjestyksessä <b>1 vasen ylä, 2 oikea ylä, 3 vasen ala, 4 oikea ala</b>. Ohjelma suoristaa kuvan kankaasi muotoon, jotta sitä voi verrata referenssiin. Voit myös ohittaa suoristuksen.</p>
+  <canvas id="lpCv" class="mapimg" style="touch-action:manipulation;cursor:crosshair"></canvas>
+  <div class="row"><button class="btn" id="lpRe">Napauta uudelleen</button><button class="btn" id="lpSkip">Ohita suoristus</button><button class="btn" id="lpCancel">Peruuta</button></div>
+ </div>
+ <div id="lnCmp" hidden style="display:flex;flex-direction:column;gap:8px">
+  <div class="row" style="justify-content:space-between"><b id="lcName"></b><button class="btn" id="lcClose">Sulje vertailu</button></div>
+  <div class="seg" id="lcModes"><button class="btn" data-lcm="over">Päällekkäin</button><button class="btn" data-lcm="edge">Kuvan viivat päälle</button><button class="btn" data-lcm="blink">Vilkutus</button><button class="btn" data-lcm="side">Allekkain</button></div>
+  <label class="small" id="lcSlW">Kuva ↔ luonnos<input type="range" id="lcSl" min="0" max="1" step="0.05" value="0.5" style="width:100%"></label>
+  <canvas id="lcCv" class="mapimg"></canvas><p class="small muted" id="lcTip"></p>
+ </div>
+ <div id="lnGal" class="lngal"></div>`}
+function lnSkInit(){const b=$('#lnSk');if(b.dataset.done)return;b.dataset.done='1';b.innerHTML=lnSkHTML();
+ $('#lnNewDraw').onclick=()=>lnDrawOpen(null);
+ $$('#lnDT [data-ldt]').forEach(x=>x.onclick=()=>{LD.tool=x.dataset.ldt;lnDTSync()});
+ $('#ldSize').oninput=e=>LD.size=+e.target.value;$('#ldUnder').oninput=e=>{LD.under=+e.target.value;lnDRedraw()};$('#ldGrid').onchange=e=>{LD.grid=e.target.checked;lnDRedraw()};
+ $('#ldUndo').onclick=()=>{const h=LD.hist.pop();if(h){LD.sk.getContext('2d').putImageData(h,0,0);lnDRedraw()}};
+ $('#ldClear').onclick=()=>{lnDPush();LD.sk.getContext('2d').clearRect(0,0,LD.sk.width,LD.sk.height);lnDRedraw()};
+ $('#ldCancel').onclick=()=>{$('#lnDraw').hidden=true};
+ $('#ldSave').onclick=()=>{const D=S.sketches||(S.sketches=[]),nm=$('#ldName').value.trim()||`Luonnos ${D.length+1}`,img=LD.sk.toDataURL('image/png');
+  const o=LD.id&&D.find(x=>x.id===LD.id);if(o){o.img=img;o.name=nm;o.t=Date.now()}else{LD.id='s'+Date.now();D.push({id:LD.id,t:Date.now(),name:nm,kind:'piirros',img})}save();lnGal();$('#lnSkMsg').textContent=`Tallennettu: ${nm}.${S.sample?' Esimerkkikuvassa luonnokset eivät säily, valitse oma kuva.':''}`};
+ const cv=$('#ldCv');
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height]};
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);lnDPush();const T=LDT[LD.tool];LD.pts=[pos(e)];
+  if(LD.tool!=='kumi'){LD.st=document.createElement('canvas');LD.st.width=cv.width;LD.st.height=cv.height}lnDSeg(LD.pts[0],LD.pts[0])};
+ cv.onpointermove=e=>{if(!LD.pts)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const q of (ev.length?ev:[e])){const p=pos(q),l=LD.pts[LD.pts.length-1];LD.pts.push(p);lnDSeg(l,p)}};
+ const end=()=>{if(!LD.pts)return;LD.pts=null;if(LD.st){const g=LD.sk.getContext('2d');g.globalAlpha=LDT[LD.tool].a;g.drawImage(LD.st,0,0);g.globalAlpha=1;LD.st=null}lnDRedraw()};
+ cv.onpointerup=end;cv.onpointercancel=end;
+ $('#lnPhFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>lnPhOpen(im);im.src=URL.createObjectURL(f)};
+ $('#lpRe').onclick=()=>{LP.C=[];lnPhDraw()};$('#lpSkip').onclick=()=>lnPhSave(false);$('#lpCancel').onclick=()=>{$('#lnPh').hidden=true};
+ $('#lpCv').onclick=e=>{if(!LP||LP.C.length>=4)return;const c=e.target,r=c.getBoundingClientRect();LP.C.push([(e.clientX-r.left)/r.width*c.width/LP.k,(e.clientY-r.top)/r.height*c.height/LP.k]);lnPhDraw();if(LP.C.length===4)setTimeout(()=>lnPhSave(true),150)};
+ $$('#lcModes [data-lcm]').forEach(x=>x.onclick=()=>{LC.m=x.dataset.lcm;lnCmpDraw()});$('#lcSl').oninput=()=>lnCmpDraw();$('#lcClose').onclick=()=>{clearInterval(LC.iv);$('#lnCmp').hidden=true}}
+function lnDTSync(){$$('#lnDT [data-ldt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ldt===LD.tool))}
+function lnDPush(){LD.hist.push(LD.sk.getContext('2d').getImageData(0,0,LD.sk.width,LD.sk.height));if(LD.hist.length>12)LD.hist.shift()}
+function lnDSeg(a,b){const T=LDT[LD.tool],w=T.w*LD.size*(LD.sk.width/1000);
+ if(LD.tool==='kumi'){const g=LD.sk.getContext('2d');g.globalCompositeOperation='destination-out';g.lineCap='round';g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0]+.01,b[1]);g.stroke();g.globalCompositeOperation='source-over'}
+ else{const g=LD.st.getContext('2d');g.strokeStyle=T.c;g.lineCap='round';g.lineJoin='round';g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0]+.01,b[1]);g.stroke()}
+ if(!LD.raf)LD.raf=requestAnimationFrame(()=>{LD.raf=0;lnDRedraw()})}
+function lnDRedraw(){const cv=$('#ldCv');if(!cv||!LD.sk)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ if(LD.under>0&&work){g.globalAlpha=LD.under;g.drawImage(work,0,0,W,H);g.globalAlpha=1}
+ if(LD.grid){g.strokeStyle='rgba(255,140,0,.6)';g.lineWidth=1.5;g.setLineDash([8,6]);g.beginPath();[1/3,2/3].forEach(f=>{g.moveTo(W*f,0);g.lineTo(W*f,H);g.moveTo(0,H*f);g.lineTo(W,H*f)});g.stroke();g.setLineDash([])}
+ g.drawImage(LD.sk,0,0);if(LD.st){g.globalAlpha=LDT[LD.tool].a;g.drawImage(LD.st,0,0);g.globalAlpha=1}}
+function lnDrawOpen(id){if(!work)return;const [W,H]=lnSkDims(),cv=$('#ldCv');cv.width=W;cv.height=H;LD.sk=document.createElement('canvas');LD.sk.width=W;LD.sk.height=H;LD.hist=[];LD.id=id;
+ const o=id&&(S.sketches||[]).find(x=>x.id===id);$('#ldName').value=o?o.name:'';$('#lnDraw').hidden=false;$('#lnCmp').hidden=true;lnDTSync();
+ if(o){const im=new Image();im.onload=()=>{LD.sk.getContext('2d').drawImage(im,0,0,W,H);lnDRedraw()};im.src=o.img}lnDRedraw();cv.scrollIntoView({behavior:'smooth',block:'center'})}
+let LP=null;
+function lnPhOpen(im){const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ LP={img:c,C:[],k:Math.min(1,900/c.width)};$('#lnPh').hidden=false;$('#lnDraw').hidden=true;lnPhDraw();$('#lpCv').scrollIntoView({behavior:'smooth',block:'center'})}
+function lnPhDraw(){const cv=$('#lpCv'),k=LP.k;cv.width=Math.round(LP.img.width*k);cv.height=Math.round(LP.img.height*k);const g=cv.getContext('2d');g.drawImage(LP.img,0,0,cv.width,cv.height);
+ LP.C.forEach((p,i)=>{g.fillStyle='#ff3b30';g.beginPath();g.arc(p[0]*k,p[1]*k,8,0,7);g.fill();g.fillStyle='#fff';g.font='bold 13px sans-serif';g.fillText(i+1,p[0]*k-4,p[1]*k+4)})}
+function lnPhSave(warp){let out;const [W,H]=lnSkDims();
+ if(warp){const Hm=mtH([[0,0],[W,0],[0,H],[W,H]],LP.C);if(!Hm){$('#lnSkMsg').textContent='Kulmat eivät kelpaa. Napauta uudelleen.';LP.C=[];lnPhDraw();return}
+  const sw=LP.img.width,sh=LP.img.height,sd=LP.img.getContext('2d').getImageData(0,0,sw,sh).data;out=document.createElement('canvas');out.width=W;out.height=H;const og=out.getContext('2d'),im=og.createImageData(W,H),d=im.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [px,py]=Hm(x+.5,y+.5),X=Math.min(sw-1,Math.max(0,px|0)),Y=Math.min(sh-1,Math.max(0,py|0)),o=(Y*sw+X)*4,i=(y*W+x)*4;d[i]=sd[o];d[i+1]=sd[o+1];d[i+2]=sd[o+2];d[i+3]=255}og.putImageData(im,0,0)}
+ else{const k=Math.min(1,1000/Math.max(LP.img.width,LP.img.height));out=document.createElement('canvas');out.width=Math.round(LP.img.width*k);out.height=Math.round(LP.img.height*k);out.getContext('2d').drawImage(LP.img,0,0,out.width,out.height)}
+ const D=S.sketches||(S.sketches=[]),id='s'+Date.now();D.push({id,t:Date.now(),name:`Paperiluonnos ${D.filter(x=>x.kind==='kuva').length+1}`,kind:'kuva',img:out.toDataURL('image/jpeg',.82),warp:!!warp});save();
+ $('#lnPh').hidden=true;lnGal();$('#lnSkMsg').textContent='Kuva tallennettu luonnoksiin.'+(S.sample?' Esimerkkikuvassa luonnokset eivät säily.':'');lnCmpOpen(id)}
+const LC={id:null,m:'over',iv:0,ph:0,im:null};
+function lnCmpOpen(id){const o=(S.sketches||[]).find(x=>x.id===id);if(!o)return;LC.id=id;LC.m=o.kind==='kuva'&&!o.warp?'side':'over';const im=new Image();im.onload=()=>{LC.im=im;$('#lnCmp').hidden=false;$('#lnDraw').hidden=true;$('#lcName').textContent=o.name;lnCmpDraw();$('#lcCv').scrollIntoView({behavior:'smooth',block:'center'})};im.src=o.img}
+function lnCmpDraw(){clearInterval(LC.iv);const o=(S.sketches||[]).find(x=>x.id===LC.id);if(!o||!LC.im||!work)return;$$('#lcModes [data-lcm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lcm===LC.m));
+ const [W,H]=lnSkDims(),cv=$('#lcCv'),g=cv.getContext('2d'),t=+$('#lcSl').value,side=LC.m==='side';cv.width=W;cv.height=side?H*2+10:H;$('#lcSlW').hidden=LC.m!=='over';
+ const sk=(y=0,a=1)=>{g.globalAlpha=a;if(o.kind==='piirros'){g.drawImage(LC.im,0,y,W,H)}else{g.drawImage(LC.im,0,y,W,H)}g.globalAlpha=1};
+ const white=(y=0)=>{g.fillStyle='#fff';g.fillRect(0,y,W,H)};
+ if(side){g.fillStyle=getComputedStyle(document.body).backgroundColor||'#fff';g.fillRect(0,0,W,cv.height);g.drawImage(work,0,0,W,H);white(H+10);sk(H+10)}
+ else if(LC.m==='over'){white();g.globalAlpha=1-t;g.drawImage(work,0,0,W,H);g.globalAlpha=1;if(o.kind==='piirros')sk(0,Math.min(1,t*1.6));else sk(0,t)}
+ else if(LC.m==='edge'){white();sk();const s=document.createElement('canvas');s.width=Math.min(900,W);s.height=Math.round(s.width*H/W);s.getContext('2d').drawImage(work,0,0,s.width,s.height);const sv=LN.L;LN.L=null;const sv2=LN.edges;LN.edges=null;const E=lnEdgeMap(s);LN.L=sv;LN.edges=sv2;
+  const e=document.createElement('canvas');e.width=s.width;e.height=s.height;const eg=e.getContext('2d'),im=eg.createImageData(s.width,s.height);for(let i=0;i<E.length;i++){im.data[i*4]=230;im.data[i*4+1]=30;im.data[i*4+2]=60;im.data[i*4+3]=E[i]}eg.putImageData(im,0,0);g.drawImage(e,0,0,W,H)}
+ else if(LC.m==='blink'){LC.ph=0;const f=()=>{white();if(LC.ph%2)sk();else g.drawImage(work,0,0,W,H);LC.ph++};f();LC.iv=setInterval(()=>{if($('#lnCmp').hidden){clearInterval(LC.iv);return}f()},700)}
+ $('#lcTip').textContent=o.kind==='kuva'&&!o.warp?'Kuvaa ei suoristettu, joten päällekkäin vertailu on suuntaa antava. Lisää kuva uudelleen ja napauta kulmat, jos haluat tarkan vertailun.':LC.m==='edge'?'Punaiset viivat ovat referenssikuvan reunat. Kun ne osuvat luonnoksesi viivoihin, mittasuhteet ovat kohdallaan.':LC.m==='blink'?'Kuva ja luonnos vuorottelevat. Siirtyvät kohdat paljastavat erot.':''}
+let lnDelArm=null;
+function lnGal(){const G=$('#lnGal');if(!G)return;const D=(S.sketches||[]).slice().sort((a,b)=>b.t-a.t);
+ G.innerHTML=D.length?D.map(o=>`<div class="lncard"><img alt="" src="${o.img}" style="background:#fff"><div class="small"><b>${escH(o.name)}</b><br><span class="muted">${o.kind==='piirros'?'piirros':'valokuva'} · ${fmtDate(o.t)}</span></div><div class="row" style="gap:4px"><button class="btn" data-lcv="${o.id}">Vertaa</button>${o.kind==='piirros'?`<button class="btn" data-lce="${o.id}">Jatka</button>`:''}<button class="btn" data-lcd="${o.id}">${lnDelArm===o.id?'Vahvista':'Poista'}</button></div></div>`).join(''):'<p class="small muted">Ei vielä luonnoksia. Piirrä puhelimella tai ota kuva paperille tekemästäsi luonnoksesta.</p>';
+ G.querySelectorAll('[data-lcv]').forEach(b=>b.onclick=()=>lnCmpOpen(b.dataset.lcv));G.querySelectorAll('[data-lce]').forEach(b=>b.onclick=()=>lnDrawOpen(b.dataset.lce));
+ G.querySelectorAll('[data-lcd]').forEach(b=>b.onclick=()=>{const id=b.dataset.lcd;if(lnDelArm!==id){lnDelArm=id;lnGal();setTimeout(()=>{if(lnDelArm===id){lnDelArm=null;lnGal()}},4000);return}lnDelArm=null;S.sketches=(S.sketches||[]).filter(x=>x.id!==id);save();lnGal()})}
+function lnRender(){lnFlowRender();lnWaysRender();if(!$('#lnSrc').dataset.done){$('#lnSrc').dataset.done='1';lnSrcRender()}const has=!!work;$('#lnNoImg').hidden=has;$('#lnHelpP').hidden=!has;$('#lnSkP').hidden=!has;if(!has)return;
+ lnHelpInit();lnSkInit();lnHelpSync();lnBuildBase();lnDraw();lnGal()}
+
+/* ---------- aiheen lähde ja ideat ---------- */
+let LNSRC=(()=>{try{return localStorage.getItem('pm_lnsrc')||'kuva'}catch(e){return'kuva'}})();
+const LNSRCS=[['kuva','📷 Valokuvasta'],['elava','🌳 Elävästä mallista'],['miel','💭 Mielikuvituksesta']];
+const lnList=(a)=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+function lnSrcBody(){
+ if(LNSRC==='kuva')return `<p class="small">Valokuva pysyy paikallaan ja sen voi mitata tarkasti. Tämä ohjelma on tehty juuri siihen.</p>
+ <details><summary><b>Hyvä referenssikuva</b></summary><div class="small">${lnList(['Selvä valonsuunta ja kunnon varjot. Salamavalo tai pilvinen sää tekee kuvasta litteän.','Riittävä tarkkuus: kuvaa itse tai käytä suurta kuvaa.','Kamera samalla korkeudella kuin kohde. Lähikuvissa laajakulma venyttää kasvoja ja reunoja.','Käytä mieluiten omia kuviasi. Muiden kuvien käytössä on huomioitava tekijänoikeudet.'])}</div></details>
+ <details><summary><b>Valokuvan sudenkuopat</b></summary><div class="small">${lnList(['Kamera tekee varjoista liian mustia ja valoista puhki palaneita. Silmä näkisi niissä sävyjä ja värejä, joten lisää niitä harkiten.','Kaikki on kuvassa yhtä terävää. Maalauksessa pehmennä taustaa ja reunoja, niin syvyys syntyy.','Älä kopioi kaikkea. Jätä pois häiritsevät yksityiskohdat ja korosta pääkohdetta.','Linssin vääristymä: pystylinjat kallistuvat, jos kamera on kallistettu ylös tai alas. Suorista ne luonnoksessa.'])}</div></details>`;
+ if(LNSRC==='elava')return `<p class="small">Elävästä mallista maalaaminen opettaa näkemään värit, valon ja tilan paremmin kuin mikään valokuva. Valo kuitenkin muuttuu ja malli liikkuu, joten työtä tehdään nopeammin ja yksinkertaisemmin.</p>
+ <details id="lnEtsinD"><summary><b>🔲 Etsin (kameran rajauskehys)</b> <span class="small muted">– rajaa näkymä kankaasi muotoon</span></summary><div class="small" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+  <p class="muted">Taiteilijat käyttävät pahvista leikattua etsintä. Tämä tekee saman puhelimen kameralla: kehys on kankaasi muotoinen ja siinä on kolmannekset. Valitse paras rajaus ennen kuin aloitat.</p>
+  <div class="row"><button class="btn primary" id="etsOn">Avaa kamera</button><button class="btn" id="etsShot" hidden>Tallenna rajaus luonnoksiin</button><button class="btn" id="etsOff" hidden>Sulje</button></div>
+  <div id="etsBox" style="position:relative;display:none"><video id="etsV" playsinline muted style="width:100%;display:block;border-radius:8px;background:#000"></video><canvas id="etsO" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>
+  <p class="muted" id="etsMsg"></p></div></details>
+ <details><summary><b>☀️ Maisema ulkona (plein air)</b></summary><div class="small">${lnList(['Valo muuttuu koko ajan: aurinko liikkuu noin 15 astetta tunnissa, joten varjot kääntyvät. Yhdelle maalaukselle on noin 2 tuntia samaa valoa.','Lukitse valo ja varjot heti alussa. Ota alussa puhelimella kuva ja tee siitä valööriluonnos tällä ohjelmalla, niin muistat alkuperäisen valon.','Aloita pienellä koolla (esimerkiksi 20 × 25 cm) ja suurella siveltimellä.','Maalaa ensin isot massat: taivas, maa ja tummat puut. Yksityiskohdat vasta lopuksi tai ateljeessa.','Aamu- ja iltavalo antavat pitkät varjot ja lämpimät värit, keskipäivä on litteä.','Varusteet: kevyt teline tai kansi, aurinkolasit pois, maalaa varjossa jotta värit näkyvät oikein, hattu ja roskapussi.'])}<div class="row">${lnTimerHTML()}</div></div></details>
+ <details><summary><b>🍎 Asetelma</b></summary><div class="small">${lnList(['Yksi valonlähde sivulta ja ylhäältä, esimerkiksi lamppu 45 asteen kulmassa. Sulje muut valot, niin valo ei muutu.','Asetelma pysyy paikallaan päiviä, joten se sopii pitkiin, tarkkoihin töihin. Merkitse esineiden paikat teipillä.','Valitse esineitä, joissa on eri muotoja ja pintoja: pallo (hedelmä), sylinteri (kuppi), kiiltävä ja matta.','Ryhmitä parittomaksi määräksi ja anna esineiden mennä osin päällekkäin.','Mittaa kynällä ojennetusta kädestä aina samasta paikasta. Merkitse tuolin paikka lattiaan.'])}</div></details>
+ <details><summary><b>🧑 Malli ja muotokuva</b></summary><div class="small">${lnList(['Croquis eli nopeat hahmoharjoitukset: 1, 2, 5 ja 10 minuutin asennot. Käytä ajastinta.','Pitkässä asennossa malli tarvitsee tauon noin 20–25 minuutin välein. Merkitse asennon kohdat teipillä.','Vertailumittaa pään korkeudella ja tarkista luotilinjoilla, mikä on minkäkin alla.','Kasvot: hae ensin valon ja varjon raja, vasta sitten piirteet.','Muotokuvassa pyydä lupa, jos kuvaat mallia muistiin.'])}<div class="row">${lnTimerHTML()}</div></div></details>
+ <details><summary><b>✏️ Mittaaminen elävästä</b></summary><div class="small">${lnList(['Käsi suorana ja kyynärpää lukittuna, toinen silmä kiinni.','Valitse yksikkö (esimerkiksi pään tai pullon korkeus) ja vertaa muut siihen.','Kulmat: pidä kynää pysty- tai vaakasuorassa ja katso, kuinka paljon kohteen reuna poikkeaa siitä.','Siristä silmiä nähdäksesi valöörit. Katso kohdetta, ei maalausta, vähintään puolet ajasta.'])}<div class="row"><button class="btn" data-lnh2="meas">Vertailumittaus-ohje</button><button class="btn" data-lnh2="plumb">Luotilinjat-ohje</button></div></div></details>`;
+ return `<p class="small">Mielikuvituksesta maalaaminen tarkoittaa, että tiedät miten valo, muoto ja tila toimivat. Tässä ovat tärkeimmät apuvälineet.</p>
+ <details><summary><b>🧭 Työtapa</b></summary><div class="small">${lnList(['Aloita monella pienoisluonnoksella. Ideat paranevat kolmannella ja neljännellä yrityksellä.','Päätä yksi valonlähde ja sen suunta ennen kuin piirrät mitään. Piirrä pieni nuoli luonnoksen nurkkaan.','Rakenna kaikki yksinkertaisista muodoista: pallo, kuutio, sylinteri ja kartio.','Päätä horisontin korkeus ja pakopisteet heti alussa.','Hae tarvittaessa referenssi yksityiskohtiin: oma käsi peilistä, puun oksa, kankaan laskos. Ota itse kuva.','Rajaa paletti 3–4 väriin, niin kuvaan syntyy yhtenäinen tunnelma.'])}</div></details>
+ <details><summary><b>💡 Valon logiikka</b></summary><div class="small">${lnList(['<b>Valo:</b> pinta, joka on kohti valoa. Vaalein kohta on korostusvalo (highlight).','<b>Puolisävy:</b> pinta kääntyy pois valosta.','<b>Ydinvarjo (core shadow):</b> valon ja varjon raja, kohteen tummin kohta.','<b>Heijastusvalo:</b> varjon puolelle heijastuu valoa ympäristöstä. Se on aina tummempi kuin valon puoli.','<b>Heittovarjo:</b> tummin kohteen alla, terävä lähellä ja pehmeä kaukana.','Lämmin valo antaa viileät varjot ja viileä valo lämpimät varjot.'])}</div></details>
+ <details><summary><b>🏔️ Ilmaperspektiivi ja syvyys</b></summary><div class="small">${lnList(['Kaukana olevat asiat ovat vaaleampia, sinisempiä ja niissä on vähemmän kontrastia ja yksityiskohtia.','Etualalla ovat voimakkaimmat värit, tummimmat tummat ja terävimmät reunat.','Päällekkäisyys, koon pieneneminen ja kohteen korkeus kuvassa kertovat etäisyydestä.','Kolme tasoa (etu-, keski- ja tausta) riittää useimmiten.'])}</div></details>
+ <details><summary><b>🎭 Tunnelma ja tarina</b></summary><div class="small">${lnList(['Kerro yhdellä lauseella, mitä kuva kertoo. Kaikki, mikä ei tue sitä, jätetään pois.','Matala horisontti antaa avaruutta, korkea horisontti tekee kuvasta maanläheisen ja suljetun.','Vaaka-asento rauhoittaa, lävistäjät tuovat liikettä ja pystylinjat juhlavuutta.','Tummavoittoinen kuva (low key) on dramaattinen, vaaleavoittoinen (high key) on keveä.'])}<div class="row"><button class="btn" data-lnh2="persp">Perspektiivi</button><button class="btn" data-lnh2="anat">Mittasuhteet</button></div></div></details>`}
+/* ideat */
+const LNID={
+ aihe:{maisema:['koivikko sumussa','järven ranta laiturin kanssa','pelto ja yksinäinen lato','metsäpolku','tunturi ja polku','kallio ja mänty','joen mutka','talvinen metsä','kukkiva niitty','vanha kivisilta'],meri:['purjevene horisontissa','aallot rantakivillä','majakka','satama ja veneet','hiekkaranta ja aallon jälki','luoto ja lokit','myrskyinen meri','kalastaja verkon kanssa'],asetelma:['kolme omenaa ja kannu','kukkakimppu lasimaljakossa','kahvikuppi ja kirja','sitruunat ja valkoinen liina','vanha lyhty','sipulit ja puulauta','kenkäpari','soitin pöydällä'],ihminen:['ihminen lukemassa ikkunan ääressä','omakuva peilistä','kädet työssä','lapsi rannalla','vanhus penkillä','tanssija liikkeessä','muusikko soittamassa','ihminen sateenvarjon alla'],elain:['kissa ikkunalaudalla','hevonen laitumella','lintu oksalla','koira juoksemassa','kettu lumessa','lokki tuulessa','kalat vedessä','pöllö hämärässä'],kaupunki:['sateinen katu','kahvila illalla','vanha puutalo','silta ja valot','tori aamulla','raitiovaunu','pihan pyykit','kirkon torni'],fantasia:['metsän salainen ovi','lentävä saari','valtava puu, jonka juurilla on talo','meren alla oleva kaupunki','lyhty, jonka sisällä on aurinko','unen portaat pilviin','vanha laiva taivaalla','kuun valossa kävelevä hirvi']},
+ valo:['aamun ensimmäinen valo','keskipäivän kirkas aurinko','kultainen ilta-aurinko','sininen hetki','kuunvalo','sumu ja pehmeä valo','myrskyn edellä','ikkunasta tuleva sivuvalo','kynttilänvalo','vastavalo'],
+ tun:['rauhallinen','yksinäinen','iloinen','salaperäinen','nostalginen','dramaattinen','unenomainen','lämmin ja kotoisa'],
+ haaste:['vain kolme väriä ja valkoinen','maalaa 30 minuutissa','käytä vain yhtä isoa sivellintä','high key: kaikki vaaleaa','low key: kaikki tummaa','yksi kirkas väri, muu harmaata','ei mustaa lainkaan','pystymuotoinen kangas','pieni koko, iso tunnelma','maalaa palettiveitsellä'],
+ tyyli:['impressionistisesti','klassisesti kerroksittain','tonalistisesti hillityin sävyin','ekspressiivisesti voimakkain värein','realistisesti','yksinkertaistetuin muodoin']};
+const lnPick=a=>a[Math.floor(Math.random()*a.length)];
+let LNIDEA=null;
+function lnIdea(cat){const cats=Object.keys(LNID.aihe),c=cat&&cat!=='any'?cat:lnPick(cats);LNIDEA={c,a:lnPick(LNID.aihe[c]),v:lnPick(LNID.valo),t:lnPick(LNID.tun),h:lnPick(LNID.haaste),s:lnPick(LNID.tyyli)};lnIdeaShow()}
+function lnIdeaTxt(I){return `<b>${I.a[0].toUpperCase()+I.a.slice(1)}</b>, ${I.v}. Tunnelma: ${I.t}. Maalaa ${I.s}. Haaste: ${I.h}.`}
+function lnIdeaShow(){const R=$('#lnIdeaRes');if(!R)return;if(!LNIDEA){R.innerHTML='';return}R.innerHTML=`<p class="note">${lnIdeaTxt(LNIDEA)}</p><div class="row"><button class="btn" id="lnIdeaSave">☆ Tallenna idea</button></div>`;
+ $('#lnIdeaSave').onclick=()=>{const L=lnIdeasGet();L.unshift({...LNIDEA,ts:Date.now()});try{localStorage.setItem('pm_ideas',JSON.stringify(L.slice(0,40)))}catch(e){}lnIdeaList()}}
+function lnIdeasGet(){try{return JSON.parse(localStorage.getItem('pm_ideas')||'[]')}catch(e){return[]}}
+function lnIdeaList(){const B=$('#lnIdeaL');if(!B)return;const L=lnIdeasGet();B.innerHTML=L.length?`<p class="small"><b>Tallennetut ideat</b></p><ol class="small">${L.map((I,i)=>`<li>${lnIdeaTxt(I)} <button class="btn" data-lnidel="${i}" style="min-height:28px;padding:2px 8px">Poista</button></li>`).join('')}</ol>`:'';
+ B.querySelectorAll('[data-lnidel]').forEach(b=>b.onclick=()=>{const L=lnIdeasGet();L.splice(+b.dataset.lnidel,1);try{localStorage.setItem('pm_ideas',JSON.stringify(L))}catch(e){}lnIdeaList()})}
+function lnIdeaHTML(){return `<div class="row"><label class="small">Aihepiiri <select id="lnIdeaCat"><option value="any">Mikä tahansa</option>${Object.keys(LNID.aihe).map(k=>`<option value="${k}">${{maisema:'Maisema',meri:'Meri',asetelma:'Asetelma',ihminen:'Ihminen',elain:'Eläin',kaupunki:'Kaupunki',fantasia:'Mielikuvitus'}[k]}</option>`).join('')}</select></label><button class="btn primary" id="lnIdeaGo">🎲 Arvo idea</button></div><div id="lnIdeaRes"></div>
+ <details><summary><b>Lisää tapoja keksiä aiheita</b></summary><div class="small">${lnList(['Kävele 15 minuuttia ja ota 20 kuvaa. Valitse niistä yksi, jossa valo on kiinnostava.','Maalaa sama aihe kolmessa eri valossa: aamulla, päivällä ja illalla.','Valitse yksi vanha työsi ja maalaa se uudelleen eri tyylillä.','Kirjoita muistiin unet, muistot ja lapsuuden paikat. Ne ovat hyviä mielikuvitusaiheita.','Rajaa arkinen esine tiukasti. Läheltä katsottuna tavallinen muuttuu kiinnostavaksi.','Kopioi mestarin maalaus oppiaksesi. Merkitse se kopioksi.'])}</div></details>
+ <div id="lnIdeaL"></div>`}
+function lnSrcRender(){const B=$('#lnSrc');if(!B)return;
+ B.innerHTML=`<div class="seg">${LNSRCS.map(s=>`<button class="btn" data-lnsrc="${s[0]}" aria-pressed="${s[0]===LNSRC}">${s[1]}</button>`).join('')}</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${lnSrcBody()}</div>
+ <details id="lnIdeaD" style="margin-top:8px"><summary><b>🎲 Aiheideat</b> <span class="small muted">– jos et keksi mitä maalaisit</span></summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${lnIdeaHTML()}</div></details>`;
+ B.querySelectorAll('[data-lnsrc]').forEach(b=>b.onclick=()=>{lnEtsOff();LNSRC=b.dataset.lnsrc;try{localStorage.setItem('pm_lnsrc',LNSRC)}catch(e){}lnSrcRender()});
+ B.querySelectorAll('[data-lnh2]').forEach(b=>b.onclick=()=>lnGo('luonnos','lnw-'+b.dataset.lnh2));
+ $('#lnIdeaGo').onclick=()=>lnIdea($('#lnIdeaCat').value);lnIdeaShow();lnIdeaList();
+ if($('#etsOn')){$('#etsOn').onclick=lnEtsOn;$('#etsOff').onclick=lnEtsOff;$('#etsShot').onclick=lnEtsShot}}
+/* etsin */
+let ETS=null;
+async function lnEtsOn(){const m=$('#etsMsg');try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}},audio:false});ETS={st};const v=$('#etsV');v.srcObject=st;await v.play();$('#etsBox').style.display='block';$('#etsOn').hidden=true;$('#etsOff').hidden=false;$('#etsShot').hidden=false;m.textContent='';const loop=()=>{if(!ETS)return;lnEtsFrame();ETS.raf=requestAnimationFrame(loop)};loop()}catch(e){m.textContent='Kameraa ei saatu auki. Salli kameran käyttö selaimen asetuksista.'}}
+function lnEtsRect(W,H){const a=S.cw/S.ch;let w=W*.9,h=w/a;if(h>H*.9){h=H*.9;w=h*a}return[(W-w)/2,(H-h)/2,w,h]}
+function lnEtsFrame(){const v=$('#etsV'),o=$('#etsO');if(!v||!o)return;const W=o.clientWidth,H=o.clientHeight;if(!W)return;if(o.width!==W){o.width=W;o.height=H}const g=o.getContext('2d'),[x,y,w,h]=lnEtsRect(W,H);
+ g.clearRect(0,0,W,H);g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,y);g.fillRect(0,y+h,W,H-y-h);g.fillRect(0,y,x,h);g.fillRect(x+w,y,W-x-w,h);
+ g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x,y,w,h);g.strokeStyle='rgba(255,211,77,.8)';g.lineWidth=1;g.beginPath();[1/3,2/3].forEach(f=>{g.moveTo(x+w*f,y);g.lineTo(x+w*f,y+h);g.moveTo(x,y+h*f);g.lineTo(x+w,y+h*f)});g.stroke()}
+function lnEtsShot(){const v=$('#etsV'),o=$('#etsO');if(!v.videoWidth)return;const sx=v.videoWidth/o.clientWidth,sy=v.videoHeight/o.clientHeight,[x,y,w,h]=lnEtsRect(o.clientWidth,o.clientHeight),c=document.createElement('canvas'),k=Math.min(1,1000/(w*sx));
+ c.width=Math.round(w*sx*k);c.height=Math.round(h*sy*k);c.getContext('2d').drawImage(v,x*sx,y*sy,w*sx,h*sy,0,0,c.width,c.height);
+ const D=S.sketches||(S.sketches=[]);D.push({id:'s'+Date.now(),t:Date.now(),name:`Etsinkuva ${new Date().toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'})}`,kind:'kuva',img:c.toDataURL('image/jpeg',.82),warp:true});save();try{lnGal()}catch(e){}
+ $('#etsMsg').textContent='Rajaus tallennettu Omiin luonnoksiin. Kellonaika on nimessä, joten näet myöhemmin miten valo muuttui.'}
+function lnEtsOff(){if(!ETS)return;cancelAnimationFrame(ETS.raf);ETS.st.getTracks().forEach(t=>t.stop());ETS=null;const b=$('#etsBox');if(b)b.style.display='none';if($('#etsOn')){$('#etsOn').hidden=false;$('#etsOff').hidden=true;$('#etsShot').hidden=true}}
 
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
