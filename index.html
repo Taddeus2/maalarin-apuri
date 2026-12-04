@@ -304,6 +304,10 @@ body.drawerOpen{padding-bottom:58vh}
    <h2>Mistä maalaat?</h2>
    <div id="lnSrc"></div>
   </div>
+  <div class="panel" id="piP">
+   <h2>Maalausidea valokuvasta</h2>
+   <div id="piBody"></div>
+  </div>
   <div class="panel" id="lnHelpP">
    <h2>Kuva-apu luonnosteluun</h2>
    <p class="small muted">Valööriluonnos, siristys, ääriviivat, negatiivinen tila ja peilikuva omasta kuvastasi. Mittaa kulmia, vertaa mittoja, etsi pakopisteet ja hahmon mittasuhteet. Mitat ovat kankaasi mitoissa.</p>
@@ -472,6 +476,10 @@ body.drawerOpen{padding-bottom:58vh}
    <p id="mtBanner" class="note" hidden></p>
    <div id="mtBody"></div>
   </div>
+  <div class="panel" id="hmPanel">
+   <h2>Väriharmoniat ja väriteoria</h2>
+   <div id="hmBody"></div>
+  </div>
   <div class="panel" id="tyPanel">
    <h2>Maalaustyylit</h2>
    <div id="tyBody"></div>
@@ -580,6 +588,10 @@ body.drawerOpen{padding-bottom:58vh}
   <div class="panel" id="vmPortP">
    <h2>Portfolio ja muistiinpanot</h2>
    <div id="vmPort"></div>
+  </div>
+  <div class="panel" id="artP">
+   <h2>Taiteen maailma</h2>
+   <div id="artBody"></div>
   </div>
   <div class="panel" id="vmOpiP">
    <h2>Opi ja harjoittele</h2>
@@ -2689,8 +2701,8 @@ let tab='kuva';
 let drawerOn=false;
 function drawer(on){drawerOn=on;const v=$('#v-kysy');v.classList.toggle('drawer',on);document.body.classList.toggle('drawerOpen',on);if(on){v.hidden=false;$('#aiFab').textContent='✕ Sulje tekoäly'}else{v.hidden=tab!=='kysy';$('#aiFab').textContent='💬 Tekoäly'}$('#aiFab').hidden=tab==='kysy'&&!on}
 function show(t){if(t==='kysy'&&drawerOn)drawer(false);tab=t;$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
- ['kuva','luonnos','merkitse','ohje','varit','valmis','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(t==='valmis')setTimeout(()=>{try{vmRender()}catch(e){console.error(e)}},20);if(t==='kuva')setTimeout(()=>{try{rfRender()}catch(e){console.error(e)}},20);if(t!=='luonnos')try{lnEtsOff()}catch(e){}if(t==='luonnos')setTimeout(()=>{try{lnRender()}catch(e){console.error(e)}},20);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';
- if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit'){setTimeout(renderColors,30);setTimeout(()=>{try{tyyRender();matRender()}catch(e){console.error(e)}},60)}}
+ ['kuva','luonnos','merkitse','ohje','varit','valmis','kysy'].forEach(k=>$('#v-'+k).hidden=k!==t);if(t==='valmis')setTimeout(()=>{try{vmRender()}catch(e){console.error(e)}},20);if(t==='kuva')setTimeout(()=>{try{rfRender()}catch(e){console.error(e)}},20);if(t!=='luonnos')try{lnEtsOff()}catch(e){}if(t==='luonnos')setTimeout(()=>{try{lnRender()}catch(e){console.error(e)}},20);if(drawerOn)$('#v-kysy').hidden=false;$('#aiFab').hidden=t==='kysy';setTimeout(()=>{try{tchRender(t)}catch(e){console.error(e)}},40);
+ if(t==='merkitse'){requestAnimationFrame(sizeEditor);selbar();setTimeout(aiwPreview,60)}if(t==='ohje'){renderOhje();cIntro();cTapesUI();renderMirror()}if(t==='varit'){setTimeout(renderColors,30);setTimeout(()=>{try{tyyRender();matRender();hmRender()}catch(e){console.error(e)}},60)}}
 $$('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 {const fb=document.createElement('button');fb.id='aiFab';fb.textContent='💬 Tekoäly';fb.setAttribute('aria-label','Avaa tekoälykeskustelu');document.body.appendChild(fb);fb.onclick=()=>drawer(!drawerOn);$('#drClose').onclick=()=>drawer(false)}
 window.addEventListener('resize',()=>{if(tab==='merkitse')sizeEditor()});
@@ -3443,7 +3455,7 @@ function lnGal(){const G=$('#lnGal');if(!G)return;const D=(S.sketches||[]).slice
  G.innerHTML=D.length?D.map(o=>`<div class="lncard"><img alt="" src="${o.img}" style="background:#fff"><div class="small"><b>${escH(o.name)}</b><br><span class="muted">${o.kind==='piirros'?'piirros':'valokuva'} · ${fmtDate(o.t)}</span></div><div class="row" style="gap:4px"><button class="btn" data-lcv="${o.id}">Vertaa</button>${o.kind==='piirros'?`<button class="btn" data-lce="${o.id}">Jatka</button>`:''}<button class="btn" data-lcd="${o.id}">${lnDelArm===o.id?'Vahvista':'Poista'}</button></div></div>`).join(''):'<p class="small muted">Ei vielä luonnoksia. Piirrä puhelimella tai ota kuva paperille tekemästäsi luonnoksesta.</p>';
  G.querySelectorAll('[data-lcv]').forEach(b=>b.onclick=()=>lnCmpOpen(b.dataset.lcv));G.querySelectorAll('[data-lce]').forEach(b=>b.onclick=()=>lnDrawOpen(b.dataset.lce));
  G.querySelectorAll('[data-lcd]').forEach(b=>b.onclick=()=>{const id=b.dataset.lcd;if(lnDelArm!==id){lnDelArm=id;lnGal();setTimeout(()=>{if(lnDelArm===id){lnDelArm=null;lnGal()}},4000);return}lnDelArm=null;S.sketches=(S.sketches||[]).filter(x=>x.id!==id);save();lnGal()})}
-function lnRender(){lnFlowRender();lnWaysRender();if(!$('#lnSrc').dataset.done){$('#lnSrc').dataset.done='1';lnSrcRender()}const has=!!work;$('#lnNoImg').hidden=has;$('#lnHelpP').hidden=!has;$('#lnSkP').hidden=!has;if(!has)return;
+function lnRender(){lnFlowRender();lnWaysRender();try{piInit();piSync();piDraw()}catch(e){console.error(e)}if(!$('#lnSrc').dataset.done){$('#lnSrc').dataset.done='1';lnSrcRender()}const has=!!work;$('#lnNoImg').hidden=has;$('#lnHelpP').hidden=!has;$('#lnSkP').hidden=!has;if(!has)return;
  lnHelpInit();lnSkInit();lnHelpSync();lnBuildBase();lnDraw();lnGal()}
 
 /* ---------- aiheen lähde ja ideat ---------- */
@@ -3539,7 +3551,7 @@ function tyStrokes(s,o,{n,len,wid,sat=1.2,alpha=.85,lum=1}){tySeed=7;const W=s.w
   g.save();g.translate(x,y);g.rotate(a);g.globalAlpha=alpha;g.fillStyle=`rgb(${c.map(Math.round)})`;g.beginPath();g.ellipse(0,0,len*(.6+tyRnd()*.8),wid,0,0,7);g.fill();g.restore()}}
 function tyEdges(c,th){const W=c.width,H=c.height,gr=tyGrad(tyBlurC(c,1)),o=new Uint8Array(W*H);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const v=gr(x,y);o[y*W+x]=Math.hypot(v[0],v[1])>th?1:0}return o}
 function tyQuant(c,lv){const st=255/(lv-1);return tyMap(c,(r,g,b)=>[Math.round(r/st)*st,Math.round(g/st)*st,Math.round(b/st)*st])}
-function tyRender(id){const s=tySrc(),W=s.width,H=s.height,o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');
+function tyRender(id,s0){const s=s0||tySrc(),W=s.width,H=s.height,o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');
  if(id==='real'){g.drawImage(s,0,0);tyMap(o,(r,gg,b)=>[(r-128)*1.08+128,(gg-128)*1.08+128,(b-128)*1.08+128])}
  else if(id==='klas'){g.drawImage(tyBlurC(s,1.5),0,0);tyMap(o,(r,gg,b)=>{const l=(r*.3+gg*.59+b*.11)/255;return[r*.85+40*l+12,gg*.85+28*l+6,b*.8+8*l]})}
  else if(id==='chiaro'){g.drawImage(s,0,0);tyMap(o,(r,gg,b,i)=>{const x=i%W,y=(i/W)|0,v=1-.7*Math.min(1,Math.hypot((x-W/2)/(W*.6),(y-H/2)/(H*.6))),l=(r*.3+gg*.59+b*.11)/255,k=Math.pow(l,1.9)/Math.max(.01,l)*v;return[r*k*1.1+6,gg*k*.95+3,b*k*.75]})}
@@ -3688,7 +3700,7 @@ function opiAnalyse(im){const k=Math.min(1,420/Math.max(im.width,im.height)),c=d
  <p><b>Kysy itseltäsi:</b> Mihin katse menee ensin ja miksi? Missä ovat terävimmät reunat? Kuinka monta valööriä kuvassa oikeasti on? Mitkä värit maalari olisi voinut sekoittaa?</p>`;
  const n=$('#opiN');n.width=W;n.height=H;n.getContext('2d').drawImage(no,0,0);const oc=$('#opiC');oc.width=W;oc.height=H;const g=oc.getContext('2d');g.drawImage(c,0,0);g.lineWidth=1.5;
  const ln=(a,b,col,ds)=>{g.setLineDash(ds||[]);g.strokeStyle=col;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()};[1/3,2/3].forEach(f=>{ln([W*f,0],[W*f,H],'#ffd34d',[6,4]);ln([0,H*f],[W,H*f],'#ffd34d',[6,4])});[.382,.618].forEach(f=>{ln([W*f,0],[W*f,H],'#ff8c1a',[2,4]);ln([0,H*f],[W,H*f],'#ff8c1a',[2,4])});ln([0,0],[W,H],'#36a3ff');ln([W,0],[0,H],'#36a3ff');g.setLineDash([])}
-function vmRender(){const has=!!work;$('#vmNoImg').hidden=has;['#vmProgP','#vmFinP'].forEach(s=>$(s).hidden=!has);if(has){vmProg();vmFin()}vmPort();if(!$('#vmOpi').dataset.done){$('#vmOpi').dataset.done='1';vmOpi()}}
+function vmRender(){try{artRender()}catch(e){console.error(e)}const has=!!work;$('#vmNoImg').hidden=has;['#vmProgP','#vmFinP'].forEach(s=>$(s).hidden=!has);if(has){vmProg();vmFin()}vmPort();if(!$('#vmOpi').dataset.done){$('#vmOpi').dataset.done='1';vmOpi()}}
 
 /* ---------- referenssit ja moodboard ---------- */
 const RF={sel:null,mode:'',pts:[],ov:{x:.5,y:.5,s:.5,a:.8,f:false}};
@@ -3746,6 +3758,294 @@ function matRender(){const B=$('#matBody');if(!B)return;const m=planGet().m,own=
  if($('#shCp'))$('#shCp').onclick=()=>{try{navigator.clipboard.writeText(shGet().filter(x=>!x.d).map(x=>'- '+x.t).join('\n'));$('#shCp').textContent='Kopioitu ✓'}catch(e){}}}
 
 function rfAuto(){const b=$('#rfBody');if(!b)return;const k=(S.id||'')+':'+((S.refs||[]).length)+':'+(work?(work.__lnk||(work.__lnk=Math.random())):'');if(b.dataset.k===k)return;b.dataset.k=k;rfRender()}
+/* ---------- taiteen maailma ---------- */
+const ART_T=[
+ ['Luolamaalaukset','n. 40 000–10 000 eaa.','Ensimmäiset maalaukset luolien seinillä: eläimiä ja käsien jälkiä. Värit olivat okraa, hiiltä ja mangaania eläinrasvaan tai veteen sekoitettuna.','Chauvet, Lascaux, Altamira','Okra on yhä paletillasi. Se on yksi vanhimmista ihmisen käyttämistä pigmenteistä.'],
+ ['Antiikki','n. 3000 eaa.–500 jaa.','Egyptin hautamaalaukset, kreikkalaiset ruukut ja roomalaiset freskot. Fajumin muumiomuotokuvat maalattiin kuumalla vahalla (enkaustiikka).','Pompeijin freskot, Fajumin muotokuvat',''],
+ ['Keskiaika','n. 500–1400','Uskonnolliset aiheet, ikonit ja kultapohja. Maalattiin munatemperalla puulevylle ja freskoina märkään laastiin.','Giotto, Duccio, Andrei Rubljov','Suomen keskiaikaisissa kivikirkoissa on runsaasti seinämaalauksia, esimerkiksi Hattulan Pyhän Ristin kirkossa.'],
+ ['Renessanssi','n. 1400–1600','Keskeisperspektiivi, anatomia ja luonnon tarkkailu. Öljyväri yleistyi Flanderissa ja levisi Italiaan. Sfumato eli pehmeä häivytys.','Jan van Eyck, Leonardo da Vinci, Rafael, Michelangelo, Tizian, Albrecht Dürer',''],
+ ['Barokki ja Hollannin kultakausi','n. 1600–1750','Draama, liike ja voimakas valo ja varjo. Hollannissa arkiset aiheet: asetelmat, maisemat, interiöörit ja muotokuvat.','Caravaggio, Rembrandt, Vermeer, Velázquez, Rubens',''],
+ ['Rokokoo ja uusklassismi','n. 1730–1830','Ensin keveä ja koristeellinen rokokoo, sitten selkeä ja antiikin ihanteita seuraava uusklassismi.','Fragonard, Jacques-Louis David, Ingres',''],
+ ['Romantiikka','n. 1800–1850','Tunne, luonnon voima, myrskyt ja yksinäisyys. Maisemasta tuli tärkeä aihe.','J. M. W. Turner, Caspar David Friedrich, Eugène Delacroix, John Constable','Werner Holmberg opiskeli Düsseldorfissa ja toi saksalaisen maisemamaalauksen Suomeen.'],
+ ['Realismi','n. 1840–1890','Arkielämä ja tavalliset ihmiset ilman kaunistelua. Maalattiin yhä useammin ulkona.','Gustave Courbet, Jean-François Millet, Ilja Repin','Repin asui elämänsä lopun Kuokkalassa, joka kuului itsenäistymisen jälkeen Suomeen.'],
+ ['Impressionismi','n. 1870–1890','Valo, ilma ja hetken tunnelma. Nopeat vedot, ulkona maalaaminen ja puhtaat värit. Tuubivärit tekivät ulkomaalaamisen helpoksi.','Claude Monet, Pierre-Auguste Renoir, Camille Pissarro, Berthe Morisot, Edgar Degas',''],
+ ['Postimpressionismi ja symbolismi','n. 1885–1910','Väri ja muoto ilmaisevat tunnetta ja ajatuksia. Symbolismi kuvasi unia, myyttejä ja sielunelämää.','Vincent van Gogh, Paul Cézanne, Paul Gauguin, Georges Seurat','Hugo Simberg ja Magnus Enckell olivat Suomen symbolismin keskeisiä nimiä.'],
+ ['Suomen taiteen kultakausi','n. 1880–1910','Suomalaiset taiteilijat opiskelivat Pariisissa ja toivat kotiin ulkovalon ja realismin. Kansallisromantiikka haki aiheita Kalevalasta ja Karjalasta.','Albert Edelfelt, Akseli Gallen-Kallela, Helene Schjerfbeck, Pekka Halonen, Eero Järnefelt',''],
+ ['Ekspressionismi ja fauvismi','n. 1905–1930','Voimakkaat värit ja vääristellyt muodot. Tunne ennen todellisuutta.','Edvard Munch, Henri Matisse, Ernst Ludwig Kirchner','Suomessa Marraskuun ryhmä (perustettu 1916) ja Tyko Sallinen.'],
+ ['Kubismi ja abstraktio','n. 1907–1940','Muodot pilkottiin tasoiksi, ja lopulta maalaus irtosi esittävyydestä kokonaan.','Pablo Picasso, Georges Braque, Wassily Kandinsky, Piet Mondrian, Hilma af Klint',''],
+ ['Surrealismi','n. 1924–1950','Unet, alitajunta ja mahdottomat näkymät realistisesti maalattuina.','Salvador Dalí, René Magritte, Frida Kahlo (usein liitetty, vaikka hän itse kiisti olevansa surrealisti)',''],
+ ['Abstrakti ekspressionismi','n. 1940–1960','Isot kankaat, ele ja väri. Maalaustapahtuma itsessään on tärkeä.','Jackson Pollock, Mark Rothko, Willem de Kooning',''],
+ ['Pop-taide ja fotorealismi','n. 1955–1980','Mainokset, sarjakuvat ja kulutuskulttuuri. Fotorealismi maalasi valokuvan tarkkuudella.','Andy Warhol, Roy Lichtenstein, Richard Estes, Chuck Close',''],
+ ['Nykytaide','n. 1970 →','Kaikki tavat ovat mahdollisia: perinteinen maalaus elää rinnakkain installaatioiden ja digitaalisen taiteen kanssa.','David Hockney, Gerhard Richter, Jenny Saville',''],
+];
+const ART_A=[
+ {n:'Albert Edelfelt',y:'1854–1905',m:'Suomi',fi:1,t:'Realismi ja ulkovalo',w:'Leikkiviä poikia rannalla (1884), Louis Pasteurin muotokuva (1885), Kristus ja Mataleena (1890)',o:'Pariisissa opitun ulkovalon ja tarkan piirustuksen mestari. Hän maalasi valoisaa kesää ja tavallisia ihmisiä Suomen rannoilla.',s:'Pasteurin muotokuva teki hänestä tunnetun Ranskassa. Edelfelt oli aikansa kansainvälisesti menestynein suomalainen taiteilija.'},
+ {n:'Akseli Gallen-Kallela',y:'1865–1931',m:'Suomi',fi:1,t:'Realismi, kansallisromantiikka, symbolismi',w:'Aino-triptyykki (1891), Sammon puolustus (1896), Lemminkäisen äiti (1897)',o:'Selkeät ääriviivat, vahva sommittelu ja Kalevala-aiheet.',s:'Syntyi nimellä Axel Gallén ja suomensi nimensä 1907. Hän suunnitteli ja rakennutti Tarvaspään ateljeekodin Espooseen.'},
+ {n:'Helene Schjerfbeck',y:'1862–1946',m:'Suomi',fi:1,t:'Realismista pelkistettyyn modernismiin',w:'Toipilas (1888), Ompelijatar (1905), lukuisat omakuvat',o:'Pelkistä muodot ja värit, kunnes vain olennainen jää. Pinnan voi raaputtaa ja maalata uudelleen.',s:'Loukkasi lapsena lonkkansa portaissa. Hän maalasi omakuvia koko elämänsä, ja myöhäiset omakuvat ovat lähes abstrakteja.'},
+ {n:'Pekka Halonen',y:'1865–1933',m:'Suomi',fi:1,t:'Kansallisromantiikka, talvimaisemat',w:'Tienraivaajat Karjalassa (1900), Talvimaisema, Lumitöissä (1899)',o:'Lumessa on sinistä, violettia ja keltaista, ei vain valkoista.',s:'Opiskeli Pariisissa Paul Gauguinin johdolla. Hänen kotinsa Halosenniemi Tuusulanjärven rannalla on nykyään museo.'},
+ {n:'Eero Järnefelt',y:'1863–1937',m:'Suomi',fi:1,t:'Realismi, kansallismaisema',w:'Raatajat rahanalaiset (Kaski, 1893), Kolin maisemat',o:'Kolin vaarojen maisemat ja suomalainen valo.',s:'Hän maalasi Kolia vuosikymmenten ajan. Hänen sisarensa Aino oli naimisissa Jean Sibeliuksen kanssa.'},
+ {n:'Hugo Simberg',y:'1873–1917',m:'Suomi',fi:1,t:'Symbolismi',w:'Kuoleman puutarha (1896), Haavoittunut enkeli (1903)',o:'Yksinkertainen tekniikka ja vahva tarina. Hiljainen huumori ja surumielisyys samassa kuvassa.',s:'Haavoittunut enkeli on valittu äänestyksessä Suomen kansallismaalaukseksi. Hän maalasi myös Tampereen tuomiokirkon koristelut.'},
+ {n:'Fanny Churberg',y:'1845–1892',m:'Suomi',fi:1,t:'Ekspressiivinen maisema',w:'Talvimaisema, Myrskyinen maisema',o:'Rohkeat vedot ja tunnelma aikansa käytäntöjä uhmaten.',s:'Hän lopetti maalaamisen noin 1880 ja omistautui käsityöyhdistyksen perustamiseen. Hänen työnsä arvostettiin vasta myöhemmin.'},
+ {n:'Ellen Thesleff',y:'1869–1954',m:'Suomi',fi:1,t:'Symbolismi, värimodernismi',w:'Kaiku (1891), Firenzen maisemat',o:'Valo ja väri voivat liuottaa muodot lähes abstrakteiksi.',s:'Hän työskenteli pitkään Italiassa ja teki myös puupiirroksia.'},
+ {n:'Tyko Sallinen',y:'1879–1955',m:'Suomi',fi:1,t:'Ekspressionismi',w:'Pesijät (1911), Hihhulit (1918)',o:'Voimakkaat värit ja karkea veto kertovat tunteesta.',s:'Marraskuun ryhmän keskeinen taiteilija. Varhaiset työt herättivät aikanaan kiivasta arvostelua.'},
+ {n:'Werner Holmberg',y:'1830–1860',m:'Suomi',fi:1,t:'Romantiikka ja realismi',w:'Maantie Hämeessä (1860)',o:'Tarkka luonnon tarkkailu ja valoisa kesämaisema.',s:'Kuoli vain 29-vuotiaana, mutta häntä pidetään suomalaisen maisemamaalauksen uudistajana.'},
+ {n:'Ferdinand von Wright',y:'1822–1906',m:'Suomi',fi:1,t:'Luonnon ja eläinten realismi',w:'Taistelevat metsot (1886)',o:'Eläimet ja höyhenet tarkkaan havainnoiden.',s:'Hän maalasi veljiensä Magnusin ja Wilhelmin kanssa Suomen lintuja. Veljekset tunnetaan von Wrightin veljeksinä.'},
+ {n:'Maria Wiik',y:'1853–1928',m:'Suomi',fi:1,t:'Realismi, muotokuva',w:'Maailmalle (1889)',o:'Hienovarainen valo ja tunnetila sisätilassa.',s:'Hän opetti myöhemmin nuoria taiteilijoita, muun muassa Helene Schjerfbeckin ystäväpiirissä.'},
+ {n:'Jan van Eyck',y:'n. 1390–1441',m:'Flanderi',t:'Pohjoinen renessanssi',w:'Arnolfinien muotokuva (1434), Gentin alttaritaulu (valmis 1432)',o:'Ohuet öljylasuurit kerros kerrokselta tekevät värit hehkuviksi.',s:'Häntä pidettiin pitkään öljymaalauksen keksijänä. Hän ei keksinyt sitä, mutta vei tekniikan aivan uudelle tasolle.'},
+ {n:'Leonardo da Vinci',y:'1452–1519',m:'Italia',t:'Korkearenessanssi',w:'Mona Lisa (n. 1503–1519), Pyhä ehtoollinen (1495–1498)',o:'Sfumato: sävyt liukuvat pehmeästi ilman selviä ääriviivoja.',s:'Pyhä ehtoollinen alkoi rapistua jo hänen eläessään, koska hän kokeili kuivalle seinälle maalaamista aidon freskon sijaan.'},
+ {n:'Caravaggio',y:'1571–1610',m:'Italia',t:'Barokki, tenebrismi',w:'Pyhän Matteuksen kutsumus (1599–1600)',o:'Yksi voimakas valonlähde ja syvä varjo tekevät hetkestä dramaattisen.',s:'Myrskyisä elämä: hän pakeni Roomasta vuonna 1606 surmattuaan miehen tappelussa.'},
+ {n:'Rembrandt van Rijn',y:'1606–1669',m:'Alankomaat',t:'Barokki',w:'Yövartio (1642), lukuisat omakuvat',o:'Valo keskitetään yhteen kohtaan. Paksut valot ja ohuet läpikuultavat varjot.',s:'Hän teki kymmeniä omakuvia nuoruudesta vanhuuteen. Ne ovat kuin elämäkerta.'},
+ {n:'Johannes Vermeer',y:'1632–1675',m:'Alankomaat',t:'Hollannin kultakausi',w:'Tyttö ja helmikorvakoru (n. 1665), Maitoa kaatava nainen (n. 1658)',o:'Ikkunasta tuleva pehmeä valo ja hiljainen hetki.',s:'Häneltä tunnetaan vain noin 35 maalausta. Hän käytti kallista aitoa ultramariinia, joka valmistettiin lapislatsulista.'},
+ {n:'Diego Velázquez',y:'1599–1660',m:'Espanja',t:'Barokki',w:'Las Meninas (1656)',o:'Läheltä katsottuna vedot ovat vapaita, kaukaa kuva on täysin todellinen.',s:'Las Meninas -maalauksessa hän maalasi itsensä maalaamassa. Teosta on tutkittu ja tulkittu vuosisatoja.'},
+ {n:'J. M. W. Turner',y:'1775–1851',m:'Englanti',t:'Romantiikka',w:'Lumimyrsky merellä (1842), Sateen, höyryn ja vauhdin (1844)',o:'Valo ja ilma tärkeämpiä kuin muodot.',s:'Kertoman mukaan hän pyysi sitomaan itsensä laivan mastoon nähdäkseen myrskyn. Tarinaa pidetään legendana.'},
+ {n:'John Constable',y:'1776–1837',m:'Englanti',t:'Romantiikka, maisema',w:'Heinävankkurit (1821)',o:'Pilvitutkielmat ulkona: hän merkitsi niihin päivän, kellonajan ja tuulen.',s:'Hänen öljyluonnoksensa ulkona olivat aikanaan harvinaisia ja vaikuttivat myöhemmin impressionisteihin.'},
+ {n:'Ivan Aivazovski',y:'1817–1900',m:'Venäjä',t:'Romantiikka, merimaalaus',w:'Yhdeksäs aalto (1850)',o:'Läpikuultavat aallot ja valo meren yllä. Hän maalasi meren muistista, ei paikan päällä.',s:'Hän oli poikkeuksellisen tuottelias: hänen arvioidaan maalanneen tuhansia teoksia.'},
+ {n:'Winslow Homer',y:'1836–1910',m:'Yhdysvallat',t:'Realismi, meri',w:'Golfvirta (1899), Tuulen vire (1873–1876)',o:'Meri, purjeveneet ja ihmiset luonnon voimien keskellä. Myös loistavia vesivärejä.',s:'Hän aloitti kuvittajana sisällissodan aikana ja asui myöhemmin meren rannalla Mainessa.'},
+ {n:'Claude Monet',y:'1840–1926',m:'Ranska',t:'Impressionismi',w:'Impressio, nouseva aurinko (1872), Heinäsuovat, Lumpeet',o:'Maalaa valoa, ei esineitä. Sama aihe eri valossa on eri maalaus.',s:'Impressionismi sai nimensä hänen maalauksestaan, kun kriitikko pilkkasi sen nimeä.'},
+ {n:'Vincent van Gogh',y:'1853–1890',m:'Alankomaat',t:'Postimpressionismi',w:'Tähtikirkas yö (1889), Auringonkukat (1888)',o:'Paksu maali ja vedot, jotka seuraavat muotoa ja liikettä.',s:'Hän maalasi noin kymmenessä vuodessa yli 800 öljymaalausta, mutta myi eläessään vain hyvin vähän.'},
+ {n:'Paul Cézanne',y:'1839–1906',m:'Ranska',t:'Postimpressionismi',w:'Sainte-Victoire-vuori -sarja, asetelmat',o:'Näe luonnossa pallo, sylinteri ja kartio.',s:'Häntä kutsutaan usein modernin taiteen isäksi, koska kubistit rakensivat hänen ajatustensa päälle.'},
+ {n:'Edvard Munch',y:'1863–1944',m:'Norja',t:'Ekspressionismi, symbolismi',w:'Huuto (1893), Sairas lapsi (1885–1886)',o:'Väri ja muoto ilmaisevat tunnetta.',s:'Huudosta on useita versioita: maalauksia, pastelleja ja litografioita.'},
+ {n:'Ilja Repin',y:'1844–1930',m:'Venäjä',t:'Realismi',w:'Volgan lautturit (1870–1873)',o:'Ihmisten luonne ja elämä näkyvät kasvoista ja asennoista.',s:'Hän asui Kuokkalassa Penaten-talossaan, joka jäi itsenäisen Suomen puolelle. Siellä hän kuoli 1930.'},
+ {n:'John Singer Sargent',y:'1856–1925',m:'Yhdysvallat',t:'Maalauksellinen realismi',w:'Madame X (1884), Neilikka, lilja, lilja, ruusu (1885–1886)',o:'Harva ja varma veto on parempi kuin monta epävarmaa.',s:'Madame X aiheutti Pariisissa skandaalin, ja hän muutti pian Lontooseen.'},
+ {n:'Joaquín Sorolla',y:'1863–1923',m:'Espanja',t:'Luminismi',w:'Kävely rannalla (1909)',o:'Häikäisevä auringonvalo, märkä hiekka ja valkoinen kangas.',s:'Hän maalasi isoja töitä suoraan rannalla tuulessa ja auringossa.'},
+ {n:'Anders Zorn',y:'1860–1920',m:'Ruotsi',t:'Maalauksellinen realismi',w:'Midsommardans (1897)',o:'Rajattu paletti: okra, punainen, musta ja valkoinen.',s:'Rajattu Zornin paletti on nimetty hänen mukaansa, vaikka hän käytti tarvittaessa muitakin värejä.'},
+ {n:'Hilma af Klint',y:'1862–1944',m:'Ruotsi',t:'Abstraktio',w:'Kymmenen suurinta (1907)',o:'Abstraktit muodot ja symbolit henkisten ajatusten kuvina.',s:'Hän maalasi abstrakteja töitä jo vuodesta 1906 alkaen, ennen kuin abstraktio yleistyi. Hän toivoi, ettei töitä näytettäisi ennen kuin 20 vuotta hänen kuolemansa jälkeen.'},
+ {n:'Wassily Kandinsky',y:'1866–1944',m:'Venäjä ja Saksa',t:'Abstraktio',w:'Kompositio VII (1913)',o:'Värit ja muodot kuin musiikkia.',s:'Hän kirjoitti kirjan taiteen henkisyydestä (1911) ja vertasi värejä soitinten ääniin.'},
+ {n:'Edward Hopper',y:'1882–1967',m:'Yhdysvallat',t:'Realismi',w:'Nighthawks (1942)',o:'Yksinkertaistetut muodot, voimakas valo ja yksinäinen tunnelma.',s:'Valo ikkunoista ja tyhjät kadut tekevät arkisista näkymistä mieleenpainuvia.'},
+ {n:'Frida Kahlo',y:'1907–1954',m:'Meksiko',t:'Kansantaide ja surrealismi',w:'Kaksi Fridaa (1939)',o:'Omat kokemukset ja tunteet maalauksen aiheena.',s:'Hän alkoi maalata toipuessaan vakavasta bussionnettomuudesta, sängyssä peilin avulla.'},
+];
+const ART_F=[
+ 'Maalit myytiin ennen sianrakoissa. Metallinen maalituubi patentoitiin 1841, ja se teki ulkona maalaamisen helpoksi impressionisteille.',
+ 'Ultramariini valmistettiin aikanaan lapislatsulista, ja se oli kalliimpaa kuin kulta. Synteettinen ultramariini kehitettiin 1820-luvulla.',
+ 'Preussinsininen syntyi vahingossa Berliinissä noin 1704, kun värintekijä yritti valmistaa punaista.',
+ 'Titaanivalkoinen tuli taiteilijoiden käyttöön vasta 1920-luvulla. Sitä ennen käytettiin lyijyvalkoista, joka on myrkyllistä.',
+ 'Kadmiumkeltainen ja -punainen otettiin käyttöön 1800-luvulla. Monet ja muut impressionistit käyttivät uusia kirkkaita värejä.',
+ 'Pentimento tarkoittaa maalarin muutosta, joka näkyy myöhemmin maalikerroksen läpi, kun ylempi kerros ohenee.',
+ 'Krakelyyri eli halkeilu syntyy vanhoihin öljymaalauksiin, kun maali ja alusta liikkuvat eri tahtiin. Rasvainen laihan päälle -sääntö vähentää halkeilua.',
+ 'Imprimatura on ohut sävytetty pohja. Renessanssin maalarit käyttivät sitä, koska valkoisella pohjalla valöörejä on vaikea arvioida.',
+ 'Camera obscura on laatikko, joka heijastaa kuvan pinnalle. Osa tutkijoista uskoo Vermeerin käyttäneen sitä, mutta asiaa ei ole todistettu.',
+ 'Sight-size-menetelmää käytettiin muotokuva-ateljeissa, ja sitä opetetaan yhä klassisissa ateljeekouluissa.',
+ 'Fresko maalataan märkään kalkkilaastiin. Väri sitoutuu laastiin kuivuessaan, joten maalari ehtii tehdä vain yhden päivän alueen kerrallaan.',
+ 'Munatempera oli keskiajan ja varhaisrenessanssin päätekniikka. Se kuivuu nopeasti, joten liukumat tehdään pienillä vedoilla.',
+ 'Grisaille on maalaus harmaan sävyin. Klassiset maalarit tekivät sen pohjaksi ja lisäsivät värit ohuina lasuureina.',
+ 'Monet maalasi Rouenin katedraalin julkisivua yli 30 kertaa eri valossa.',
+ 'Tuusulanjärven rannalle syntyi 1900-luvun alussa taiteilijayhteisö: Pekka Halonen, Eero Järnefelt, Juhani Aho ja Jean Sibelius asuivat lähekkäin.',
+ 'Önningebyn taiteilijayhdyskunta toimi Ahvenanmaalla 1880-luvulta alkaen Victor Westerholmin ympärillä.',
+ 'Suomen ensimmäinen taidekoulu, Suomen Taideyhdistyksen piirustuskoulu, aloitti Turussa vuonna 1830.',
+ 'Ateneumin taidemuseon rakennus valmistui Helsinkiin vuonna 1887.',
+];
+function artDay(){const d=Math.floor(Date.now()/864e5),a=ART_A[d%ART_A.length],f=ART_F[d%ART_F.length];return{a,f}}
+function artDayHTML(){const {a,f}=artDay();return `<div class="small" style="display:flex;flex-direction:column;gap:6px"><p><b>🎨 Päivän taiteilija: ${a.n}</b> (${a.y}, ${a.m})<br><span class="muted">${a.t}. ${a.o}</span><br>${a.s}</p><p><b>💡 Päivän fakta:</b> ${f}</p><div class="row"><button class="btn" data-artgo="1">Lisää taiteesta</button></div></div>`}
+let ARTQ='',ARTF='all';
+function artRender(){const B=$('#artBody');if(!B)return;const open=new Set([...B.querySelectorAll('details[open]')].map(d=>d.id));
+ const q=ARTQ.toLowerCase(),L=ART_A.filter(a=>(ARTF==='all'||(ARTF==='fi'?a.fi:!a.fi))&&(!q||(a.n+a.t+a.w+a.o+a.s+a.m).toLowerCase().includes(q)));
+ B.innerHTML=`<div class="note">${artDayHTML().replace('<div class="row"><button class="btn" data-artgo="1">Lisää taiteesta</button></div>','')}</div>
+ <details id="artTl" ${open.has('artTl')?'open':''}><summary><b>🕰️ Taidehistorian aikajana</b></summary><ol class="small" style="padding-left:18px">${ART_T.map(t=>`<li style="padding:5px 0"><b>${t[0]}</b> <span class="muted">${t[1]}</span><br>${t[2]}<br><span class="muted">Taiteilijoita: ${t[3]}</span>${t[4]?`<br>🇫🇮 ${t[4]}`:''}</li>`).join('')}</ol></details>
+ <details id="artAr" ${open.has('artAr')||q?'open':''}><summary><b>👩‍🎨 Taiteilijat</b> <span class="small muted">${ART_A.length} esittelyä</span></summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+  <div class="row"><input type="search" id="artQ" value="${escH(ARTQ)}" placeholder="Hae nimellä, tyylillä tai aiheella" style="flex:1;min-width:150px;font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div>
+  <div class="seg">${[['all','Kaikki'],['fi','Suomalaiset'],['int','Muut']].map(o=>`<button class="btn" data-artf="${o[0]}" aria-pressed="${o[0]===ARTF}">${o[1]}</button>`).join('')}</div>
+  ${L.map(a=>`<details class="small" style="border-bottom:1px solid var(--line);padding:4px 0"><summary><b>${a.n}</b> <span class="muted">${a.y} · ${a.m} · ${a.t}</span></summary><p><b>Tunnettuja teoksia:</b> ${a.w}</p><p><b>Opittavaa:</b> ${a.o}</p><p><b>Tarina:</b> ${a.s}</p></details>`).join('')||'<p class="small muted">Ei osumia.</p>'}</div></details>
+ <details id="artFa" ${open.has('artFa')?'open':''}><summary><b>🧪 Värien ja tekniikoiden tarinoita</b></summary><ul class="small">${ART_F.map(f=>`<li style="padding:3px 0">${f}</li>`).join('')}</ul></details>
+ <details id="artMu" ${open.has('artMu')?'open':''}><summary><b>🏛️ Museoita Suomessa</b></summary><ul class="small"><li><b>Ateneum</b>, Helsinki: Suomen taiteen kultakausi ja kansainväliset klassikot.</li><li><b>Gallen-Kallelan museo</b>, Tarvaspää, Espoo.</li><li><b>Halosenniemi</b>, Tuusula.</li><li><b>Ainola ja Tuusulanjärven rantatie</b>: taiteilijakotien reitti.</li><li><b>Turun taidemuseo</b> ja <b>Gösta Serlachiuksen taidemuseo</b>, Mänttä.</li><li><b>Kansallisgalleria</b> verkossa: suuri osa kokoelmista on katsottavissa ilmaiseksi.</li></ul><p class="small muted">Tarkista aukioloajat museoiden omilta sivuilta.</p></details>`;
+ const qi=$('#artQ');qi.oninput=()=>{ARTQ=qi.value;const p=qi.selectionStart;artRender();const n=$('#artQ');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
+ B.querySelectorAll('[data-artf]').forEach(b=>b.onclick=()=>{ARTF=b.dataset.artf;artRender()})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-artgo]');if(b){lnGo('valmis','artP');setTimeout(()=>{const d=$('#artAr');if(d)d.open=true},300)}});
+
+/* ---------- maalausidea valokuvasta ---------- */
+const PI={img:null,own:false,lvl:2,st:'',tun:[],aika:'',vuo:'',saa:'',rajaus:'',muut:[],toive:'',n:3};
+const PI_LVL=[['Tarkka kopio','Maalaus seuraa kuvaa uskollisesti. Vain kameran virheet korjataan.'],['Pieniä parannuksia','Häiritsevät asiat pois, sommittelua ja valoa hiotaan hieman.'],['Maalauksellinen tulkinta','Kuva on lähtökohta: yksinkertaistetaan, korostetaan valoa ja tunnelmaa.'],['Romantisoitu','Kauniimpi valo, tunnelmallinen aika ja sää, idealisoitu näkymä.'],['Vapaa taiteellinen tulkinta','Kuvasta otetaan vain idea. Tyyli, värit ja sommittelu saavat muuttua rohkeasti.']];
+const PI_TUN=['rauhallinen','romanttinen','dramaattinen','nostalginen','salaperäinen','iloinen','melankolinen','unenomainen'];
+const PI_AIKA=[['','ennallaan'],['aamu','aamu'],['paiva','keskipäivä'],['kulta','kultainen ilta'],['sini','sininen hetki'],['yo','yö ja kuunvalo']];
+const PI_VUO=[['','ennallaan'],['kevat','kevät'],['kesa','kesä'],['syksy','syksy'],['talvi','talvi']];
+const PI_SAA=[['','ennallaan'],['kirkas','kirkas'],['sumu','sumu'],['sade','sade'],['lumi','lumisade'],['myrsky','myrsky']];
+const PI_RAJ=[['','ennallaan'],['auto','ehdota parempi'],['tiukka','tiukempi'],['kangas','kankaani muoto'],['pysty','pystymuoto 4:5'],['vaaka','vaakamuoto 3:2'],['nelio','neliö'],['pano','panoraama 2:1'],['valja','väljempi (vain tekoäly)']];
+const PI_MUU=['poista häiritsevät asiat (johdot, autot, kyltit)','yksinkertaista taustaa','korosta pääkohdetta valolla','lisää ihminen tai eläin mittakaavaksi','vahvista syvyyttä ilmaperspektiivillä','lisää heijastuksia','käytä rajattua palettia'];
+function piSrcCanvas(max){const im=PI.img||work;if(!im)return null;return cpFit(im,max)}
+function piEnergy(c){const W=c.width,H=c.height,E=tyEdges(c,25);let sx=0,sy=0,n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(E[y*W+x]){sx+=x;sy+=y;n++}return n?[sx/n/W,sy/n/H]:[.5,.5]}
+function piCrop(c){const r=PI.rajaus,W=c.width,H=c.height;if(!r||r==='valja')return c;const [ex,ey]=piEnergy(c);let a=W/H,w=W,h=H,cx=ex,cy=ey;
+ const asp={kangas:S.cw/S.ch,pysty:.8,vaaka:1.5,nelio:1,pano:2}[r];
+ if(asp){if(asp>a){w=W;h=W/asp}else{h=H;w=H*asp}}
+ if(r==='tiukka'){w=W*.72;h=H*.72}
+ if(r==='auto'){w=W*.82;h=H*.82;const tx=ex<.5?1/3:2/3,ty=ey<.5?1/3:2/3;let x0=ex*W-tx*w,y0=ey*H-ty*h;x0=Math.max(0,Math.min(W-w,x0));y0=Math.max(0,Math.min(H-h,y0));return piCut(c,x0,y0,w,h)}
+ let x0=cx*W-w/2,y0=cy*H-h/2;x0=Math.max(0,Math.min(W-w,x0));y0=Math.max(0,Math.min(H-h,y0));return piCut(c,x0,y0,w,h)}
+function piCut(c,x,y,w,h){const o=document.createElement('canvas');o.width=Math.round(w);o.height=Math.round(h);o.getContext('2d').drawImage(c,x,y,w,h,0,0,o.width,o.height);return o}
+function piFx(c,f,k){if(k<=0)return c;const W=c.width,H=c.height;return tyMap(c,(r,g,b,i)=>{const o=f(r,g,b,i%W/W,((i/W)|0)/H);return[r+(o[0]-r)*k,g+(o[1]-g)*k,b+(o[2]-b)*k]})}
+const piL=(r,g,b)=>(r*.3+g*.59+b*.11)/255;
+const piSat=(r,g,b,s)=>{const l=r*.3+g*.59+b*.11;return[l+(r-l)*s,l+(g-l)*s,l+(b-l)*s]};
+function piGlow(c,a,tint){const b=tyBlurC(c,Math.max(3,c.width/90)),g=c.getContext('2d');g.save();g.globalCompositeOperation='screen';g.globalAlpha=a;g.drawImage(b,0,0);if(tint){g.globalCompositeOperation='soft-light';g.fillStyle=tint;g.globalAlpha=a*.8;g.fillRect(0,0,c.width,c.height)}g.restore();return c}
+function piVig(c,a){const g=c.getContext('2d'),W=c.width,H=c.height,r=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.hypot(W,H)*.6);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,`rgba(0,0,0,${a})`);g.fillStyle=r;g.fillRect(0,0,W,H);return c}
+function piPreview(){let c=piSrcCanvas(560);if(!c)return null;c=piCrop(c);const k=[0,.4,.65,.85,1][PI.lvl];
+ const A=PI.aika;if(A==='aamu')piFx(c,(r,g,b)=>{const l=piL(r,g,b);return[r*.92+30+12*l,g*.92+22,b*.92+26]},k);
+ if(A==='paiva')piFx(c,(r,g,b)=>[(r-128)*1.15+132,(g-128)*1.15+132,(b-128)*1.15+136],k);
+ if(A==='kulta')piFx(c,(r,g,b)=>{const l=piL(r,g,b);return[r*1.08+30*l+10,g*1.0+12*l,b*.72]},k);
+ if(A==='sini')piFx(c,(r,g,b)=>{const q=piSat(r,g,b,.7);return[q[0]*.55,q[1]*.62+8,q[2]*.8+40]},k);
+ if(A==='yo')piFx(c,(r,g,b)=>{const q=piSat(r,g,b,.35);return[q[0]*.28,q[1]*.33+4,q[2]*.45+22]},k);
+ const V=PI.vuo;if(V)piFx(c,(r,g,b)=>{const[h,s,l]=tyHsl(r,g,b),gr=h>.15&&h<.47&&s>.12;
+  if(V==='syksy')return gr?tyRgb(.07+(h-.15)*.15,Math.min(1,s*1.5),l*.95):[r*1.04,g,b*.92];
+  if(V==='talvi'){const q=piSat(r,g,b,.45);return[q[0]*.9+22,q[1]*.95+26,q[2]+34]}
+  if(V==='kevat')return gr?tyRgb(.22,Math.min(1,s*1.2),Math.min(1,l*1.12)):[r*1.02+8,g*1.02+10,b+6];
+  return gr?tyRgb(h,Math.min(1,s*1.3),l*.92):piSat(r,g,b,1.15)},k);
+ const W=c.width,H=c.height,g=c.getContext('2d');tySeed=5;
+ if(PI.saa==='sumu')piFx(c,(r,g2,b,x,y)=>{const f=.25+.45*(1-y);return[r+(215-r)*f,g2+(218-g2)*f,b+(222-b)*f]},k);
+ if(PI.saa==='kirkas')piFx(c,(r,g2,b)=>piSat((r-128)*1.12+130,(g2-128)*1.12+130,(b-128)*1.12+134,1.2),k);
+ if(PI.saa==='sade'){piFx(c,(r,g2,b)=>{const q=piSat(r,g2,b,.6);return[q[0]*.78,q[1]*.8,q[2]*.86+8]},k);g.strokeStyle=`rgba(220,225,235,${.35*k})`;g.lineWidth=1;for(let i=0;i<W*H/400;i++){const x=tyRnd()*W,y=tyRnd()*H;g.beginPath();g.moveTo(x,y);g.lineTo(x-3,y+12);g.stroke()}}
+ if(PI.saa==='lumi'){piFx(c,(r,g2,b)=>{const q=piSat(r,g2,b,.55);return[q[0]*.9+20,q[1]*.92+22,q[2]+30]},k);g.fillStyle=`rgba(255,255,255,${.85*k})`;for(let i=0;i<W*H/260;i++){g.beginPath();g.arc(tyRnd()*W,tyRnd()*H,.6+tyRnd()*1.6,0,7);g.fill()}}
+ if(PI.saa==='myrsky')piFx(c,(r,g2,b,x,y)=>{const d=.55+.45*y,q=piSat(r,g2,b,.6);return[(q[0]-128)*1.3*d+118*d,(q[1]-128)*1.3*d+124*d,(q[2]-128)*1.3*d+128*d]},k);
+ PI.tun.forEach(t=>{
+  if(t==='romanttinen')piGlow(c,.35*k,'#ffb8a8');
+  if(t==='unenomainen'){piGlow(c,.5*k,'#d8c8ff');piFx(c,(r,g2,b)=>piSat(r*.85+40,g2*.85+40,b*.85+45,.8),k*.6)}
+  if(t==='dramaattinen'){piFx(c,(r,g2,b)=>[(r-128)*1.35+120,(g2-128)*1.35+120,(b-128)*1.35+122],k);piVig(c,.55*k)}
+  if(t==='salaperäinen'){piFx(c,(r,g2,b)=>{const q=piSat(r,g2,b,.6);return[q[0]*.6,q[1]*.68,q[2]*.8+10]},k);piVig(c,.7*k)}
+  if(t==='nostalginen')piFx(c,(r,g2,b)=>{const l=r*.3+g2*.59+b*.11;return[(l*1.05+r*.3)*.85+30,(l*.95+g2*.3)*.85+24,(l*.75+b*.3)*.85+18]},k*.8);
+  if(t==='iloinen')piFx(c,(r,g2,b)=>piSat(r*1.06+12,g2*1.06+12,b*1.02+8,1.3),k);
+  if(t==='melankolinen')piFx(c,(r,g2,b)=>{const q=piSat(r,g2,b,.5);return[q[0]*.82+16,q[1]*.86+18,q[2]*.9+26]},k);
+  if(t==='rauhallinen')piFx(c,(r,g2,b)=>[(r-128)*.85+132,(g2-128)*.85+132,(b-128)*.85+134],k)});
+ if(PI.st&&PI.lvl>=1){try{const s=tyRender(PI.st,c);if(PI.lvl>=3)return s;const o=document.createElement('canvas');o.width=W;o.height=H;const og=o.getContext('2d');og.drawImage(c,0,0);og.globalAlpha=[0,.45,.7][PI.lvl];og.drawImage(s,0,0,W,H);return o}catch(e){console.error(e)}}
+ return c}
+function piSummary(){const nm=(L,v)=>(L.find(x=>x[0]===v)||['',''])[1],t=TYY.find(x=>x.id===PI.st);
+ return [`Tulkinta: ${PI_LVL[PI.lvl][0].toLowerCase()}`,`tyyli: ${t?t.n.toLowerCase():'tekoäly ehdottaa'}`,PI.tun.length?`tunnelma: ${PI.tun.join(', ')}`:'',PI.aika?`aika: ${nm(PI_AIKA,PI.aika)}`:'',PI.vuo?`vuodenaika: ${nm(PI_VUO,PI.vuo)}`:'',PI.saa?`sää: ${nm(PI_SAA,PI.saa)}`:'',PI.rajaus?`rajaus: ${nm(PI_RAJ,PI.rajaus)}`:'',PI.muut.length?`muutokset: ${PI.muut.join(', ')}`:'',PI.toive?`toive: ${PI.toive}`:''].filter(Boolean).join(' · ')}
+function piPrompt(){const P=planGet(),med={oljy:'öljyväreillä',akryyli:'akryyleillä',vesi:'vesiväreillä'}[P.m],pal=usePaints().map(p=>p.n).join(', ')||'ei listattu',t=TYY.find(x=>x.id===PI.st);
+ return `Olet kokenut taidemaalari ja maalauksen opettaja. Liitteenä on valokuva, josta haluan tehdä maalauksen. Älä muuta ohjelman tietoja äläkä käytä työkaluja. Vastaa suomeksi tekstinä.
+
+Tiedot minusta ja työstä:
+- Maalaan ${med}, kangas noin ${fmt(S.cw,1)} × ${fmt(S.ch,1)} cm.
+- Omat värini: ${pal}.
+- Tulkinnan aste ${PI.lvl+1}/5: ${PI_LVL[PI.lvl][0]} (${PI_LVL[PI.lvl][1]}).
+- Tyyli: ${t?t.n+' (esimerkiksi '+t.ml+')':'ehdota sopivia tyylejä'}.
+${PI.tun.length?`- Haluttu tunnelma: ${PI.tun.join(', ')}.\n`:''}${PI.aika?`- Vuorokaudenaika: ${(PI_AIKA.find(x=>x[0]===PI.aika)||[])[1]}.\n`:''}${PI.vuo?`- Vuodenaika: ${(PI_VUO.find(x=>x[0]===PI.vuo)||[])[1]}.\n`:''}${PI.saa?`- Sää: ${(PI_SAA.find(x=>x[0]===PI.saa)||[])[1]}.\n`:''}${PI.rajaus?`- Rajaus: ${(PI_RAJ.find(x=>x[0]===PI.rajaus)||[])[1]}.\n`:''}${PI.muut.length?`- Muutokset: ${PI.muut.join('; ')}.\n`:''}${PI.toive?`- Oma toive: ${PI.toive}\n`:''}
+Tee näin:
+1. Kerro lyhyesti, mitä kuvassa on ja mikä siinä toimii maalauksena ja mikä ei.
+2. Kerro aiheen taustasta taiteessa: ketkä tunnetut taiteilijat ovat maalanneet samanlaisia aiheita (myös suomalaiset, jos sopii), mitä teoksia ja mitä heiltä voi oppia juuri tähän. Mainitse vain teoksia, joista olet varma.
+3. Ehdota ${PI.n} erilaista maalausvaihtoehtoa valintojeni pohjalta. Anna jokaiselle:
+   - nimi ja yhden lauseen idea
+   - tyyli ja siihen liittyvä taiteilija tai teos esimerkkinä
+   - sommittelu ja rajaus (mittasuhde, pääkohteen paikka kolmanneksiin nähden, horisontin korkeus)
+   - valo, vuorokaudenaika, sää ja tunnelma
+   - mitä poistetaan, lisätään, yksinkertaistetaan tai korostetaan
+   - väripaletti omista väreistäni ja 3–5 keskeistä sekoitusta
+   - valööriluonnos sanallisesti: mitkä alueet ovat tummia, keskisävyisiä ja vaaleita
+   - maalausjärjestys lyhyesti ja vaikeimmat kohdat
+4. Suosittele lopuksi yksi vaihtoehto ja perustele se.`}
+async function piBlob(){const c=piSrcCanvas(1600);return c?new Promise(r=>c.toBlob(r,'image/jpeg',.88)):null}
+function piMsg(t){$('#piMsg').textContent=t}
+function piHTML(){const tyo=TYY.map(t=>`<option value="${t.id}">${t.n}</option>`).join(''),sel=(id,L)=>`<select id="${id}">${L.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+ return `<p class="small muted">Ota kuva vaikkapa sillasta ja mieti, millainen maalaus siitä tulisi. Valitse kuinka vapaasti kuvaa tulkitaan, tyyli, tunnelma ja muutokset. Esikatselu näyttää suunnan heti, ja tekoäly tekee useita vaihtoehtoja ja kertoo aiheen taiteilijoista ja teoksista.</p>
+ <div class="row"><button class="btn" id="piUseWork">Käytä nykyistä työn kuvaa</button><label class="btn" for="piF" style="display:inline-flex;align-items:center">📷 Ota tai valitse kuva</label><input type="file" id="piF" accept="image/*" hidden></div>
+ <p class="small" id="piSrcTxt"></p>
+ <label class="small"><b>Tulkinnan aste</b> <span id="piLvlT"></span><input type="range" id="piLvl" min="0" max="4" step="1" style="width:100%"></label>
+ <div class="row"><label class="small">Tyyli <select id="piSt"><option value="">Tekoäly ehdottaa</option>${tyo}</select></label></div><p class="small muted" id="piStT"></p>
+ <div><span class="small"><b>Tunnelma</b></span><div class="seg" id="piTun">${PI_TUN.map(t=>`<button class="btn" data-pitun="${t}">${t}</button>`).join('')}</div></div>
+ <div class="row"><label class="small">Aika ${sel('piAika',PI_AIKA)}</label><label class="small">Vuodenaika ${sel('piVuo',PI_VUO)}</label><label class="small">Sää ${sel('piSaa',PI_SAA)}</label><label class="small">Rajaus ${sel('piRaj',PI_RAJ)}</label></div>
+ <details><summary class="small"><b>Muutokset kuvaan</b></summary><div class="small">${PI_MUU.map((m,i)=>`<label style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" data-pimuu="${i}">${m}</label>`).join('')}</div></details>
+ <label class="small">Oma toive<input type="text" id="piToive" maxlength="200" placeholder="esim. haluan sillalle kaksi kävelijää ja lyhdyt" style="width:100%;font:500 1rem var(--f-body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></label>
+ <div class="row"><label class="small">Vaihtoehtoja <select id="piN"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label></div>
+ <canvas id="piCv" class="mapimg"></canvas><p class="small muted">Esikatselu on tietokoneen karkea suuntaa antava tulkinta, ei valmis maalaus.</p>
+ <div class="row"><button class="btn primary" id="piAsk">🤖 Kysy tekoälyltä</button><button class="btn" id="piShare">Jaa tekoälylle</button><button class="btn" id="piCopy">Kopioi ohje</button><button class="btn" id="piImg">Tallenna kuva</button></div>
+ <p class="small" id="piMsg"></p><textarea id="piTxt" hidden rows="6" style="width:100%"></textarea>
+ <details id="piSaveD"><summary class="small"><b>💾 Tallenna idea</b></summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px"><textarea id="piAns" rows="5" placeholder="Liitä tähän tekoälyn vastaus (vapaaehtoinen)" style="width:100%;font:400 .95rem var(--f-body);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></textarea><div class="row"><button class="btn primary" id="piSave">Tallenna idea ja esikatselu</button><button class="btn" id="piNew" hidden>Tee kuvasta uusi työ</button></div></div></details>
+ <div id="piList"></div>`}
+function piSync(){$('#piLvl').value=PI.lvl;$('#piLvlT').textContent=`${PI.lvl+1}/5: ${PI_LVL[PI.lvl][0]}. ${PI_LVL[PI.lvl][1]}`;$('#piSt').value=PI.st;const t=TYY.find(x=>x.id===PI.st);$('#piStT').textContent=t?`${t.tm} Esimerkiksi ${t.ml}.`:'';
+ $$('[data-pitun]').forEach(b=>b.setAttribute('aria-pressed',PI.tun.includes(b.dataset.pitun)));$('#piAika').value=PI.aika;$('#piVuo').value=PI.vuo;$('#piSaa').value=PI.saa;$('#piRaj').value=PI.rajaus;
+ $('#piSrcTxt').textContent=PI.img?'Käytössä otettu kuva. Sitä ei tallenneta ennen kuin tallennat idean tai teet siitä työn.':work?'Käytössä nykyisen työn kuva.':'Valitse kuva.';$('#piNew').hidden=!PI.img}
+let piT=0;function piDraw(){clearTimeout(piT);piT=setTimeout(()=>{const o=piPreview(),cv=$('#piCv');if(!o||!cv)return;cv.width=o.width;cv.height=o.height;cv.getContext('2d').drawImage(o,0,0)},60)}
+function piList(){const B=$('#piList');if(!B)return;const L=(S.pideas||[]).slice().reverse();B.innerHTML=L.length?`<p class="small"><b>Tallennetut ideat</b></p><div class="lngal">${L.map(x=>`<div class="lncard"><img alt="" src="${x.img}"><div class="small">${escH(x.o)}<br><span class="muted">${fmtDate(x.t)}</span></div>${x.ans?`<details class="small"><summary>Tekoälyn vastaus</summary><div style="white-space:pre-wrap">${escH(x.ans)}</div></details>`:''}<button class="btn" data-pidel="${x.t}">${lnDelArm==='pi'+x.t?'Vahvista':'Poista'}</button></div>`).join('')}</div>`:'';
+ B.querySelectorAll('[data-pidel]').forEach(b=>b.onclick=()=>{const id='pi'+b.dataset.pidel;if(lnDelArm!==id){lnDelArm=id;piList();setTimeout(()=>{if(lnDelArm===id){lnDelArm=null;piList()}},4000);return}lnDelArm=null;S.pideas=S.pideas.filter(x=>String(x.t)!==b.dataset.pidel);save();piList()})}
+function piInit(){const B=$('#piBody');if(!B||B.dataset.done)return;B.dataset.done='1';B.innerHTML=piHTML();
+ const ch=()=>{piSync();piDraw()};
+ $('#piUseWork').onclick=()=>{PI.img=null;ch()};
+ $('#piF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;PI.file=f;cpLoad(f,c=>{PI.img=c;ch()})};
+ $('#piLvl').oninput=e=>{PI.lvl=+e.target.value;ch()};$('#piSt').onchange=e=>{PI.st=e.target.value;ch()};
+ $$('[data-pitun]').forEach(b=>b.onclick=()=>{const t=b.dataset.pitun;PI.tun=PI.tun.includes(t)?PI.tun.filter(x=>x!==t):[...PI.tun,t].slice(-2);ch()});
+ [['piAika','aika'],['piVuo','vuo'],['piSaa','saa'],['piRaj','rajaus']].forEach(([id,k])=>$('#'+id).onchange=e=>{PI[k]=e.target.value;ch()});
+ $$('[data-pimuu]').forEach(c=>c.onchange=()=>{PI.muut=$$('[data-pimuu]').filter(x=>x.checked).map(x=>PI_MUU[+x.dataset.pimuu])});
+ $('#piToive').onchange=e=>PI.toive=e.target.value.trim();$('#piN').onchange=e=>PI.n=+e.target.value;
+ $('#piAsk').onclick=async()=>{PI.toive=$('#piToive').value.trim();const bl=await piBlob();if(!bl){piMsg('Valitse ensin kuva.');return}
+  if(!aiReady()){piMsg('Tekoälyä ei ole valittu tässä ohjelmassa. Käytä Jaa tekoälylle- tai Kopioi ohje -nappia, tai valitse tekoäly 7 Kysy -välilehden asetuksista.');return}
+  aFile=new File([bl],'maalausidea.jpg',{type:'image/jpeg'});$('#aFileName').textContent='maalausidean kuva';const ref=$('#aRef').checked;$('#aRef').checked=false;$('#askBox').value=piPrompt();aiwShow='Maalausidea kuvasta: '+piSummary();drawer(true);$('#askSend').click();setTimeout(()=>{$('#aRef').checked=ref},500);piMsg('Kysymys lähetetty. Vastaus tulee tekoälyikkunaan. Voit kopioida sen ja tallentaa idean alla.')};
+ $('#piShare').onclick=async()=>{PI.toive=$('#piToive').value.trim();const bl=await piBlob();if(!bl)return;const file=new File([bl],'maalausidea.jpg',{type:'image/jpeg'}),d={title:'Maalarin apuri',text:piPrompt()};if(navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];
+  if(!navigator.share){piMsg('Selain ei tue jakamista. Käytä Kopioi ohje ja Tallenna kuva -nappeja.');return}try{await navigator.share(d);piMsg('Jaettu. Kopioi tekoälyn vastaus ja tallenna se idean mukana alle.')}catch(e){if(e&&e.name!=='AbortError')piMsg('Jakaminen ei onnistunut. Käytä Kopioi ohje -nappia.')}};
+ $('#piCopy').onclick=()=>{PI.toive=$('#piToive').value.trim();const t=piPrompt();const fb=()=>{const x=$('#piTxt');x.hidden=false;x.value=t;x.select();piMsg('Kopioi alla oleva ohje käsin ja liitä se tekoälylle kuvan kanssa.')};try{navigator.clipboard.writeText(t).then(()=>piMsg('Ohje kopioitu. Liitä se tekoälylle yhdessä kuvan kanssa (Tallenna kuva).'),fb)}catch(e){fb()}};
+ $('#piImg').onclick=async()=>{const bl=await piBlob();if(!bl)return;const file=new File([bl],'maalausidea.jpg',{type:'image/jpeg'});try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone/i.test(navigator.userAgent)){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='maalausidea.jpg';document.body.appendChild(a);a.click();a.remove();piMsg('Kuva tallennettu.')};
+ $('#piSave').onclick=()=>{const cv=$('#piCv');if(!cv.width)return;(S.pideas||(S.pideas=[])).push({t:Date.now(),o:piSummary(),ans:$('#piAns').value.trim(),img:cpFit(cv,420).toDataURL('image/jpeg',.8)});save();$('#piAns').value='';piList();piMsg('Idea tallennettu tähän työhön.'+(S.sample?' Esimerkkikuvassa ideat eivät säily.':''))};
+ $('#piNew').onclick=()=>{if(!PI.file)return;try{const dt=new DataTransfer();dt.items.add(PI.file);const fi=$('#file');fi.files=dt.files;fi.dispatchEvent(new Event('change',{bubbles:true}));PI.img=null;piMsg('Uusi työ luotu kuvasta. Aseta kankaan koko 1 Kuva -välilehdellä.');setTimeout(()=>{piSync();piDraw()},1500)}catch(e){piMsg('Avaa kuva 1 Kuva -välilehdellä, niin siitä tulee uusi työ.')}};
+ ch();piList()}
+
+/* ---------- opettaja ---------- */
+const TCH={
+ kuva:['Monet maalasi samaa aihetta kymmeniä kertoja eri valossa. Valitse kuva, jossa valo kiinnostaa sinua, ei pelkkä aihe.','Vanhat mestarit tekivät luonnoksia paikan päällä ja maalasivat ateljeessa. Referenssikuvasi on nykyajan luonnoskirja.','Rajaus on maalarin ensimmäinen päätös. Edgar Degas rajasi ihmisiä rohkeasti kuvan reunoista, osin japanilaisten puupiirrosten innoittamana.','Kankaan muoto ohjaa tunnelmaa: leveä vaakamuoto rauhoittaa ja pystymuoto nostaa katseen ylös.','Hyvässä referenssissä on selvä valo ja varjo. Litteä valo tekee maalauksesta litteän.'],
+ luonnos:['Taideakatemioissa oppilaat piirsivät pitkään kipsimalleja ennen kuin saivat maalata. Hyvä piirustus kantaa maalausta.','Rembrandtin luonnokset ovat nopeita ja varmoja: muutama viiva kertoo asennon ja tunteen.','Leonardo täytti muistikirjoja tutkielmilla. Luonnos on ajattelua, ei valmis työ.','Kevyt viiva on helppo korjata. Paina kynää vasta, kun muoto on oikein.','Suomen kultakauden maalarit, kuten Edelfelt ja Gallen-Kallela, tekivät tutkielmia ja luonnoksia ennen suuria teoksia.','Siristä silmiä: pienet yksityiskohdat katoavat ja isot valöörimassat jäävät. Ne ratkaisevat sommittelun.'],
+ merkitse:['Renessanssin freskomaalarit siirsivät piirustuksen seinälle pistelemällä viivoihin reikiä ja taputtamalla hiilipölyä niiden läpi. Menetelmän nimi on spolvero.','Ruudukkoa on käytetty kuvien suurentamiseen jo renessanssissa. Pistemittaus on sen tarkempi sukulainen.','Valitse pisteiksi kohdat, joissa virhe näkyisi eniten: silmät, kärjet, kulmat ja horisontti.','Mittaa tärkeimmät kohdat tarkasti ja luonnostele loput vapaasti. Liian tarkka siirto voi jäykistää kuvan.'],
+ ohje:['Tarkista välillä kaukaa tai peilin kautta. Virheet näkyvät silloin heti, koska silmä näkee kuvan uutena.','Narulla ja nuppineulalla piirretään suoria viivoja ja kaaria samaan tapaan kuin muinaiset rakentajat.','Käytä kovaa kynää (2H) ja kevyttä painetta. Grafiitti voi näkyä vaaleiden maalien läpi.','Merkitse mitattu kohta pienellä ristillä, ei pisteellä. Risti on helpompi löytää ja peittää.'],
+ varit:['Rasvainen laihan päälle: ensimmäiset kerrokset ohuina, myöhemmät öljyisempinä. Näin vanhat mestarit välttivät halkeilun.','Tizian rakensi värit kymmenillä ohuilla lasuureilla. Monet maalasi märkää märälle yhdellä kerralla. Kumpikin tie on oikea.','Valööri on tärkeämpi kuin väri. Jos sävyn tummuus on oikein, väri saa olla melkein mikä tahansa.','Impressionistit jättivät mustan usein pois ja maalasivat varjot sinisellä ja violetilla.','Zorn tuli toimeen muutamalla värillä. Rajattu paletti pakottaa sekoittamaan ja tekee kuvasta yhtenäisen.','Sekoita sävy valmiiksi paletilla ennen vetoa. Kankaalla sekoittaminen likaa värit helposti.'],
+ valmis:['Lopeta, kun kuva toimii. Moni mestari on varoittanut ylimaalaamisesta.','Whistler signeerasi työnsä perhosen muotoisella monogrammilla, joka muuttui vuosien mittaan.','Vanhojen maalausten lakka kellastuu. Konservaattori voi poistaa sen, koska lakka on erillinen kerros maalin päällä.','Ota kuva jokaisen session lopuksi. Aikajana näyttää kehityksesi paremmin kuin muisti.','Van Gogh kirjoitti veljelleen Theolle satoja kirjeitä työstään. Muistiinpanot opettavat taiteilijaa.']};
+const TCHN={kuva:'kuvan valinta ja rajaus',luonnos:'luonnostelu ja sommittelu',merkitse:'pisteiden ja apuviivojen merkitseminen',ohje:'siirto kankaalle',varit:'värit ja maalaaminen',valmis:'viimeistely ja arviointi'};
+const TCH_PS={klas:'klas',alla:'alla',imp:'imp',gris:'klas'};
+let tchI={};
+function tchStyle(){const id=(typeof PI!=='undefined'&&PI.st)||TCH_PS[planGet().st];return TYY.find(t=>t.id===id)}
+function tchRender(t){if(!TCH[t])return;const sec=$('#v-'+t);if(!sec)return;let el=sec.querySelector('.teach');if(!el){el=document.createElement('div');el.className='teach panel';sec.insertBefore(el,sec.firstChild)}
+ const L=TCH[t],i=tchI[t]===undefined?(Math.floor(Date.now()/864e5)%L.length):tchI[t],ty=tchStyle(),F=S.flow||{},nx=LNFLOW.find(f=>!F[f[0]]);
+ el.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start;gap:6px"><b>🎓 Opettaja</b><button class="btn" data-tchn style="min-height:30px;padding:3px 10px">Seuraava vinkki</button></div>
+ <p class="small" style="margin:0">${L[i]}</p>
+ <details class="small"><summary>Lisää tästä vaiheesta</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${nx?`<p>Työnkulussa olet vaiheessa <b>${nx[1]}</b>: ${nx[2]}</p>`:''}${ty?`<p><b>Tyylisi ${ty.n.toLowerCase()}:</b> ${ty.tk} Esikuvia: ${ty.ml}.</p>`:''}<p class="muted">Kysy opettajalta, niin tekoäly katsoo kuvasi ja kertoo tähän vaiheeseen sopivat neuvot, yleisimmät virheet ja miten tunnetut taiteilijat tekivät saman.</p><div class="row"><button class="btn primary" data-tchask>🎓 Kysy opettajalta</button></div><p class="muted" data-tchmsg></p>${artDayHTML()}</div></details>`;
+ el.querySelector('[data-tchn]').onclick=()=>{tchI[t]=(i+1)%L.length;tchRender(t)};
+ el.querySelector('[data-tchask]').onclick=()=>{const P=planGet(),med={oljy:'öljyväreillä',akryyli:'akryyleillä',vesi:'vesiväreillä'}[P.m],q=`Olet kokenut taidemaalari ja maalauksen opettaja, joka kertoo samalla taiteen historiasta ja taiteilijoista. Maalaan ${med} ${fmt(S.cw,1)} × ${fmt(S.ch,1)} cm kankaalle${ty?`, tyylinä ${ty.n.toLowerCase()}`:''}. Olen nyt vaiheessa: ${TCHN[t]}${nx?` (työnkulun vaihe: ${nx[1]})`:''}. Referenssikuvani on liitteenä, jos se näkyy.
+Kerro suomeksi tähän vaiheeseen ja kuvaani:
+1. Mitä minun kannattaa tehdä nyt, konkreettisesti tässä kuvassa.
+2. Kolme yleisintä virhettä tässä vaiheessa ja miten vältän ne.
+3. Miten 1–2 tunnettua taiteilijaa (${ty?ty.ml:'aiheeseen sopivia'}) tekivät tämän vaiheen, ja yksi tarina tai fakta heistä. Mainitse vain asioita, joista olet varma.
+Älä muuta ohjelman tietoja äläkä käytä työkaluja.`;
+  const m=el.querySelector('[data-tchmsg]');if(!aiReady()){const fb=()=>{m.innerHTML='Tekoälyä ei ole valittu ohjelmassa. Kopioi kysymys alta ja liitä se tekoälylle kuvasi kanssa, tai valitse tekoäly 7 Kysy -välilehden asetuksista.<textarea rows="6" style="width:100%;margin-top:6px"></textarea>';m.querySelector('textarea').value=q};try{navigator.clipboard.writeText(q).then(()=>{m.textContent='Tekoälyä ei ole valittu ohjelmassa. Kysymys kopioitiin: liitä se tekoälylle (esim. Claude) yhdessä kuvasi kanssa.'},fb)}catch(e){fb()}return}
+  $('#askBox').value=q;aiwShow='🎓 Kysy opettajalta: '+TCHN[t];drawer(true);$('#askSend').click()}}
+/* ---------- väriharmoniat ---------- */
+const HM={type:'komp',base:null};
+function hmClusters(c,k){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,px=[];for(let i=0;i<W*H;i+=2)px.push([d[i*4],d[i*4+1],d[i*4+2]]);
+ let C=[...Array(k)].map((_,j)=>px[Math.floor((j+.5)*px.length/k)].slice()),cnt=[];
+ for(let it=0;it<10;it++){const acc=C.map(()=>[0,0,0,0]);px.forEach(p=>{let b=0,bd=1e9;C.forEach((q,j)=>{const dd=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(dd<bd){bd=dd;b=j}});acc[b][0]+=p[0];acc[b][1]+=p[1];acc[b][2]+=p[2];acc[b][3]++});C=acc.map((a,j)=>a[3]?[a[0]/a[3],a[1]/a[3],a[2]/a[3]]:C[j]);cnt=acc.map(a=>a[3])}
+ return C.map((q,j)=>{const [h0,s,l]=tyHsl(...q);return{rgb:q,n:cnt[j]/px.length,h:hmToR(h0),s,l}}).sort((a,b)=>b.n-a.n)}
+const HMK=[[0,0],[30,60],[60,120],[120,180],[240,240],[300,300],[360,360]];
+function hmPw(h,a,b){h=((h%1)+1)%1*360;for(let i=1;i<HMK.length;i++){if(h<=HMK[i][a]){const p=HMK[i-1],q=HMK[i],t=(h-p[a])/(q[a]-p[a]||1);return(p[b]+t*(q[b]-p[b]))/360}}return 0}
+const hmToR=h=>hmPw(h,0,1),hmFromR=h=>hmPw(h,1,0);
+const hmHd=(a,b)=>{const d=Math.abs(a-b)%1;return Math.min(d,1-d)*360};
+function hmDetect(cl){const col=cl.filter(c=>c.s>.15&&c.l>.12&&c.l<.92);if(!col.length)return{t:'neutraali',txt:'Kuva on lähes harmaasävyinen. Väri on pieni aksentti tai sen voi valita vapaasti.'};
+ const dom=col.reduce((a,b)=>a.n*a.s>b.n*b.s?a:b),hs=col.map(c=>c.h),far=Math.max(...hs.map(h=>hmHd(h,dom.h)));
+ const grp=[];col.forEach(c=>{const g=grp.find(g=>hmHd(g.h,c.h)<35);if(g){g.n+=c.n}else grp.push({h:c.h,n:c.n})});
+ if(far<65)return{t:'analoginen',dom,txt:'Kuvan värit ovat väriympyrällä vierekkäin (analoginen harmonia). Se tekee kuvasta rauhallisen ja yhtenäisen.'};
+ if(grp.length>=3&&grp.some(a=>grp.some(b=>Math.abs(hmHd(a.h,b.h)-120)<25)))return{t:'triadi',dom,txt:'Kuvassa on kolme toisistaan kaukana olevaa värisävyä (triadinen harmonia). Se on eloisa, ja yksi väreistä kannattaa antaa hallita.'};
+ if(grp.some(a=>grp.some(b=>hmHd(a.h,b.h)>150)))return{t:'komp',dom,txt:'Kuvassa on vastavärejä (komplementtiharmonia), esimerkiksi sininen ja oranssi. Ne vahvistavat toisiaan vierekkäin ja harmaannuttavat sekoitettuina.'};
+ return{t:'split',dom,txt:'Kuvassa on päävärin lisäksi sen vastavärin naapureita (jaettu komplementti). Kontrasti on pehmeämpi kuin puhtaassa vastavärissä.'}}
+function hmWheel(cv,cl,paints,harm){const S2=cv.width,g=cv.getContext('2d'),R=S2/2-14,cx=S2/2,cy=S2/2;g.clearRect(0,0,S2,S2);
+ for(let a=0;a<360;a+=2){g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,(a-91)*Math.PI/180,(a-89)*Math.PI/180);g.closePath();g.fillStyle=`hsl(${hmFromR(a/360)*360},70%,50%)`;g.fill()}
+ const gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,'rgba(128,128,128,1)');gr.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+ const P=(h,r)=>[cx+Math.sin(h*2*Math.PI)*r,cy-Math.cos(h*2*Math.PI)*r];
+ if(harm)harm.forEach((h,i)=>{const p=P(h,R+2);g.strokeStyle=i?'#fff':'#000';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(p[0],p[1]);g.stroke()});
+ paints.forEach(p=>{const [h0,s]=tyHsl(...hex2rgb(p.c)),h=hmToR(h0),q=P(h,R*Math.min(1,s)*.98);g.fillStyle=p.c;g.strokeStyle='#000';g.lineWidth=1.5;g.fillRect(q[0]-5,q[1]-5,10,10);g.strokeRect(q[0]-5,q[1]-5,10,10)});
+ cl.forEach(c=>{const q=P(c.h,R*Math.min(1,c.s)),r=4+Math.sqrt(c.n)*22;g.fillStyle=rgbStr(c.rgb.map(Math.round));g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();g.stroke()})}
+const HMT=[['komp','Komplementti',[0,.5]],['ana','Analoginen',[0,-1/12,1/12]],['tri','Triadi',[0,1/3,2/3]],['split','Jaettu komplementti',[0,5/12,7/12]],['tetra','Neliväri',[0,1/4,1/2,3/4]],['mono','Yksivärinen',[0]]];
+function hmRender(){const B=$('#hmBody');if(!B||!work)return;const c=cpFit(work,160),cl=hmClusters(c,8),det=hmDetect(cl),pal=mtPal(),paints=usePaints();
+ if(HM.base===null)HM.base=det.dom?det.dom.h:0;const T=HMT.find(x=>x[0]===HM.type),hs=T[2].map(o=>(HM.base+o+1)%1);
+ const warm=cl.filter(x=>x.s>.12&&(x.h<.17||x.h>.92)).reduce((a,b)=>a+b.n,0),cool=cl.filter(x=>x.s>.12&&x.h>.45&&x.h<.8).reduce((a,b)=>a+b.n,0),sat=cl.reduce((a,b)=>a+b.s*b.n,0);
+ const acc=cl.filter(x=>x.n<.15&&x.s>.3).sort((a,b)=>b.s-a.s)[0];
+ const tgt=hs.map((h,i)=>{const rgb=tyRgb(hmFromR(h),HM.type==='mono'?.5:.55,HM.type==='mono'?[.3,.5,.7][i]||.5:.5),lab=lin2lab(s2l(rgb[0]),s2l(rgb[1]),s2l(rgb[2])),m=pal.length?bestMix(lab,pal):null;return{rgb,m}});
+ const monoT=HM.type==='mono'?[.28,.5,.72].map(l=>{const rgb=tyRgb(hmFromR(HM.base),.5,l),lab=lin2lab(s2l(rgb[0]),s2l(rgb[1]),s2l(rgb[2]));return{rgb,m:pal.length?bestMix(lab,pal):null}}):tgt;
+ const open=new Set([...B.querySelectorAll('details[open]')].map(d=>d.id));
+ B.innerHTML=`<p class="small muted">Ympyrän pallot ovat kuvasi päävärit (koko kertoo osuuden, etäisyys keskeltä kylläisyyden). Neliöt ovat omat maalisi. Viivat näyttävät valitun harmonian.</p>
+ <canvas id="hmCv" width="320" height="320" style="width:min(100%,320px);align-self:center;display:block;margin:0 auto"></canvas>
+ <p class="note small">${det.txt}</p>
+ <ul class="small"><li>Lämpimiä värejä ${fmt(warm*100,0)} %, viileitä ${fmt(cool*100,0)} %. ${warm>cool*1.5?'Lämmin kuva: viileä aksentti erottuu voimakkaasti.':cool>warm*1.5?'Viileä kuva: pieni lämmin aksentti vetää katseen.':'Lämpimät ja viileät ovat tasapainossa.'}</li><li>Keskimääräinen kylläisyys ${fmt(sat*100,0)} %. ${sat<.25?'Hillitty värimaailma. Harmaannuta sekoituksia vastavärillä.':sat>.45?'Voimakas värimaailma. Säästä puhtaimmat värit pääkohteelle.':'Kohtuullinen kylläisyys.'}</li>${acc?`<li>Aksenttiväri: <span class="sw" style="display:inline-block;vertical-align:middle;background:${rgbStr(acc.rgb.map(Math.round))}"></span> pieni mutta kylläinen alue (${fmt(acc.n*100,0)} %). Aksentit kannattaa maalata puhtaina ja viimeisinä.</li>`:''}</ul>
+ <div class="seg" id="hmT">${HMT.map(x=>`<button class="btn" data-hmt="${x[0]}" aria-pressed="${x[0]===HM.type}">${x[1]}</button>`).join('')}</div>
+ <label class="small">Perusväri (sävy)<input type="range" id="hmB" min="0" max="1" step="0.005" value="${HM.base}" style="width:100%;accent-color:hsl(${hmFromR(HM.base)*360},70%,45%)"></label>
+ <div>${monoT.map(x=>`<div class="mtrow"><span class="sw" style="background:${rgbStr(x.rgb.map(Math.round))}" title="Tavoite"></span>${x.m?`<span class="sw" style="background:${rgbStr(x.m.srgb.map(Math.round))}" title="Sekoitus"></span><span class="small num">${mtRecipe(x.m)}</span>`:'<span class="small muted">Valitse omat värit, niin saat sekoitukset.</span>'}</span></div>`).join('')}</div>
+ <details id="hmGr" ${open.has('hmGr')?'open':''}><summary class="small"><b>Harmaannuta värisi vastavärillä</b></summary><div class="small" style="margin-top:6px"><label>Väri <select id="hmP">${paints.map((p,i)=>tyHsl(...hex2rgb(p.c))[1]>.15&&!/white|valkoi|black|musta/i.test(p.n)?`<option value="${i}">${escH(p.n)}</option>`:'').join('')}</select></label><div id="hmGrRes"></div></div></details>
+ <details id="hmTh" ${open.has('hmTh')?'open':''}><summary class="small"><b>Väriteoriaa lyhyesti</b></summary><div class="small">${lnList(['<b>Maalarin väriympyrä:</b> päävärit punainen, keltainen ja sininen. Niistä sekoitetaan välivärit oranssi, vihreä ja violetti, ja niistä edelleen tertiäärivärit.','<b>Komplementit</b> eli vastavärit ovat ympyrällä vastakkain: punainen ja vihreä, sininen ja oranssi, keltainen ja violetti. Vierekkäin ne hehkuvat, sekoitettuina ne harmaantuvat.','<b>Harmaannuttaminen:</b> pieni määrä vastaväriä tekee väristä luonnollisemman kuin musta. Maiseman vihreät näyttävät aidommilta, kun niihin sekoittaa vähän punaista.','<b>Lämmin ja kylmä:</b> lämmin valo antaa viileät varjot ja päinvastoin. Kaukana olevat asiat viilenevät.','<b>Kylläisyys:</b> puhtain väri vetää katseen. Säästä se pääkohteelle ja hillitse muita.','<b>Simultaanikontrasti:</b> väri näyttää erilaiselta eri taustaa vasten. Kemisti Michel-Eugène Chevreul kirjoitti siitä 1839, ja impressionistit hyödynsivät ilmiötä.','<b>Hallitseva väri ja aksentti:</b> usein toimii suhde noin 60–30–10: yksi pääväri, yksi tukiväri ja pieni aksentti.','<b>Valööri ensin:</b> kun tummuus on oikein, väri voi vaihdella vapaasti. Siksi väriharmonia rakennetaan valöörien päälle.'])}</div></details>`;
+ hmWheel($('#hmCv'),cl,paints,HM.type==='mono'?[HM.base]:hs);
+ B.querySelectorAll('[data-hmt]').forEach(b=>b.onclick=()=>{HM.type=b.dataset.hmt;hmRender()});$('#hmB').onchange=e=>{HM.base=+e.target.value;hmRender()};
+ const gr=()=>{const p=paints[+$('#hmP').value];if(!p)return;const h=hmToR(tyHsl(...hex2rgb(p.c))[0]),comp=paints.filter(q=>q!==p&&tyHsl(...hex2rgb(q.c))[1]>.15).map(q=>({q,d:hmHd(hmToR(tyHsl(...hex2rgb(q.c))[0]),h)})).sort((a,b)=>b.d-a.d)[0];
+  if(!comp){$('#hmGrRes').innerHTML='Tarvitset vähintään kaksi väriä.';return}const wh=paints.find(q=>/white|valkoi/i.test(q.n));
+  const row=[[[p,1]],[[p,9],[comp.q,1]],[[p,4],[comp.q,1]],[[p,2],[comp.q,1]],[[p,1],[comp.q,1]]],lab=['puhdas','+10 %','+20 %','+33 %','+50 %'];
+  $('#hmGrRes').innerHTML=`<p>Vastaväri omista väreistäsi: <b>${escH(comp.q.n)}</b>.</p><div class="row" style="gap:4px">${row.map((r,i)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:11px"><span class="sw" style="width:38px;height:38px;background:${rgbStr(plMix(r).map(Math.round))}"></span>${lab[i]}</span>`).join('')}${wh?`<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:11px"><span class="sw" style="width:38px;height:38px;background:${rgbStr(plMix([[p,2],[comp.q,1],[wh,3]]).map(Math.round))}"></span>+ valkoinen</span>`:''}</div><p class="muted">Sävyt ovat tietokoneen arvioita. Kokeile aina paletilla.</p>`};
+ if($('#hmP')){$('#hmP').onchange=gr;gr()}}
+
+setTimeout(()=>{try{tchRender(typeof tab==='string'?tab:'kuva')}catch(e){}},1200);
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
 function rootsCrop(){if(!src)return null;const a=src.width/src.height,c=S.cw/S.ch;let sx=0,sy=0,sw=src.width,sh=src.height;if(a>c){sw=sh*c;sx=(src.width-sw)*S.crop}else if(a<c){sh=sw/c;sy=(src.height-sh)*S.crop}return{sx,sy,sw,sh,W:src.width,H:src.height}}
