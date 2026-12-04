@@ -425,6 +425,11 @@ body.drawerOpen{padding-bottom:58vh}
 
 <!-- 4 VÄRIT -->
 <section class="view" id="v-varit" hidden>
+  <div class="panel" id="plPanel">
+   <h2>Maalaussuunnitelma</h2>
+   <p class="small muted">Kun pisteet ja luonnos ovat kankaalla: valitse väline, tyyli ja pohjamaalauksen värit. Ohjelma tekee vaiheet omasta kuvastasi esikatseluineen ja sekoituksineen.</p>
+   <div id="plBody"></div>
+  </div>
   <div class="panel" id="arPanel">
     <h2>Aluerajat kankaalle</h2>
     <p class="small muted">Ohjelma piirtää kuvan päälle valon ja varjon tai värialueiden rajat eri väreillä. Napauta aluetta, niin saat sen rajan mittapisteiksi kankaalle (cm ja narumitat Mittaa-välilehdellä).</p>
@@ -1943,7 +1948,7 @@ function renderBox(){
 /* ---------- colours ---------- */
 let colorDirty=true;
 function renderColors(){
- if(!colorDirty)return;colorDirty=false;AR.dirty=true;setTimeout(arRender,0);
+ setTimeout(()=>{try{planRender()}catch(e){console.error(e)}},0);if(!colorDirty)return;colorDirty=false;AR.dirty=true;setTimeout(arRender,0);
  const W=320,H=Math.round(W*work.height/work.width),c=document.createElement('canvas');c.width=W;c.height=H;
  const g=c.getContext('2d');g.drawImage(work,0,0,W,H);const d=g.getImageData(0,0,W,H).data,n=W*H;
  const lab=new Float32Array(n*3),lin=new Float32Array(n*3);
@@ -2901,6 +2906,111 @@ function xrFrame(t,f){const ses=f.session;ses.requestAnimationFrame(xrFrame);con
    gl.uniformMatrix4fv(gl.getUniformLocation(XR.pT,'M'),false,M);gl.uniform1f(gl.getUniformLocation(XR.pT,'a'),XR.a);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,XR.tex);gl.uniform1i(gl.getUniformLocation(XR.pT,'s'),0);gl.drawArrays(gl.TRIANGLES,0,P.length/3);gl.disableVertexAttribArray(lt)}
   if(lines.length){gl.useProgram(XR.pC);const lp=gl.getAttribLocation(XR.pC,'p');gl.bindBuffer(gl.ARRAY_BUFFER,XR.b);gl.enableVertexAttribArray(lp);gl.uniformMatrix4fv(gl.getUniformLocation(XR.pC,'M'),false,M);const uc=gl.getUniformLocation(XR.pC,'c');
    for(const [k,arr] of groups){gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(lp,3,gl.FLOAT,false,0,0);gl.uniform4fv(uc,k.split(',').map(Number));gl.drawArrays(gl.LINES,0,arr.length/3)}}}}
+
+
+/* ---------- maalaussuunnitelma: väline, tyyli, pohjamaalaus, vaiheet ja esikatselu ---------- */
+const PLM={oljy:'Öljyvärit',akryyli:'Akryylit',vesi:'Vesivärit'};
+const PLS={klas:'Klassinen kerroksittain',alla:'Alla prima (märkää märälle)',imp:'Impressionistinen',gris:'Grisaille + värilasuurit'};
+const PLU={umber:'Burnt umber',okra:'Keltaokra + musta',mv:'Musta + valkoinen',ultra:'Ultramariini + burnt umber'};
+function planGet(){S.plan={m:'oljy',st:'klas',up:'okra',done:{},...(S.plan||{})};if(!S.plan.done)S.plan.done={};return S.plan}
+// pigmentit nimen perusteella omasta sarjasta; jos puuttuu, tyypillinen sävy
+const PLP={umber:[/umber|umbra/i,'#5a3a26'],okra:[/okra|ochre|ocher/i,'#c48a32'],musta:[/black|musta/i,'#1c1c1e'],valk:[/white|valkoi/i,'#f4f2ec'],ultra:[/ultram/i,'#2a3a9a'],kpun:[/cadmium red|kadmiumpun|cad.*red/i,'#d23b2a'],krim:[/crimson|alizarin|karmiin/i,'#9a1f3a'],kkel:[/cadmium yellow|kadmiumkelt|cad.*yel/i,'#f2b71c'],lemon:[/lemon|sitruun/i,'#f2e43a'],prus:[/prussian|preussin/i,'#1c3550'],kob:[/cobalt|kobolt/i,'#2f5fb0']};
+function plPaint(k){const [re,hx]=PLP[k],all=[...usePaints(),...curPaints()],p=all.find(q=>re.test(q.n)||re.test(q.id));return p?{id:p.id,n:p.n,c:p.c,own:true}:{id:k,n:{umber:'Burnt umber',okra:'Keltaokra',musta:'Musta',valk:'Titaanivalkoinen',ultra:'Ultramariini',kpun:'Kadmiumpunainen',krim:'Crimson',kkel:'Kadmiumkeltainen',lemon:'Lemon yellow',prus:'Preussinsininen',kob:'Kobolttisininen'}[k],c:hx,own:false}}
+// sekoitus samalla mallilla kuin muualla ohjelmassa (pigmenttien heijastus kerrotaan painoilla)
+function plMix(parts){let t=0;parts.forEach(q=>t+=q[1]);const lg=[0,0,0];parts.forEach(([p,q])=>{hex2rgb(p.c).map(s2l).forEach((v,c)=>lg[c]+=Math.log(Math.max(v,.002))*q/t)});return lg.map(v=>l2s(Math.exp(v)))}
+// pohjamaalauksen 5 tasoa tummimmasta vaaleimpaan: [osat, selitys]
+function plRamp(up,m){const P=plPaint,W=m==='vesi'?{id:'vesi',n:'vettä',c:'#fbfaf6'}:P('valk'),cv={id:'kangas',n:'kangas',c:'#f6f3ec'},vesi=m==='vesi';
+ const R={umber:[[[P('umber'),1]],[[P('umber'),3],[W,1]],[[P('umber'),1],[W,1]],[[P('umber'),1],[W,4]],[[cv,1]]],
+  okra:[[[P('musta'),1]],[[P('musta'),2],[P('okra'),1]],[[P('okra'),2],[P('musta'),1]],[[P('okra'),1]],[[P('okra'),1],[W,4]]],
+  mv:[[[P('musta'),1]],[[P('musta'),1],[W,1]],[[P('musta'),1],[W,4]],[[P('musta'),1],[W,12]],[[W,1]]],
+  ultra:[[[P('ultra'),1],[P('umber'),1]],[[P('ultra'),1],[P('umber'),1],[W,1]],[[P('ultra'),1],[P('umber'),1],[W,4]],[[P('ultra'),1],[P('umber'),1],[W,12]],[[cv,1]]]}[up];
+ return R.map(parts=>({parts,rgb:plMix(parts),txt:parts.map(([p,q])=>(parts.length>1?q+' ':'')+(p.id==='kangas'?'kankaan valkoinen (ei maalia)':p.id==='vesi'?(vesi?'vettä':'valkoista'):p.n.toLowerCase())).join(' + ')}))}
+// kuvan analyysi: tummuus ja valon/varjon lämpötila
+function plAnalyse(){if(!work)return null;const W=240,H=Math.max(8,Math.round(W*work.height/work.width)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(work,0,0,W,H);const d=g.getImageData(0,0,W,H).data,n=W*H,L=new Float32Array(n),A=new Float32Array(n),B=new Float32Array(n);
+ for(let i=0;i<n;i++){const lb=lin2lab(s2l(d[i*4]),s2l(d[i*4+1]),s2l(d[i*4+2]));L[i]=lb[0];A[i]=lb[1];B[i]=lb[2]}
+ const so=Array.from(L).sort((a,b)=>a-b),q=f=>so[Math.min(n-1,Math.floor(n*f))],lo=q(.02),hi=q(.98),hiT=q(.85),loT=q(.3);let la=0,lb=0,ln=0,da=0,db=0,dn=0;
+ for(let i=0;i<n;i++){if(L[i]>=hiT){la+=A[i];lb+=B[i];ln++}else if(L[i]<=loT){da+=A[i];db+=B[i];dn++}}
+ return{W,H,d,L,lo,hi,light:[la/ln,lb/ln],dark:[da/dn,db/dn],white:so.filter(v=>v>=q(.97)).length/n}}
+const plWarm=([a,b])=>b+.4*a; // lämpimyys: keltainen/punainen +, sininen −
+function plTempTxt(an){const wl=plWarm(an.light),wd=plWarm(an.dark),w=v=>v>12?'lämpimiä':v<-4?'viileitä':'neutraaleja';
+ return`Kuvasi valot ovat <b>${w(wl)}</b> ja varjot <b>${w(wd)}</b>${wl>wd+6?'. Tämä on klassinen asetelma: lämmin valo ja viileämpi varjo. Pidä se mielessä sekoittaessa: lisää valoihin hiukan keltaista tai okraa ja varjoihin sinistä (ultramariini) mustan sijaan':wd>wl+6?'. Valo on viileää ja varjot lämpimiä, kuten pilvisessä tai siniseen hämärään kallistuvassa valossa. Lisää varjoihin burnt umberia tai crimsonia ja valoihin hiukan sinistä tai valkoista':'. Lämpötilaero on pieni, joten ero valon ja varjon välillä syntyy lähinnä tummuudesta'}.`}
+// esikatselukuvat
+function plPreview(kind,an,ramp){const {W,H,d,L,lo,hi}=an,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),o=im.data,n=W*H,lev=i=>Math.max(0,Math.min(4,Math.floor((L[i]-lo)/(hi-lo+1e-6)*5)));
+ if(kind==='up'){for(let i=0;i<n;i++){const r=ramp[lev(i)].rgb;o.set([r[0],r[1],r[2],255],i*4)}}
+ else if(kind==='imp'){const cm=W/Math.max(1,S.cw),s=Math.max(2,Math.round(cm*1.2));for(let y=0;y<H;y+=s)for(let x=0;x<W;x+=s){let r=0,gg=0,b=0,k=0;for(let j=y;j<Math.min(H,y+s);j++)for(let i=x;i<Math.min(W,x+s);i++){const p=(j*W+i)*4;r+=d[p];gg+=d[p+1];b+=d[p+2];k++}for(let j=y;j<Math.min(H,y+s);j++)for(let i=x;i<Math.min(W,x+s);i++)o.set([r/k,gg/k,b/k,255],(j*W+i)*4)}}
+ else if(kind==='dead'){for(let i=0;i<n;i++){const p=i*4,m=(d[p]+d[p+1]+d[p+2])/3,lv=lev(i),v=[40,85,135,185,230][lv],t=.45;o.set([v+(d[p]-m)*t,v+(d[p+1]-m)*t,v+(d[p+2]-m)*t,255],p)}}
+ else if(kind==='white'){const th=an.hi-(an.hi-an.lo)*.08;for(let i=0;i<n;i++){const p=i*4;if(L[i]>=th)o.set([255,255,255,255],p);else{const v=(d[p]+d[p+1]+d[p+2])/3;o.set([v*.55+60,v*.55+70,v*.55+90,255],p)}}}
+ else if(kind==='wash'){for(let i=0;i<n;i++){const p=i*4,a=.38;o.set([255-(255-d[p])*a,255-(255-d[p+1])*a,255-(255-d[p+2])*a,255],p)}}
+ else if(kind==='mid'){for(let i=0;i<n;i++){const p=i*4,lv=lev(i),a=lv<=1?.75:lv===2?.7:.4;o.set([255-(255-d[p])*a,255-(255-d[p+1])*a,255-(255-d[p+2])*a,255],p)}}
+ else{for(let i=0;i<n*4;i++)o[i]=d[i]}
+ g.putImageData(im,0,0);return c.toDataURL('image/jpeg',.8)}
+// vaiheet valinnan mukaan
+function plSteps(P,ramp,an){const m=P.m,st=P.st,ol=m==='oljy',ak=m==='akryyli',ve=m==='vesi',U=PLU[P.up].toLowerCase(),dry=ol?'Öljyvärissä ohut pohjamaalaus kuivuu kosketuskuivaksi yleensä 1–2 vuorokaudessa (burnt umber nopeimmin, musta ja valkoinen hitaimmin).':ak?'Akryyli kuivuu 10–30 minuutissa, joten voit jatkaa heti.':'Anna kuivua, kunnes paperi ei enää tunnu viileältä.';
+ const look=k=>`<button class="btn" data-plgo="${k}">${k==='tone'?'Tummuuskartta':k==='mix'?'Värialueet ja sekoitukset':k==='dab'?'Tarkista sekoitus':'Aluerajat'}</button>`;
+ if(ve)return[
+  {t:'Kevyt luonnos',pv:'orig',d:'Siirrä pisteet ja ääriviivat kevyesti HB- tai 2H-kynällä. Vesiväri on läpikuultava, joten paksu kynänjälki näkyy läpi. Pyyhi ylimääräiset viivat pehmeällä kumilla ennen maalaamista.'},
+  {t:'Valkoiseksi jäävät kohdat',pv:'white',d:`Vesivärissä valkoinen on paperin valkoista. Kuvassasi noin ${fmt(an.white*100,0)} % on kirkkainta valoa (valkoiset kohdat esikatselussa). Peitä pienet valokohdat maskausnesteellä tai kiertele ne. Valkoista maalia ei käytetä, ja mustaa käytetään säästeliäästi.`},
+  {t:'Ensimmäinen laveeraus: vaaleimmat sävyt',pv:'wash',d:'Kostuta iso alue (taivas, vesi) ja maalaa vaaleimmat sävyt märkää märälle. Laimenna paljon vedellä. Liukuvärit syntyvät, kun väri leviää kostealla paperilla. Työskentele vaaleasta tummaan, koska vaaleaa ei saa tumman päälle.'},
+  {t:'Keskisävyt märkää kuivalle',pv:'mid',d:'Kun ensimmäinen kerros on täysin kuiva, maalaa keskisävyt. Märkää kuivalle -tekniikalla reunat jäävät teräviksi. Sekoita varjot sinisestä ja ruskeasta (ultramariini + burnt umber) mustan sijaan, niin ne jäävät eläviksi.',b:look('mix')},
+  {t:'Tummimmat ja yksityiskohdat',pv:'orig',d:'Lisää tummimmat kohdat ja terävät yksityiskohdat pienellä siveltimellä vähällä vedellä. Valoja voi vielä nostaa: kostuta kohta ja imaise väri pois puhtaalla siveltimellä tai paperilla.',b:look('tone')},
+  {t:'Viimeistely',pv:'orig',d:'Poista maskausneste vasta kun kaikki on kuivaa. Pehmennä liian kovia reunoja kostealla siveltimellä. Vertaa kuvaan kauempaa tai puhelimen kameran läpi.'}];
+ const up={t:`Pohjamaalaus: ${U}`,pv:'up',ramp:true,d:`Maalaa valööri eli tummuus kuntoon ennen värejä. Aloita tummimmista kohdista (taso 1) ja etene vaaleisiin. ${P.up==='umber'?'Valot jätetään kankaan valkoiseksi tai pyyhitään esiin rätillä, kuten vanhat mestarit tekivät.':P.up==='okra'?'Keltaokra ja musta tuottavat oliivinvihreän, harmahtavan sävyn. Se on klassinen verdaccio-pohja, joka sopii erityisesti ihoon ja maisemaan, koska vihreä pohja tekee päällä olevista lämpimistä väreistä eläviä.':P.up==='mv'?'Musta ja valkoinen antavat neutraalin harmaan pohjan (grisaille). Siinä näet pelkät valöörit ilman värin hämäystä.':'Ultramariini ja burnt umber antavat neutraalin tumman, joka on viileämpi tai lämpimämpi suhteesta riippuen. Sävy on elävämpi kuin pelkkä musta.'} ${ol?'Maalaa ohuesti ja laihasti (vähän öljyä, tarvittaessa tärpättiä).':''} ${dry}`,b:look('tone')};
+ const tint={t:'Sävytetty pohja (imprimatura)',pv:'tint',d:`Levitä koko kankaalle ohut läpikuultava kerros ${P.up==='okra'||P.up==='mv'?'keltaokraa':'burnt umberia'} ja pyyhi rätillä tasaiseksi. Valkoinen kangas vaikeuttaa sävyjen arviointia, sillä kaikki näyttää sen vieressä liian tummalta. Keskisävyinen pohja auttaa ja yhdistää värit.${ak?' Akryyli kuivuu muutamassa minuutissa.':ol?' Öljyssä anna kuivua vuorokausi.':''}`};
+ const fat=ol?' Muista rasva laihan päälle: jokaisessa kerroksessa vähän enemmän öljyä kuin edellisessä, muuten pinta voi halkeilla.':ak?' Akryylin sävyt tummuvat hiukan kuivuessaan, joten sekoita valot hieman vaaleammiksi kuin kuvassa.':'';
+ if(st==='klas')return[tint,up,
+  {t:'Kuollut väri (dead layer)',pv:'dead',d:'Maalaa värialueet hillittyinä ja himmeinä versioina pohjamaalauksen tummuuksien mukaan. Tavoite on oikea tummuus ja suunnilleen oikea värisävy, ei vielä kirkkautta. Tämä kerros tekee lopullisista väreistä syviä.'+fat,b:look('mix')},
+  {t:'Värikerrokset tummasta vaaleaan',pv:'orig',d:'Maalaa varjot ohuina ja läpikuultavina, keskisävyt peittävinä ja valot paksuimpina viimeisenä. Etene värialueiden numerojärjestyksessä (tummimmasta vaaleimpaan). Tarkista sekoitukset täplällä ennen isoja alueita.'+fat,b:look('mix')+look('dab')},
+  {t:'Lasuurit ja viimeistely',pv:'orig',d:`Kun maalaus on kuiva, voit syventää varjoja tai yhtenäistää värejä ohuilla lasuureilla (läpikuultava väri ja paljon mediumia). ${ol?'Crimson ja ultramariini ovat hyviä lasuurivärejä.':''} Kirkkaimmat valopisteet tulevat aivan viimeisenä paksuna valkoisena.${ol?' Lakkaa öljymaalaus vasta 6–12 kuukauden kuluttua.':''}`}];
+ if(st==='gris')return[tint,{...up,t:'Grisaille: koko valööri mustavalkoisena',d:up.d.replace(/^Maalaa valööri/,'Maalaa koko kuva valmiiksi asti harmaasävyinä. Maalaa valööri')},
+  {t:'Ensimmäiset värilasuurit',pv:'orig',d:`Kun harmaa pohja on kuiva, levitä värit ohuina läpikuultavina lasuureina. Pohjan tummuudet näkyvät läpi, joten väri tarvitsee vain sävyttää. ${ol?'Käytä lasuurimediumia tai öljyä ja tärpättiä 1 : 1.':ak?'Käytä akryylin lasuurimediumia.':''}`+fat,b:look('mix')},
+  {t:'Peittävät valot ja viimeistely',pv:'orig',d:'Lisää valot ja kirkkaimmat värit peittävinä kerroksina. Toista lasuureja, kunnes värit ovat tarpeeksi syviä.'+fat,b:look('dab')}];
+ const imp=st==='imp';
+ return[{...tint,d:tint.d+(imp?' Impressionistit maalasivat usein suoraan valkoiselle tai vaalealle pohjalle, joten tämä vaihe on valinnainen.':'')},
+  {t:'Sivellinpiirros',pv:'up',ramp:true,d:`Piirrä pääviivat ohuella siveltimellä ja laimealla tummalla (${U}). Merkitse tummimmat massat ohuina. Tämä on nopea, yksinkertaistettu pohjamaalaus.`,b:look('tone')},
+  {t:imp?'Isot väriläiskät, murretut värit':'Tummat massat ja keskisävyt',pv:imp?'imp':'dead',d:imp?`Maalaa kuva lyhyinä vetoina, noin 1 cm kankaallasi (esikatselu näyttää sen koon). Laita värit vierekkäin sekoittamatta niitä loppuun, jolloin ne sekoittuvat silmässä ja hohtavat. Varjoihin violettia ja sinistä mustan sijaan. Valon väri, esim. lämmin auringonvalo, näkyy kaikissa valoissa.`:'Maalaa märkää märälle tummista vaaleisiin yhdellä istumalla. Laita jokainen sävy paikalleen kerralla ja vältä hinkkaamista, jotta värit pysyvät puhtaina. Pidä erilliset siveltimet tummille ja vaaleille.',b:look('mix')},
+  {t:'Valot ja reunat',pv:'orig',d:`Viimeiseksi paksut valot. Pehmennä reunat varjoissa ja jätä ne teräviksi valon ja katseen kohdissa.${ol?' Alla prima on öljyssä parhaimmillaan yhdellä kerralla ennen kuin pinta alkaa kuivua.':ak?' Akryylissä märkää märälle onnistuu paremmin hidastimella (retarder) ja sumuttamalla vettä.':''}`,b:look('dab')}]}
+function planRender(){const B=$('#plBody');if(!B||!work)return;const P=planGet(),an=plAnalyse();if(!an)return;const ramp=plRamp(P.up,P.m),steps=plSteps(P,ramp,an);
+ const sel=(id,obj,v)=>`<select id="${id}">${Object.entries(obj).map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select>`;
+ const miss=[...new Set(ramp.flatMap(r=>r.parts.map(([p])=>p)).filter(p=>!p.own&&p.id!=='kangas'&&p.id!=='vesi').map(p=>p.n))];
+ const rampH=`<div class="legend" style="margin-top:6px">${ramp.map((r,k)=>`<div class="lg"><span class="sw" style="background:${rgbStr(r.rgb)}"></span><span><b>Taso ${k+1}</b> · ${r.txt}</span></div>`).join('')}</div>${miss.length?`<p class="small muted">Ei omassa värisarjassasi: ${miss.join(', ')}. Sävy on arvio.</p>`:''}`;
+ const dn=steps.filter((s,i)=>P.done[P.m+P.st+i]).length;
+ B.innerHTML=`<div class="row" style="gap:6px 10px;flex-wrap:wrap;align-items:flex-end">
+  <label class="field" style="flex:1 1 140px">Väline${sel('plM',PLM,P.m)}</label>
+  <label class="field" style="flex:1 1 200px">Tyyli${sel('plS',P.m==='vesi'?{klas:'Vesiväri: vaaleasta tummaan'}:PLS,P.m==='vesi'?'klas':P.st)}</label>
+  <label class="field" style="flex:1 1 200px" ${P.m==='vesi'?'hidden':''}>Pohjamaalauksen värit${sel('plU',PLU,P.up)}</label></div>
+ <p class="small" style="margin:8px 0 0">${plTempTxt(an)}</p>
+ <p class="small muted" style="margin:4px 0 0">${dn}/${steps.length} vaihetta tehty. Merkitse vaihe tehdyksi, niin ohjelma muistaa missä olet.</p>
+ <ol style="list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:10px">${steps.map((s,i)=>{const k=P.m+P.st+i,dd=!!P.done[k];return`<li class="note" style="margin:0;${dd?'opacity:.6':''}">
+  <div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b>${i+1}. ${s.t}</b><label class="small row" style="gap:4px"><input type="checkbox" data-pld="${k}" ${dd?'checked':''}> tehty</label></div>
+  <img src="${s.pv==='tint'?'':plPreview(s.pv,an,ramp)}" alt="" style="width:100%;border-radius:8px;margin:6px 0;${s.pv==='tint'?'display:none':''}">
+  <p class="small" style="margin:0">${s.d}</p>${s.ramp?rampH:''}${s.b?`<div class="row" style="gap:6px;margin-top:6px">${s.b}</div>`:''}</li>`}).join('')}</ol>
+ <details style="margin-top:10px"><summary><b>Klassisia sekoituksia omista väreistäsi</b></summary>${plClassic()}</details>
+ <details><summary><b>Tyylit lyhyesti</b></summary><div class="small">
+  <p><b>Klassinen kerroksittain</b> (Rembrandt, Vermeer): pohjamaalaus, kuollut väri, värikerrokset ja lasuurit. Hidas, mutta syvät tummat ja hehkuvat valot. Sopii öljylle parhaiten.</p>
+  <p><b>Alla prima</b> (Sargent, Sorolla): koko kuva yhdellä istumalla märkää märälle. Raikas ja eläväinen, vaatii varmuutta. Pisteet ja luonnos auttavat juuri tässä.</p>
+  <p><b>Impressionistinen</b> (Monet, Pissarro): valon väri tärkeämpää kuin yksityiskohta. Lyhyet vedot ja puhtaat värit vierekkäin. Varjot ovat värillisiä, eivät mustia.</p>
+  <p><b>Grisaille</b> (flaamilaiset mestarit, Ingres): ensin mustavalkoinen valmis kuva, sitten värit ohuina lasuureina. Erottaa tummuuden ja värin kahdeksi helpommaksi tehtäväksi.</p>
+  <p><b>Vesiväri</b> (Turner, Winslow Homer, Sargent): vaaleasta tummaan, paperi on valkoinen. Vesi tekee työn, joten anna värin levitä.</p></div></details>
+ <details><summary><b>Hyvä tietää</b></summary><ul class="small" style="padding-left:18px;margin:6px 0">
+  <li>Siristä silmiäsi verratessasi kuvaan: yksityiskohdat katoavat ja näet tummuudet selvemmin.</li>
+  <li>Katso maalausta peilin tai puhelimen kameran kautta peilikuvana. Virheet erottuvat heti, koska silmä näkee kuvan uutena.</li>
+  <li>Tummuus on tärkeämpi kuin väri: jos tummuudet ovat oikein, väri saa olla aika vapaa ja kuva toimii silti.</li>
+  <li>Puhdas musta tekee väreistä likaisia. Tummenna mieluummin vastavärillä: sinistä oranssilla, punaista vihreällä tai keltaista violetilla.</li>
+  <li>${P.m==='oljy'?'Öljyssä valkoinen kuivuu hitaasti ja burnt umber nopeasti. Siksi umber on suosittu pohjamaalausväri.':P.m==='akryyli'?'Akryylissä kuivumisen hidastin ja märkä paletti (märkä paperi + leivinpaperi rasiassa) pitävät värit avoinna tunteja.':'Vesivärissä sekoita aina reilusti väriä valmiiksi. Kesken loppuva sävy on vaikea saada samaksi.'}</li></ul></details>`;
+ $('#plM').onchange=e=>{P.m=e.target.value;if(P.m==='vesi')P.st='klas';save();planRender()};$('#plS').onchange=e=>{P.st=e.target.value;save();planRender()};$('#plU').onchange=e=>{P.up=e.target.value;save();planRender()};
+ B.querySelectorAll('[data-pld]').forEach(c=>c.onchange=()=>{P.done[c.dataset.pld]=c.checked;save();planRender()});
+ B.querySelectorAll('[data-plgo]').forEach(b=>b.onclick=()=>{const t={tone:'#tone',mix:'#mixes',dab:'#dabPanel',ar:'#arPanel'}[b.dataset.plgo],e=$(t);if(e)(e.closest('.panel')||e).scrollIntoView({behavior:'smooth',block:'start'})})}
+function plClassic(){const P=plPaint,sw=parts=>{const r=plMix(parts);return`<span class="sw" style="background:${rgbStr(r)}"></span>`},row=(parts,t)=>`<div class="mix">${sw(parts)}<span><b class="num">${parts.map(([p,q])=>q+' '+p.n.toLowerCase()).join(' + ')}</b> <span class="small muted">${t}</span></span></div>`;
+ return`<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+ ${row([[P('ultra'),1],[P('umber'),1]],'syvä neutraali tumma mustan tilalle. Enemmän sinistä on viileämpi, enemmän umberia lämpimämpi.')}
+ ${row([[P('okra'),2],[P('musta'),1]],'oliivinvihreä harmaa (verdaccio): pohjamaalaus ja maisemien varjot.')}
+ ${row([[P('okra'),1],[P('kpun'),1],[P('valk'),3]],'lämmin ihon perussävy (Zornin paletin tapaan).')}
+ ${row([[P('musta'),1],[P('valk'),3]],'sinertävä harmaa: musta toimii valkoisen kanssa viileänä sinisenä (Zornin "sininen").')}
+ ${row([[P('ultra'),1],[P('krim'),1],[P('valk'),3]],'violetti varjoihin ja kaukaisiin vuoriin.')}
+ ${row([[P('prus'),1],[P('kkel'),2]],'voimakas vihreä. Hillitse okralla tai punaisella.')}
+ ${row([[P('ultra'),1],[P('okra'),1],[P('valk'),2]],'hillitty harmaanvihreä kaukaisille puille ja vedelle.')}
+ ${row([[P('kpun'),1],[P('kkel'),2]],'lämmin oranssi auringonlaskuun ja valoihin.')}
+ <p class="small muted" style="margin:2px 0 0"><b>Zornin paletti</b>: keltaokra, kadmiumpunainen, musta ja valkoinen. Pelkillä näillä neljällä saa yllättävän täyden kuvan, ja sinulla on ne kaikki. Hyvä harjoitus, kun haluat tottua valööreihin ja lämpötilaan.</p></div>`}
 
 /* ---------- laske itse (back to roots) ---------- */
 // kuvan rajaus kuvapisteinä samalla kaavalla kuin buildWork
