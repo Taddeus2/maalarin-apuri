@@ -175,6 +175,30 @@ nav.tabs button[aria-selected="true"] .ti{filter:none;opacity:1;transform:scale(
 section.hubFocus>.hubHero,section.hubFocus>.teach{display:none}
 .hubBack .hbT{font:700 1rem var(--f-display)}
 .hubOff{display:none!important}
+@keyframes pmFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pmFade{from{opacity:0}to{opacity:1}}
+@keyframes pmPop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes pmFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
+@keyframes pmDrift{from{transform:rotate(-18deg) translateX(0)}to{transform:rotate(-12deg) translateX(-26px)}}
+@keyframes pmShine{from{background-position:-200% 0}to{background-position:200% 0}}
+@media (prefers-reduced-motion: no-preference){
+ section.view:not([hidden]){animation:pmFade .25s ease both}
+ section.view>.panel:not(.hubOff),.hubBack:not(.hubOff){animation:pmFadeUp .32s cubic-bezier(.2,.8,.2,1) both}
+ .hubHero{animation:pmFadeUp .4s cubic-bezier(.2,.8,.2,1) both}
+ .hhIc{animation:pmFloat 4.5s ease-in-out infinite}
+ .hubHero::before{animation:pmDrift 7s ease-in-out infinite alternate}
+ .hubTile{animation:pmFadeUp .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+ .hubTile .htIc{transition:transform .2s}
+ .hubTile:hover .htIc,.hubTile:focus-visible .htIc{transform:scale(1.12) rotate(-6deg)}
+ details[open]>:not(summary){animation:pmFadeUp .28s ease both}
+ .teach>p{animation:pmFade .4s ease both}
+ .sw{animation:pmPop .35s cubic-bezier(.2,.8,.2,1) both}
+ nav.tabs button{transition:color .2s,border-color .25s}
+ nav.tabs button .ti{transition:transform .25s cubic-bezier(.3,1.6,.5,1),filter .2s,opacity .2s}
+ .btn.primary{background-image:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.18) 50%,transparent 60%);background-size:200% 100%;background-repeat:no-repeat}
+ .btn.primary:hover{animation:pmShine 1.1s ease}
+ #lnIdeaRes .note,#inspPalR,#opTx,#svTech h3,#svTech p{animation:pmFadeUp .3s ease both}
+}
 .teach{background:linear-gradient(135deg,color-mix(in srgb,#e9b44c 16%,var(--surface)),var(--surface) 70%);border-color:color-mix(in srgb,#e9b44c 35%,var(--line))}
 section.view>.panel>h2:first-child,section.view>.panel>.row:first-child h2{font-size:1.25rem}
 
@@ -4192,7 +4216,9 @@ const OPAS=[
 ];
 let OPC={id:'hahmo',i:0};
 function opDraw(){const cv=$('#opCv');if(!cv)return;const T=OPAS.find(x=>x.id===OPC.id),g=cv.getContext('2d'),k=cv.width/320;g.setTransform(k,0,0,k,0,0);g.fillStyle='#fbfaf6';g.fillRect(0,0,320,320);g.lineCap='round';g.lineJoin='round';
- T.s.forEach((s,i)=>{if(i>OPC.i)return;g.strokeStyle=i===OPC.i?'#c0392b':'#7a7a7a';g.lineWidth=i===OPC.i?2.4:1.6;s[2](g)});g.setTransform(1,0,0,1,0,0);
+ const red=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now(),my=cv._an=(cv._an||0)+1;
+ const paint=pr=>{g.setTransform(k,0,0,k,0,0);g.fillStyle='#fbfaf6';g.fillRect(0,0,320,320);g.lineCap='round';g.lineJoin='round';T.s.forEach((s,i)=>{if(i>OPC.i)return;g.save();if(i===OPC.i&&pr<1){g.beginPath();g.rect(0,0,320,320*pr);g.clip()}g.strokeStyle=i===OPC.i?'#c0392b':'#7a7a7a';g.lineWidth=i===OPC.i?2.4:1.6;s[2](g);g.restore()});if(pr<1){g.strokeStyle='rgba(192,57,43,.35)';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,320*pr);g.lineTo(320,320*pr);g.stroke();g.setLineDash([])}g.setTransform(1,0,0,1,0,0)};
+ if(red)paint(1);else{const st=now=>{if(cv._an!==my)return;const pr=Math.min(1,(now-t0)/900);paint(pr);if(pr<1)requestAnimationFrame(st)};paint(0);requestAnimationFrame(st)}
  const s=T.s[OPC.i];$('#opTx').innerHTML=`<b>Vaihe ${OPC.i+1}/${T.s.length}: ${s[0]}</b><br>${s[1]}`;$('#opPrev').disabled=OPC.i===0;$('#opNext').disabled=OPC.i===T.s.length-1;
  $$('#opTop [data-opt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.opt===OPC.id))}
 function opAsk(q){if(!q)return;const P=planGet(),wi=$('#opImg').checked,full=`Olet kärsivällinen piirustuksen ja maalauksen opettaja. Vastaa suomeksi selkeästi vaihe vaiheelta, kuin opettaisit vierelläni. Kerro tarvittaessa myös, miten tunnetut taiteilijat ovat tehneet saman, ja ehdota yksi harjoitus. Mainitse vain asioita, joista olet varma. Maalaan yleensä ${({oljy:'öljyväreillä',akryyli:'akryyleillä',vesi:'vesiväreillä'})[P.m]}. Älä muuta ohjelman tietoja äläkä käytä työkaluja.${wi?' Referenssikuvani on liitteenä, jos se näkyy: käytä sitä esimerkkinä.':''}
@@ -4226,16 +4252,17 @@ function svBg(c,W,H,col){c.fillStyle=col||'#efe9dc';c.fillRect(0,0,W,H);c.global
 function svPath(P,st){const o=[];for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/(st||1.5)));for(let k=0;k<n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}o.push(P[P.length-1]);return o}
 function svCurve(x0,y0,cx,cy,x1,y1,n){const o=[];n=n||40;for(let i=0;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*x0+2*u*t*cx+t*t*x1,u*u*y0+2*u*t*cy+t*t*y1])}return o}
 /* harjasveto: jokainen harjas jättää oman jälkensä, maali loppuu matkalla */
-function svStroke(c,P,o){o=Object.assign({w:16,col:'#2b4a7a',load:1,dry:.004,n:14,ang:null,wf:()=>1,tex:0,alpha:.9,jit:.12,lw:1.5},o);const p=svPath(P),N=o.n;
+let SVA=null,SVCNT=0,SVINST=0;
+function svStroke(c,P,o){const sid=SVINST?-1:SVCNT++;if(SVA&&sid>SVA.i)return;const lim=SVA&&sid===SVA.i?SVA.f:2;o=Object.assign({w:16,col:'#2b4a7a',load:1,dry:.004,n:14,ang:null,wf:()=>1,tex:0,alpha:.9,jit:.12,lw:1.5},o);const p=svPath(P),N=o.n;
  for(let i=0;i<N;i++){let a=o.load*(.75+.5*svR());const d=(svR()-.5)*o.jit,cs=svSh(o.col,d),of=(i/(N-1||1)-.5)+(svR()-.5)*.04;let pv=null;
   for(let k=0;k<p.length;k++){const t=k/(p.length-1),q=p[Math.min(k+1,p.length-1)],r=p[Math.max(k-1,0)];let dx=q[0]-r[0],dy=q[1]-r[1];const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
    const an=typeof o.ang==='function'?o.ang(t):o.ang,ax=an==null?[-dy,dx]:[Math.cos(an),Math.sin(an)],w=o.w*o.wf(t),pos=[p[k][0]+ax[0]*of*w,p[k][1]+ax[1]*of*w];
-   a-=o.dry*1.5*(1+svR()*.6);const ok=a>0&&svR()<Math.min(1,a/.3)&&(o.tex===0||svN(pos[0],pos[1])<a*1.3+(1-o.tex)*.8);
+   a-=o.dry*1.5*(1+svR()*.6);const ok=a>0&&svR()<Math.min(1,a/.3)&&(o.tex===0||svN(pos[0],pos[1])<a*1.3+(1-o.tex)*.8)&&t<=lim;
    if(ok&&pv){c.globalAlpha=o.alpha*Math.min(1,a*1.6+.15);c.strokeStyle=cs;c.lineWidth=Math.max(.7,w/N*o.lw);c.lineCap='round';c.beginPath();c.moveTo(pv[0],pv[1]);c.lineTo(pos[0],pos[1]);c.stroke()}
    pv=ok?pos:null}}c.globalAlpha=1}
 function svDab(c,x,y,r,col){for(let i=0;i<14;i++){const a=svR()*6.28,d=Math.sqrt(svR())*r;c.globalAlpha=.75+svR()*.25;c.fillStyle=svSh(col,(svR()-.5)*.12);c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d*.8,.8+svR()*1.4,0,6.28);c.fill()}c.globalAlpha=1}
 function svLbl(c,x,y,t){c.font='600 11px system-ui,sans-serif';c.fillStyle='#5a4a3a';c.fillText(t,x,y)}
-function svArea(c,x,y,w,h,col,ang){for(let yy=y;yy<y+h;yy+=7)svStroke(c,[[x,yy],[x+w,yy+(svR()-.5)*3]],{w:12,col,load:1.4,dry:.001,n:12,ang:ang==null?Math.PI/2:ang,alpha:.95,jit:.06})}
+function svArea(c,x,y,w,h,col,ang){SVINST++;try{for(let yy=y;yy<y+h;yy+=7)svStroke(c,[[x,yy],[x+w,yy+(svR()-.5)*3]],{w:12,col,load:1.4,dry:.001,n:12,ang:ang==null?Math.PI/2:ang,alpha:.95,jit:.06})}finally{SVINST--}}
 
 const SVT=[
  {id:'lape',n:'Lappeellaan, kevyesti märän päälle',ic:'🖌️',
@@ -4269,6 +4296,16 @@ const SVT=[
   kayta:'Lehdet, kukat, verhojen ja kankaiden laskokset, aallot, pilvien reunat.',
   ala:'Jos jokainen lehti tehdään samalla kääntöliikkeellä, ne näyttävät leimasimella painetuilta. Vaihtele kokoa ja suuntaa.',
   draw(c){svBg(c,320,130,'#eae3d2');[[30,95,0],[110,100,.4],[190,90,-.2],[250,100,.2]].forEach(([x,y,r],i)=>svStroke(c,svCurve(x,y,x+30,y-60-i*4,x+60,y-50),{w:24,col:i%2?'#4e7a3a':'#6a8f3c',n:16,ang:t=>Math.PI/2+r-t*1.4,load:1.4,dry:.002}))}},
+ {id:'rulla',n:'Pyöritetty veto (siveltimen pyöritys)',ic:'🔄',
+  how:'Pidä sivellin lähes lappeellaan ja vedä se hyvin kevyesti pinnan yli. Pyöritä samalla vartta sormissa, niin että kärjestä ja karvoista osuu kankaaseen koko ajan eri kohta. Englanniksi tätä kutsutaan nimillä rolling the brush ja rolled stroke. Se on läheistä sukua murretulle värille ja hankaukselle. Tehokkain se on, kun siveltimessä on kaksi sävyä, esimerkiksi toisella puolella vaaleampi ja toisella tummempi.',
+  jalki:'Epäsäännöllinen, rikkonainen ja elävä jälki, jonka leveys, reuna ja väri vaihtelevat itsestään. Maali jää kohoumille, ja alla oleva väri näkyy välistä. Märän päällä kevyt ote laskee värin päälle sekoittamatta.',
+  kayta:'Lehvästö ja pensaat, pilvet ja niiden pehmeät reunat, kallio ja kivi, välkkyvä vesi, hiusten ja turkin valot, kadonneet reunat ja ilmava tausta. Hyvä myös silloin, kun pinta tuntuu liian sileältä ja kuolleelta.',
+  ala:'Ei tasaisiin liukumiin kuten kirkkaaseen taivaaseen, ei teräviin reunoihin eikä pieniin yksityiskohtiin. Jos koko maalaus tehdään näin, jokainen pinta saa saman pörröisen tekstuurin ja kuva näyttää maneerilta. Käytä sitä yhtenä vetona muiden joukossa, ei koko maalaukseen.',
+  med:{vesi:'Vesiväreillä pyöritetty kuivahko sivellin karhealla paperilla antaa hyvän lehvästön ja kallion.',akryyli:'Akryylillä toimii hyvin kuivan kerroksen päällä. Märän päällä toimi nopeasti.'},
+  draw(c){svArea(c,0,0,320,130,'#9cb8d0');svStroke(c,[[0,118],[320,112]],{w:30,col:'#5a6a3a',n:14,load:2,dry:.0005,ang:Math.PI/2});
+   for(let k=0;k<14;k++){const x=14+(k%7)*24+(k>6?10:0),y=(k>6?84:58)-Math.sin(k*.9)*12;svStroke(c,svCurve(x,y,x+14,y-18,x+34,y-4,30),{w:14,col:k%2?'#3f5e2c':'#4e7a3a',n:12,load:.75,dry:.005,tex:1,ang:t=>Math.PI/2+t*4+k,alpha:.9});svStroke(c,svCurve(x+4,y-6,x+18,y-22,x+32,y-10,24),{w:10,col:'#a6c05a',n:8,load:.6,dry:.006,tex:1,ang:t=>t*4+k,alpha:.85})}
+   for(let k=0;k<4;k++){const x=210+k*22,y=38+Math.sin(k)*8;svStroke(c,svCurve(x,y,x+18,y-16,x+40,y-2,30),{w:20,col:'#f4f1ea',n:16,load:.9,dry:.003,tex:.7,ang:t=>t*3.5+k*.7,alpha:.9});svStroke(c,svCurve(x+2,y+8,x+20,y+2,x+40,y+8,20),{w:14,col:'#c9c3cf',n:10,load:.7,dry:.004,tex:.7,ang:t=>-t*3+k,alpha:.7})}
+   svLbl(c,14,16,'lehvästö');svLbl(c,214,16,'pilvi')}},
  {id:'kuiva',n:'Kuivasivellin',ic:'🌾',
   how:'Ota hyvin vähän maalia ja pyyhi sivellintä vielä rättiin. Vedä kevyesti lappeellaan kuivan pohjan yli.',
   jalki:'Rikkonainen, rosoinen jälki, joka tarttuu vain kankaan kohoumiin. Alla oleva väri näkyy läpi.',
@@ -4355,11 +4392,15 @@ const SVOP=`<p><b>Olet oikeassa:</b> lappeellaan, reilusti maalia ja kevyellä o
 const SVF=[['Paino','Kevyt paino jättää värin päälle. Kova paino sekoittaa sen alla olevaan ja levittää vedon.'],['Maalin määrä','Paljon maalia antaa sileän, peittävän ja varman vedon. Vähän maalia antaa rosoisen kuivasivellinjäljen.'],['Maalin juoksevuus','Juokseva maali antaa sileän ja liukuvan vedon. Jäykkä maali antaa tekstuurin ja harjasten jäljen.'],['Siveltimen kulma','Lappeellaan veto on leveä ja pehmeä. Pystyssä tai syrjällä veto on kapea ja tarkka.'],['Vedon nopeus','Nopea veto on elävä ja hieman rikkonainen. Hidas veto on tasainen ja hallittu, joskus jäykkä.'],['Ote varresta','Kaukaa varresta pidetty sivellin antaa vapaat ja rennot vedot isoihin alueisiin. Läheltä pidetty antaa tarkkuuden yksityiskohtiin.']];
 let SVSEL='lape';
 function svDraw(cv,fn){const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);SVSEED=7;svBg(c,cv.width/2,cv.height/2);fn(c)}
+function svAnim(cv,fn,dur){const c=cv.getContext('2d'),W=cv.width/2,H=cv.height/2,red=matchMedia('(prefers-reduced-motion: reduce)').matches;const full=()=>{c.setTransform(2,0,0,2,0,0);SVSEED=7;SVCNT=0;SVA=null;svBg(c,W,H);fn(c)};
+ cv._an=(cv._an||0)+1;const my=cv._an;full();const N=SVCNT;if(red||N<1)return;dur=dur||Math.max(1200,Math.min(2600,300+N*45));const t0=performance.now();let last=0;
+ const step=now=>{if(cv._an!==my||!cv.isConnected)return;if(now-last<40){requestAnimationFrame(step);return}last=now;const pr=Math.min(1,(now-t0)/dur),e=pr<.5?2*pr*pr:1-Math.pow(-2*pr+2,2)/2,x=e*N;
+  c.setTransform(2,0,0,2,0,0);SVSEED=7;SVCNT=0;SVA={i:Math.floor(x),f:x-Math.floor(x)};svBg(c,W,H);try{fn(c)}finally{SVA=null}if(pr<1)requestAnimationFrame(step);else full()};requestAnimationFrame(step)}
 function svTech(){const T=SVT.find(t=>t.id===SVSEL)||SVT[0],m=planGet().m,B=$('#svTech');if(!B)return;
- B.innerHTML=`<canvas id="svCv" width="640" height="260" style="width:100%;max-width:520px;border-radius:8px;border:1px solid var(--line);display:block"></canvas>
+ B.innerHTML=`<div style="position:relative;max-width:520px"><canvas id="svCv" width="640" height="260" style="width:100%;border-radius:8px;border:1px solid var(--line);display:block"></canvas><button class="btn" id="svPlay" type="button" style="position:absolute;right:6px;bottom:6px;min-height:32px;padding:3px 10px;background:color-mix(in srgb,var(--surface) 85%,transparent)">▶ Toista veto</button></div>
  <h3 style="margin:8px 0 2px">${T.ic} ${T.n}</h3>
  <p><b>Näin:</b> ${T.how}</p><p><b>Jälki:</b> ${T.jalki}</p><p><b>✓ Käytä:</b> ${T.kayta}</p><p><b>✗ Varo:</b> ${T.ala}</p>${T.med&&T.med[m]?`<p class="note">${T.med[m]}</p>`:''}`;
- svDraw($('#svCv'),T.draw)}
+ svAnim($('#svCv'),T.draw);$('#svPlay').onclick=()=>svAnim($('#svCv'),T.draw)}
 function svAsk(q){const m=$('#svMsg'),P=planGet(),full=`Olet kokenut maalauksen opettaja. Vastaa suomeksi käytännönläheisesti siveltimen käytöstä: miten sivellintä pidetään, millä kulmalla ja paineella, paljonko maalia, ja millaista jälkeä syntyy. Kerro myös, milloin tekniikkaa ei kannata käyttää, ja anna yksi lyhyt harjoitus. Maalaan ${({oljy:'öljyväreillä',akryyli:'akryyleillä',vesi:'vesiväreillä'})[P.m]}. Mainitse vain asioita, joista olet varma. Älä muuta ohjelman tietoja äläkä käytä työkaluja.
 \nKysymykseni: ${q}`;
  if(!aiReady()){const fb=()=>{m.innerHTML='Tekoälyä ei ole valittu ohjelmassa. Kopioi kysymys alta ja liitä se tekoälylle, tai valitse tekoäly 7 Kysy -välilehden asetuksista.<textarea rows="5" style="width:100%;margin-top:6px"></textarea>';m.querySelector('textarea').value=full};try{navigator.clipboard.writeText(full).then(()=>{m.textContent='Tekoälyä ei ole valittu ohjelmassa. Kysymys kopioitiin: liitä se tekoälylle, esimerkiksi Claudelle.'},fb)}catch(e){fb()}return}
@@ -4371,7 +4412,7 @@ function svKInit(){const cv=$('#svK');if(!cv)return;const c=cv.getContext('2d');
  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);SVK={p:[pt(e)],down:true}};
  cv.onpointermove=e=>{if(!SVK.down)return;const q=pt(e),l=SVK.p[SVK.p.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])<3)return;SVK.p.push(q);c.globalAlpha=.25;c.strokeStyle='#888';c.lineWidth=1;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(q[0],q[1]);c.stroke();c.globalAlpha=1};
  cv.onpointerup=cv.onpointercancel=()=>{if(!SVK.down)return;SVK.down=false;if(SVK.p.length<2)return;const b=$('#svKb').value,pr=+$('#svKp').value,ld=+$('#svKl').value,col=$('#svKc').value,w=(b==='round'?6:b==='rigger'?2:16)*(.6+pr*.25);
-  const o={w,col,n:b==='rigger'?3:b==='round'?8:14,load:ld<2?.8:ld*.45,dry:ld<2?.0015:.002,tex:ld<2?1:0,alpha:.95};if(b==='flat')o.ang=Math.PI/2;if(b==='edge'){o.ang=0;o.lw=3}if(b==='round')o.wf=t=>.25+Math.sin(Math.PI*t)*.85;svStroke(c,SVK.p,o)};
+  const o={w,col,n:b==='rigger'?3:b==='round'?8:14,load:ld<2?.8:ld*.45,dry:ld<2?.0015:.002,tex:ld<2?1:0,alpha:.95};if(b==='flat')o.ang=Math.PI/2;if(b==='edge'){o.ang=0;o.lw=3}if(b==='round')o.wf=t=>.25+Math.sin(Math.PI*t)*.85;const P=SVK.p.slice(),snap=c.getImageData(0,0,cv.width,cv.height),sd=SVSEED,t0=performance.now(),D=Math.min(900,250+P.length*8);const st=now=>{const pr=Math.min(1,(now-t0)/D);c.putImageData(snap,0,0);c.setTransform(2,0,0,2,0,0);SVSEED=sd;SVCNT=0;SVA=pr<1?{i:0,f:pr}:null;try{svStroke(c,P,o)}finally{SVA=null}if(pr<1)requestAnimationFrame(st)};requestAnimationFrame(st)};
  $('#svKclr').onclick=()=>{SVSEED=3;svBg(c,cv.width/2,cv.height/2)}}
 function svRender(){const B=$('#svBody');if(!B)return;if(B.dataset.done){svTech();return}B.dataset.done='1';
  B.innerHTML=`<p class="small">Siveltimellä voi tehdä paljon muutakin kuin levittää väriä. Valitse tekniikka, niin näet esimerkkivedon ja ohjeen. Oma mielipiteeni on alempana.</p>
@@ -4443,7 +4484,7 @@ function hubRender(t){const C=HUBC[t],sec=$('#v-'+t);if(!C||!sec)return;
   grid.addEventListener('click',e=>{const b=e.target.closest('[data-hubk]');if(b){HUBO[t]=b.dataset.hubk;hubRender(t);window.scrollTo({top:0,behavior:'smooth'});return}if(e.target.closest('[data-huball]')){HUBALL=!HUBALL;try{localStorage.setItem('pm_huball',HUBALL?'1':'0')}catch(e){}hubRender(t)}})}
  let back=sec.querySelector(':scope>.hubBack');if(!back){back=document.createElement('div');back.className='hubBack';back.innerHTML='<button class="btn" type="button">← Kaikki osiot</button><span class="hbT"></span>';back.querySelector('button').onclick=()=>{HUBO[t]=null;hubRender(t);setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),20)}}
  let open=HUBO[t];const op=open&&tp.find(p=>hubTileKey(t,p)===open);if(open&&(!op||op.hidden)){open=HUBO[t]=null}
- grid.innerHTML=tp.map(p=>{const k=hubTileKey(t,p),c=C.t[k];return p.hidden?'':`<button type="button" class="hubTile" data-hubk="${escH(k)}" style="--tc:${c[3]}"><span class="htIc" aria-hidden="true">${c[0]}</span><b>${c[1]}</b><span class="htD">${c[2]}</span></button>`}).join('')+`<button type="button" class="hubAll" data-huball>${HUBALL?'▲ Piilota osiot':'☰ Näytä kaikki osiot allekkain'}</button>`;
+ grid.innerHTML=tp.map(p=>{const k=hubTileKey(t,p),c=C.t[k];return p.hidden?'':`<button type="button" class="hubTile" data-hubk="${escH(k)}" style="--tc:${c[3]};--i:${tp.indexOf(p)}"><span class="htIc" aria-hidden="true">${c[0]}</span><b>${c[1]}</b><span class="htD">${c[2]}</span></button>`}).join('')+`<button type="button" class="hubAll" data-huball>${HUBALL?'▲ Piilota osiot':'☰ Näytä kaikki osiot allekkain'}</button>`;
  grid.classList.toggle('hubOff',!!open);
  P.forEach(p=>{const k=hubTileKey(t,p);p.classList.toggle('hubOff',open?p!==op:(k?!HUBALL:false))});
  sec.classList.toggle('hubFocus',!!open);
